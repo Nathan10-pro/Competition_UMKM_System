@@ -1,12 +1,25 @@
 import { icon } from './icons.js';
 import { isLoggedIn, getUser, getRole, logout } from '../lib/auth.js';
 
+const WEB_BASE = new URL('../../', import.meta.url);
+const IS_ROOT_ENTRY =
+  typeof window !== 'undefined' &&
+  !window.location.pathname.includes('/apps/web/') &&
+  WEB_BASE.pathname.includes('/apps/web/');
+
+function pageUrl(file) {
+  if (file === 'index.html' && IS_ROOT_ENTRY) {
+    return new URL('../../../index.html', import.meta.url).pathname;
+  }
+  return new URL(file, WEB_BASE).pathname;
+}
+
 const LINKS = [
-  { href: '/', label: 'Beranda', icon: 'home', page: 'index' },
-  { href: '/market.html', label: 'Etalase', icon: 'store', page: 'market' },
-  { href: '/umkm.html', label: 'Hub UMKM', icon: 'package', page: 'umkm', roles: ['merchant'] },
-  { href: '/reports.html', label: 'Laporan', icon: 'chart', page: 'reports' },
-  { href: '/collab.html', label: 'Kolaborasi', icon: 'users', page: 'collab' },
+  { href: pageUrl('index.html'), label: 'Beranda', icon: 'home', page: 'index' },
+  { href: pageUrl('market.html'), label: 'Etalase', icon: 'store', page: 'market' },
+  { href: pageUrl('umkm.html'), label: 'Hub UMKM', icon: 'package', page: 'umkm', roles: ['merchant'] },
+  { href: pageUrl('reports.html'), label: 'Laporan', icon: 'chart', page: 'reports' },
+  { href: pageUrl('collab.html'), label: 'Kolaborasi', icon: 'users', page: 'collab' },
 ];
 
 const ROLE_LABELS = {
@@ -37,7 +50,7 @@ export function renderNavbar(activePage = '') {
   el.innerHTML = `
     <nav class="navbar" id="nav" aria-label="Navigasi Utama KaryaLoka">
       <div class="navbar__inner">
-        <a href="/" class="navbar__brand">
+        <a href="${pageUrl('index.html')}" class="navbar__brand">
           <span class="navbar__brand-mark">${icon('layers')}</span>
           <span>KaryaLoka</span>
         </a>
@@ -63,8 +76,8 @@ export function renderNavbar(activePage = '') {
             </button>
           `
               : `
-            <a href="/login.html" class="btn btn--outline btn--sm">${icon('login')} <span>Masuk</span></a>
-            <a href="/register.html" class="btn btn--primary btn--sm"><span>Daftar</span></a>
+            <a href="${pageUrl('login.html')}" class="btn btn--outline btn--sm">${icon('login')} <span>Masuk</span></a>
+            <a href="${pageUrl('register.html')}" class="btn btn--primary btn--sm"><span>Daftar</span></a>
           `
           }
         </div>

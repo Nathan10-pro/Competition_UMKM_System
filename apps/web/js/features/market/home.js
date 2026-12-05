@@ -3,6 +3,9 @@ import { cashflowApi, productsApi } from '../../lib/api.js';
 import { formatCurrency } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
 
+const WEB_BASE = new URL('../../../', import.meta.url);
+const marketPagePath = new URL('market.html', WEB_BASE).pathname;
+
 renderNavbar('index');
 
 const CATEGORY_ICONS = {
@@ -181,7 +184,7 @@ function renderProducts(products) {
               <div class="home-product-price mono-num">${formatCurrency(p.price)}</div>
               <div style="margin-top:4px;">${stockBadgeHtml(p)}</div>
             </div>
-            <a href="/market.html?product=${encodeURIComponent(p.id)}" class="btn btn--outline btn--sm">
+            <a href="${marketPagePath}?product=${encodeURIComponent(p.id)}" class="btn btn--outline btn--sm">
               Lihat di Etalase
             </a>
           </div>
