@@ -17,7 +17,7 @@ export function getUser() {
 }
 
 export function isLoggedIn() {
-  return Boolean(getToken());
+  return Boolean(getUser());
 }
 
 export function getRole() {
