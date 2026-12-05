@@ -5,7 +5,7 @@ export function errorHandler(err, req, res, next) {
   if (err.name === 'ZodError') {
     return res.status(400).json({
       error: 'Validasi gagal',
-      details: err.errors.map((e) => ({
+      details: err.issues.map((e) => ({
         path: e.path.join('.'),
         message: e.message,
       })),

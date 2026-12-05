@@ -1,76 +1,71 @@
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import { getFirebaseAuth } from '../../lib/firebase.js';
 import { store } from '../../lib/store.js';
 import { AppError } from '../../middleware/error.js';
 
-const SALT_ROUNDS = 10;
-
-function signToken(user) {
-  return jwt.sign(
-    { id: user.id, email: user.email, role: user.role, name: user.name },
-    process.env.JWT_SECRET,
-    { expiresIn: '7d' }
-  );
+function withoutPrivateFields(user) {
+  const { password, ...safe } = user;
+  return safe;
 }
 
-export async function register(data) {
-  const existing = await store.users().findOne((u) => u.email === data.email.toLowerCase());
-  if (existing) {
+export async function register(firebaseUser, data) {
+  if (!firebaseUser.email) {
+    throw new AppError('Akun Firebase tidak memiliki email', 400);
+  }
+
+  const email = firebaseUser.email.toLowerCase();
+  const existing = await store.users().getById(firebaseUser.uid);
+
+  if (existing && existing.role !== data.role) {
+    throw new AppError('Profil akun sudah terdaftar dengan role berbeda', 409);
+  }
+
+  const existingEmail = await store.users().findOne(
+    (user) => user.email?.toLowerCase() === email && user.id !== firebaseUser.uid
+  );
+  if (existingEmail) {
     throw new AppError('Email sudah terdaftar', 409);
   }
 
-  const hashed = await bcrypt.hash(data.password, SALT_ROUNDS);
-
-  const user = await store.users().create({
+  const user = existing || await store.users().create({
+    id: firebaseUser.uid,
     name: data.name,
-    email: data.email.toLowerCase(),
-    password: hashed,
+    email,
     role: data.role,
   });
 
-  // Jika merchant, buat profil usaha
-  if (data.role === 'merchant') {
-    await store.merchants().create({
-      id: user.id, // sama dengan user id
-      userId: user.id,
-      businessName: data.businessName,
-      city: data.city,
-      category: data.category || 'Umum',
-      description: '',
-      verified: false,
-    });
+  try {
+    if (data.role === 'merchant' && !(await store.merchants().getById(firebaseUser.uid))) {
+      await store.merchants().create({
+        id: firebaseUser.uid,
+        userId: firebaseUser.uid,
+        businessName: data.businessName,
+        city: data.city,
+        category: data.category || 'Umum',
+        description: '',
+        verified: false,
+      });
+    }
+  } catch (error) {
+    if (!existing) await store.users().remove(firebaseUser.uid);
+    throw error;
   }
 
-  const { password, ...safe } = user;
-  const token = signToken(user);
-  return { user: safe, token };
+  return { user: withoutPrivateFields(user) };
 }
 
-export async function login(data) {
-  const user = await store.users().findOne((u) => u.email === data.email.toLowerCase());
-  if (!user) {
-    throw new AppError('Email atau password salah', 401);
-  }
-
-  const match = await bcrypt.compare(data.password, user.password);
-  if (!match) {
-    throw new AppError('Email atau password salah', 401);
-  }
-
-  const { password, ...safe } = user;
-  const token = signToken(user);
-  return { user: safe, token };
+export async function logout(firebaseUser) {
+  await getFirebaseAuth().revokeRefreshTokens(firebaseUser.uid);
+  return { success: true };
 }
 
 export async function getMe(userId) {
   const user = await store.users().getById(userId);
-  if (!user) throw new AppError('User tidak ditemukan', 404);
-  const { password, ...safe } = user;
+  if (!user) throw new AppError('Profil akun tidak ditemukan', 404);
 
   let merchant = null;
   if (user.role === 'merchant') {
     merchant = await store.merchants().getById(userId);
   }
 
-  return { user: safe, merchant };
+  return { user: withoutPrivateFields(user), merchant };
 }

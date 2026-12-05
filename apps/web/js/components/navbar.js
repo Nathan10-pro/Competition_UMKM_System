@@ -29,7 +29,6 @@ export function renderNavbar(activePage = '') {
   const user = getUser();
   const role = getRole();
   const loggedIn = isLoggedIn();
-
   const visibleLinks = LINKS.filter((l) => {
     if (!l.roles) return true;
     return loggedIn && l.roles.includes(role);

@@ -1,9 +1,8 @@
-const HOSTNAME = typeof window !== 'undefined' ? window.location.hostname || 'localhost' : 'localhost';
-const API_BASE = `http://${HOSTNAME}:4000/api`;
+import { getIdToken } from './firebase.js';
 
-function getToken() {
-  return localStorage.getItem('karyaloka_token');
-}
+const API_BASE = window.location.port === '5173'
+  ? `${window.location.protocol}//${window.location.hostname}:4000/api`
+  : `${window.location.origin}/api`;
 
 export async function api(path, options = {}) {
   const headers = {
@@ -11,7 +10,7 @@ export async function api(path, options = {}) {
     ...options.headers,
   };
 
-  const token = getToken();
+  const token = await getIdToken();
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
@@ -35,8 +34,9 @@ export async function api(path, options = {}) {
 
 export const authApi = {
   register: (body) => api('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
-  login: (body) => api('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  login: () => api('/auth/login', { method: 'POST' }),
   me: () => api('/auth/me'),
+  logout: () => api('/auth/logout', { method: 'POST' }),
 };
 
 export const productsApi = {

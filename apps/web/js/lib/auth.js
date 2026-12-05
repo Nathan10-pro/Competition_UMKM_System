@@ -1,18 +1,11 @@
-const TOKEN_KEY = 'karyaloka_token';
 const USER_KEY = 'karyaloka_user';
 
-export function saveSession(token, user) {
-  localStorage.setItem(TOKEN_KEY, token);
+export function saveSession(user) {
   localStorage.setItem(USER_KEY, JSON.stringify(user));
 }
 
 export function clearSession() {
-  localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
-}
-
-export function getToken() {
-  return localStorage.getItem(TOKEN_KEY);
 }
 
 export function getUser() {
@@ -43,8 +36,33 @@ export function requireAuth(roles = []) {
   return true;
 }
 
-export function logout() {
-  clearSession();
+export async function logout() {
+  let revokeError;
+  let signOutError;
+  try {
+    const { authApi } = await import('./api.js');
+    await authApi.logout();
+  } catch (error) {
+    revokeError = error;
+  }
+
+  try {
+    const { signOut } = await import('./firebase.js');
+    await signOut();
+  } catch (error) {
+    signOutError = error;
+  } finally {
+    clearSession();
+  }
+
+  if (revokeError || signOutError) {
+    window.alert(
+      signOutError
+        ? 'Sesi lokal tidak dapat diputus. Muat ulang halaman dan coba keluar lagi.'
+        : 'Anda sudah keluar dari perangkat ini, tetapi server tidak dapat mencabut sesi di perangkat lain. ' +
+          'Coba keluar lagi saat koneksi pulih.'
+    );
+  }
   window.location.href = '/login.html';
 }
 

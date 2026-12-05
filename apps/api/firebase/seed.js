@@ -3,13 +3,9 @@
  * 6 UMKM, 15 produk, 12 transaksi, 5 kolaborasi, 3 akun uji
  */
 import 'dotenv/config';
-import bcrypt from 'bcryptjs';
 import { initStore, store } from '../src/lib/store.js';
 
 initStore();
-
-const PASSWORD = 'password123';
-const hash = await bcrypt.hash(PASSWORD, 10);
 
 async function clearAll() {
   await store.users().clear();
@@ -29,7 +25,6 @@ async function seed() {
     id: 'user_buyer_01',
     name: 'Budi Santoso',
     email: 'buyer@karyaloka.test',
-    password: hash,
     role: 'buyer',
   });
 
@@ -37,7 +32,6 @@ async function seed() {
     id: 'user_merchant_01',
     name: 'Siti Aminah',
     email: 'merchant@karyaloka.test',
-    password: hash,
     role: 'merchant',
   });
 
@@ -45,7 +39,6 @@ async function seed() {
     id: 'user_curator_01',
     name: 'Andi Wijaya',
     email: 'curator@karyaloka.test',
-    password: hash,
     role: 'curator',
   });
 
@@ -117,7 +110,6 @@ async function seed() {
       id: m.userId,
       name: m.businessName,
       email: `${m.id}@karyaloka.test`,
-      password: hash,
       role: 'merchant',
     });
   }

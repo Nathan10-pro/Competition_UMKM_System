@@ -1,18 +1,91 @@
-import jwt from 'jsonwebtoken';
+import { getFirebaseAuth } from '../lib/firebase.js';
+import { store } from '../lib/store.js';
+import { AppError } from './error.js';
 
-export function authenticate(req, res, next) {
+const INVALID_TOKEN_CODES = new Set([
+  'auth/argument-error',
+  'auth/id-token-expired',
+  'auth/id-token-revoked',
+  'auth/invalid-id-token',
+  'auth/user-disabled',
+]);
+
+async function decodeFirebaseUser(req) {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Token tidak ditemukan' });
+    throw new AppError('Token Firebase tidak ditemukan', 401);
   }
 
-  const token = header.slice(7);
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = payload; // { id, email, role, name }
+    const decoded = await getFirebaseAuth().verifyIdToken(header.slice(7), true);
+    return {
+      uid: decoded.uid,
+      email: decoded.email || '',
+      emailVerified: decoded.email_verified === true,
+      name: decoded.name || '',
+    };
+  } catch (error) {
+    if (INVALID_TOKEN_CODES.has(error.code)) {
+      throw new AppError('Token tidak valid, kadaluarsa, atau sudah dicabut', 401);
+    }
+    throw error;
+  }
+}
+
+function attachProfile(req, profile) {
+  req.user = {
+    id: profile.id,
+    email: profile.email,
+    role: profile.role,
+    name: profile.name,
+  };
+}
+
+export async function verifyFirebaseToken(req, res, next) {
+  try {
+    req.firebaseUser = await decodeFirebaseUser(req);
     next();
-  } catch {
-    return res.status(401).json({ error: 'Token tidak valid atau kadaluarsa' });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function authenticate(req, res, next) {
+  try {
+    const firebaseUser = await decodeFirebaseUser(req);
+    if (!firebaseUser.emailVerified) {
+      throw new AppError('Verifikasi email sebelum menggunakan fitur ini', 403);
+    }
+
+    const profile = await store.users().getById(firebaseUser.uid);
+    if (!profile) {
+      throw new AppError('Profil akun tidak ditemukan', 403);
+    }
+
+    req.firebaseUser = firebaseUser;
+    attachProfile(req, profile);
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function optionalAuth(req, res, next) {
+  if (!req.headers.authorization?.startsWith('Bearer ')) return next();
+
+  try {
+    const firebaseUser = await decodeFirebaseUser(req);
+    if (!firebaseUser.emailVerified) return next();
+
+    const profile = await store.users().getById(firebaseUser.uid);
+    if (profile) {
+      req.firebaseUser = firebaseUser;
+      attachProfile(req, profile);
+    }
+    next();
+  } catch (error) {
+    if (error.status === 401) return next();
+    next(error);
   }
 }
 
@@ -26,16 +99,4 @@ export function requireRole(...roles) {
     }
     next();
   };
-}
-
-export function optionalAuth(req, res, next) {
-  const header = req.headers.authorization;
-  if (header && header.startsWith('Bearer ')) {
-    try {
-      req.user = jwt.verify(header.slice(7), process.env.JWT_SECRET);
-    } catch {
-      // ignore invalid token
-    }
-  }
-  next();
 }
