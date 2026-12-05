@@ -1,4 +1,9 @@
 const USER_KEY = 'karyaloka_user';
+const WEB_BASE = new URL('../../', import.meta.url);
+
+function webPage(file) {
+  return new URL(file, WEB_BASE).pathname;
+}
 
 export function saveSession(user) {
   localStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -17,7 +22,7 @@ export function getUser() {
 }
 
 export function isLoggedIn() {
-  return Boolean(getToken());
+  return Boolean(getUser());
 }
 
 export function getRole() {
@@ -26,11 +31,11 @@ export function getRole() {
 
 export function requireAuth(roles = []) {
   if (!isLoggedIn()) {
-    window.location.href = '/login.html';
+    window.location.href = webPage('login.html');
     return false;
   }
   if (roles.length && !roles.includes(getRole())) {
-    window.location.href = '/';
+    window.location.href = webPage('index.html');
     return false;
   }
   return true;
@@ -63,7 +68,7 @@ export async function logout() {
           'Coba keluar lagi saat koneksi pulih.'
     );
   }
-  window.location.href = '/login.html';
+  window.location.href = webPage('login.html');
 }
 
 export function formatCurrency(n) {
