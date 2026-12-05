@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Etalase — KaryaLoka</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles/tokens.css" />
+  <link rel="stylesheet" href="/styles/base.css" />
+  <link rel="stylesheet" href="/styles/components.css" />
+  <link rel="stylesheet" href="/styles/pages.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="page container">
+    <div class="page__header flex items-center justify-between" style="flex-wrap:wrap;gap:12px">
+      <div>
+        <h1 class="page__title">Etalase Produk</h1>
+        <p class="page__subtitle">Temukan produk berkualitas dari UMKM lokal</p>
+      </div>
+      <button class="btn btn--primary" id="btn-cart">
+        <span id="cart-icon"></span>
+        Keranjang <span class="badge badge--neutral" id="cart-count">0</span>
+      </button>
+    </div>
+
+    <div class="flex gap-3 mb-6" style="flex-wrap:wrap">
+      <input type="search" class="form-input" id="search-input" placeholder="Cari produk…" style="max-width:280px" />
+      <select class="form-select" id="filter-category" style="max-width:180px">
+        <option value="">Semua kategori</option>
+        <option>Makanan</option>
+        <option>Minuman</option>
+        <option>Fashion</option>
+        <option>Kerajinan</option>
+        <option>Kecantikan</option>
+      </select>
+    </div>
+
+    <div class="product-grid" id="product-list">
+      <div class="empty">Memuat…</div>
+    </div>
+  </main>
+
+  <!-- Cart Modal -->
+  <div class="modal-backdrop" id="cart-modal">
+    <div class="modal">
+      <div class="modal__header">
+        <h3 class="modal__title">Keranjang</h3>
+        <button class="btn btn--ghost btn--icon" data-close-modal="cart-modal" id="cart-close-icon"></button>
+      </div>
+      <div class="modal__body" id="cart-body">
+        <div class="empty">Keranjang kosong</div>
+      </div>
+      <div class="modal__footer" id="cart-footer" style="display:none">
+        <button class="btn btn--outline" data-close-modal="cart-modal">Lanjut Belanja</button>
+        <button class="btn btn--primary" id="btn-checkout">Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/features/market/market.js"></script>
+</body>
+</html>

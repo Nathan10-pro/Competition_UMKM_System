@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masuk — KaryaLoka</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles/tokens.css" />
+  <link rel="stylesheet" href="/styles/base.css" />
+  <link rel="stylesheet" href="/styles/components.css" />
+  <link rel="stylesheet" href="/styles/pages.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <div class="auth-page">
+    <div class="auth-card">
+      <h1 class="auth-card__title">Masuk</h1>
+      <p class="auth-card__subtitle">Masuk ke akun KaryaLoka Anda</p>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-input" id="email" required placeholder="email@contoh.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" class="form-input" id="password" required placeholder="••••••••" />
+        </div>
+        <div class="form-error" id="form-error" style="display:none;margin-bottom:12px"></div>
+        <button type="submit" class="btn btn--primary w-full" id="btn-submit">Masuk</button>
+      </form>
+
+      <div class="auth-card__footer">
+        Belum punya akun? <a href="/register.html">Daftar</a>
+      </div>
+
+      <div class="mt-6" style="background:var(--color-surface-2);border-radius:10px;padding:12px;font-size:0.75rem;color:var(--color-text-muted)">
+        <strong>Akun uji:</strong><br />
+        buyer@karyaloka.test / password123<br />
+        merchant@karyaloka.test / password123<br />
+        curator@karyaloka.test / password123
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/features/auth/login.js"></script>
+</body>
+</html>

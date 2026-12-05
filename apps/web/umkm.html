@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hub UMKM — KaryaLoka</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles/tokens.css" />
+  <link rel="stylesheet" href="/styles/base.css" />
+  <link rel="stylesheet" href="/styles/components.css" />
+  <link rel="stylesheet" href="/styles/pages.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="page container">
+    <div class="page__header">
+      <h1 class="page__title">Hub UMKM</h1>
+      <p class="page__subtitle">Kelola produk, kasir, dan hitung HPP usaha Anda</p>
+    </div>
+
+    <div class="hub-tabs" id="hub-tabs">
+      <button class="hub-tab is-active" data-tab="products">Katalog & Stok</button>
+      <button class="hub-tab" data-tab="pos">Kasir Mini</button>
+      <button class="hub-tab" data-tab="hpp">Kalkulator HPP</button>
+    </div>
+
+    <!-- Katalog -->
+    <div class="hub-panel is-active" id="panel-products">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="font-semibold">Produk Saya</h2>
+        <button class="btn btn--primary btn--sm" id="btn-add-product">+ Tambah Produk</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Harga</th>
+              <th>Stok</th>
+              <th>HPP</th>
+              <th>Kategori</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="product-table-body">
+            <tr><td colspan="6" class="text-center text-muted">Memuat…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Kasir Mini -->
+    <div class="hub-panel" id="panel-pos">
+      <div class="pos-layout">
+        <div>
+          <h2 class="font-semibold mb-4">Pilih Produk</h2>
+          <div class="grid gap-2" id="pos-products"></div>
+        </div>
+        <div class="pos-cart">
+          <h2 class="font-semibold mb-4">Keranjang Kasir</h2>
+          <div id="pos-cart-items">
+            <div class="empty" style="padding:24px">Belum ada item</div>
+          </div>
+          <div class="cart-total mt-4" id="pos-total" style="display:none">
+            <span>Total</span>
+            <span id="pos-total-value">Rp 0</span>
+          </div>
+          <button class="btn btn--primary w-full mt-4" id="btn-pos-checkout" style="display:none">
+            Proses Transaksi
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HPP Calculator -->
+    <div class="hub-panel" id="panel-hpp">
+      <div class="card" style="max-width:480px">
+        <h2 class="font-semibold mb-4">Kalkulator HPP</h2>
+        <div class="form-group">
+          <label class="form-label">Biaya Bahan Baku (Rp)</label>
+          <input type="number" class="form-input" id="hpp-bahan" value="0" min="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Biaya Tenaga Kerja (Rp)</label>
+          <input type="number" class="form-input" id="hpp-tenaga" value="0" min="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Biaya Overhead (Rp)</label>
+          <input type="number" class="form-input" id="hpp-overhead" value="0" min="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jumlah Unit Produksi</label>
+          <input type="number" class="form-input" id="hpp-unit" value="1" min="1" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Margin Keuntungan (%)</label>
+          <input type="number" class="form-input" id="hpp-margin" value="30" min="0" />
+        </div>
+        <button class="btn btn--primary" id="btn-calc-hpp">Hitung</button>
+        <div class="hpp-result" id="hpp-result" style="display:none">
+          <div class="text-secondary" style="font-size:0.875rem">HPP per unit</div>
+          <div class="hpp-result__value" id="hpp-value">Rp 0</div>
+          <div class="mt-2 text-secondary" style="font-size:0.875rem">
+            Harga jual disarankan: <strong id="hpp-sell">Rp 0</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Add/Edit Product Modal -->
+  <div class="modal-backdrop" id="product-modal">
+    <div class="modal">
+      <div class="modal__header">
+        <h3 class="modal__title" id="product-modal-title">Tambah Produk</h3>
+        <button class="btn btn--ghost btn--icon" data-close-modal="product-modal">✕</button>
+      </div>
+      <div class="modal__body">
+        <form id="product-form">
+          <input type="hidden" id="product-id" />
+          <div class="form-group">
+            <label class="form-label">Nama Produk</label>
+            <input class="form-input" id="pf-name" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Harga Jual (Rp)</label>
+            <input type="number" class="form-input" id="pf-price" required min="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Stok</label>
+            <input type="number" class="form-input" id="pf-stock" value="0" min="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">HPP (Rp)</label>
+            <input type="number" class="form-input" id="pf-hpp" value="0" min="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kategori</label>
+            <select class="form-select" id="pf-category">
+              <option>Makanan</option>
+              <option>Minuman</option>
+              <option>Fashion</option>
+              <option>Kerajinan</option>
+              <option>Kecantikan</option>
+              <option>Umum</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Deskripsi</label>
+            <textarea class="form-textarea" id="pf-desc" rows="2"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn--outline" data-close-modal="product-modal">Batal</button>
+        <button class="btn btn--primary" id="btn-save-product">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/features/umkm/products.js"></script>
+</body>
+</html>

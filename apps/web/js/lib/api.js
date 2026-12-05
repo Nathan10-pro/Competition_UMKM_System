@@ -1,0 +1,87 @@
+const API_BASE = 'http://localhost:4000/api';
+
+function getToken() {
+  return localStorage.getItem('karyaloka_token');
+}
+
+export async function api(path, options = {}) {
+  const headers = {
+    'Content-Type': 'application/json',
+    ...options.headers,
+  };
+
+  const token = getToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    const error = new Error(data.error || `HTTP ${res.status}`);
+    error.status = res.status;
+    error.details = data.details;
+    throw error;
+  }
+
+  return data;
+}
+
+export const authApi = {
+  register: (body) => api('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+  login: (body) => api('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  me: () => api('/auth/me'),
+};
+
+export const productsApi = {
+  list: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return api(`/products${qs ? '?' + qs : ''}`);
+  },
+  get: (id) => api(`/products/${id}`),
+  create: (body) => api('/products', { method: 'POST', body: JSON.stringify(body) }),
+  update: (id, body) => api(`/products/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  remove: (id) => api(`/products/${id}`, { method: 'DELETE' }),
+  adjustStock: (id, delta) =>
+    api(`/products/${id}/stock`, { method: 'POST', body: JSON.stringify({ delta }) }),
+};
+
+export const ordersApi = {
+  list: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return api(`/orders${qs ? '?' + qs : ''}`);
+  },
+  get: (id) => api(`/orders/${id}`),
+  create: (body) => api('/orders', { method: 'POST', body: JSON.stringify(body) }),
+  updateStatus: (id, status) =>
+    api(`/orders/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+};
+
+export const cashflowApi = {
+  list: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return api(`/cashflow${qs ? '?' + qs : ''}`);
+  },
+  summary: () => api('/cashflow/summary'),
+  create: (body) => api('/cashflow', { method: 'POST', body: JSON.stringify(body) }),
+  remove: (id) => api(`/cashflow/${id}`, { method: 'DELETE' }),
+};
+
+export const collabApi = {
+  list: () => api('/collaboration'),
+  get: (id) => api(`/collaboration/${id}`),
+};
+
+export const curationApi = {
+  merchants: () => api('/curation/merchants'),
+  verify: (id, verified) =>
+    api(`/curation/merchants/${id}/verify`, {
+      method: 'PATCH',
+      body: JSON.stringify({ verified }),
+    }),
+};

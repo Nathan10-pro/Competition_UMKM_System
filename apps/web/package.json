@@ -1,0 +1,11 @@
+{
+  "name": "@karyaloka/web",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npx serve -l 5173 --no-clipboard ."
+  },
+  "devDependencies": {
+    "serve": "^14.2.4"
+  }
+}

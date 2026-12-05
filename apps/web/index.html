@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KaryaLoka — Platform UMKM Lokal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles/tokens.css" />
+  <link rel="stylesheet" href="/styles/base.css" />
+  <link rel="stylesheet" href="/styles/components.css" />
+  <link rel="stylesheet" href="/styles/pages.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="page container">
+    <section class="hero">
+      <div>
+        <h1 class="hero__title">
+          Dukung <span>UMKM Lokal</span>, Bangun Ekonomi Daerah
+        </h1>
+        <p class="hero__desc">
+          KaryaLoka menghubungkan pembeli dengan produk UMKM lokal, sekaligus memberi tools operasional untuk pelaku usaha.
+        </p>
+        <div class="hero__actions">
+          <a href="/market.html" class="btn btn--primary btn--lg">Jelajahi Etalase</a>
+          <a href="/register.html" class="btn btn--outline btn--lg">Daftar sebagai UMKM</a>
+        </div>
+      </div>
+      <div class="hero__stats" id="hero-stats">
+        <div class="stat-card">
+          <div class="stat-card__value" id="stat-products">–</div>
+          <div class="stat-card__label">Produk</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__value" id="stat-merchants">–</div>
+          <div class="stat-card__label">UMKM</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__value" id="stat-orders">–</div>
+          <div class="stat-card__label">Transaksi</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-8">
+      <div class="page__header">
+        <h2 class="page__title">Sorotan Produk</h2>
+        <p class="page__subtitle">Produk pilihan dari UMKM lokal terverifikasi</p>
+      </div>
+      <div class="product-grid" id="featured-products">
+        <div class="empty">Memuat produk…</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/js/features/market/home.js"></script>
+</body>
+</html>
