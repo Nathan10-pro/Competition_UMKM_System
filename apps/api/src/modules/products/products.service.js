@@ -1,13 +1,36 @@
 import { store } from '../../lib/store.js';
 import { AppError } from '../../middleware/error.js';
 
-export async function listProducts(query) {
+function toPublicProduct(product, merchant, includePrivateHpp = false) {
+  const { hpp, hppCost, costPrice, ownerEmail, ownerPhone, ...safeFields } = product;
+
+  const base = {
+    ...safeFields,
+    minStockAlert: product.minStockAlert ?? 5,
+    merchant: merchant
+      ? {
+          id: merchant.id,
+          businessName: merchant.businessName,
+          city: merchant.city,
+          verified: Boolean(merchant.verified),
+        }
+      : null,
+  };
+
+  if (includePrivateHpp) {
+    base.hpp = hpp ?? hppCost ?? 0;
+  }
+
+  return base;
+}
+
+export async function listPublicProducts(query, viewer = null) {
   let products = await store.products().getAll();
 
   if (query.merchantId) {
     products = products.filter((p) => p.merchantId === query.merchantId);
   }
-  if (query.category) {
+  if (query.category && query.category.toLowerCase() !== 'semua') {
     products = products.filter((p) => p.category?.toLowerCase() === query.category.toLowerCase());
   }
   if (query.q) {
@@ -20,35 +43,29 @@ export async function listProducts(query) {
     );
   }
 
-  // Enrich dengan data merchant
   const merchants = await store.merchants().getAll();
   const merchantMap = Object.fromEntries(merchants.map((m) => [m.id, m]));
 
+  const canSeeOwnHpp =
+    Boolean(viewer) &&
+    viewer.role === 'merchant' &&
+    Boolean(query.merchantId) &&
+    query.merchantId === viewer.id;
+
   return products
-    .map((p) => ({
-      ...p,
-      merchant: merchantMap[p.merchantId]
-        ? {
-            id: merchantMap[p.merchantId].id,
-            businessName: merchantMap[p.merchantId].businessName,
-            city: merchantMap[p.merchantId].city,
-          }
-        : null,
-    }))
+    .map((p) => toPublicProduct(p, merchantMap[p.merchantId], canSeeOwnHpp))
     .slice(0, query.limit);
 }
 
-export async function getProduct(id) {
+export const listProducts = listPublicProducts;
+
+export async function getProduct(id, viewer = null) {
   const product = await store.products().getById(id);
   if (!product) throw new AppError('Produk tidak ditemukan', 404);
 
   const merchant = await store.merchants().getById(product.merchantId);
-  return {
-    ...product,
-    merchant: merchant
-      ? { id: merchant.id, businessName: merchant.businessName, city: merchant.city }
-      : null,
-  };
+  const canSeeOwnHpp = Boolean(viewer) && viewer.role === 'merchant' && viewer.id === product.merchantId;
+  return toPublicProduct(product, merchant, canSeeOwnHpp);
 }
 
 export async function createProduct(merchantId, data) {

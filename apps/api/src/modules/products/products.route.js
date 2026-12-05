@@ -5,11 +5,11 @@ import { authenticate, requireRole, optionalAuth } from '../../middleware/auth.j
 
 const router = Router();
 
-// Public list + detail
+// Public list + detail (sanitized projection)
 router.get('/', optionalAuth, async (req, res, next) => {
   try {
     const query = listQuerySchema.parse(req.query);
-    const products = await service.listProducts(query);
+    const products = await service.listPublicProducts(query, req.user || null);
     res.json({ data: products });
   } catch (err) {
     next(err);
@@ -18,7 +18,7 @@ router.get('/', optionalAuth, async (req, res, next) => {
 
 router.get('/:id', optionalAuth, async (req, res, next) => {
   try {
-    const product = await service.getProduct(req.params.id);
+    const product = await service.getProduct(req.params.id, req.user || null);
     res.json({ data: product });
   } catch (err) {
     next(err);

@@ -1,4 +1,5 @@
-const API_BASE = 'http://localhost:4000/api';
+const HOSTNAME = typeof window !== 'undefined' ? window.location.hostname || 'localhost' : 'localhost';
+const API_BASE = `http://${HOSTNAME}:4000/api`;
 
 function getToken() {
   return localStorage.getItem('karyaloka_token');
@@ -63,6 +64,7 @@ export const ordersApi = {
 };
 
 export const cashflowApi = {
+  impact: () => api('/cashflow/impact'),
   list: (params = {}) => {
     const qs = new URLSearchParams(params).toString();
     return api(`/cashflow${qs ? '?' + qs : ''}`);

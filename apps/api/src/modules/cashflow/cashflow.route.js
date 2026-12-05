@@ -5,6 +5,16 @@ import { authenticate, requireRole } from '../../middleware/auth.js';
 
 const router = Router();
 
+// Endpoint publik read-only untuk KPI Beranda
+router.get('/impact', async (req, res, next) => {
+  try {
+    const impact = await service.getImpactSummary();
+    res.json({ data: impact });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.use(authenticate, requireRole('merchant'));
 
 router.get('/', async (req, res, next) => {

@@ -3,57 +3,239 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KaryaLoka — Platform UMKM Lokal</title>
+  <title>KaryaLoka &mdash; Platform UMKM &amp; Ekonomi Kreatif Lokal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="/styles/tokens.css" />
   <link rel="stylesheet" href="/styles/base.css" />
   <link rel="stylesheet" href="/styles/components.css" />
-  <link rel="stylesheet" href="/styles/pages.css" />
+  <link rel="stylesheet" href="/styles/home.css" />
 </head>
 <body>
   <div id="navbar"></div>
 
-  <main class="page container">
-    <section class="hero">
-      <div>
-        <h1 class="hero__title">
-          Dukung <span>UMKM Lokal</span>, Bangun Ekonomi Daerah
-        </h1>
-        <p class="hero__desc">
-          KaryaLoka menghubungkan pembeli dengan produk UMKM lokal, sekaligus memberi tools operasional untuk pelaku usaha.
-        </p>
-        <div class="hero__actions">
-          <a href="/market.html" class="btn btn--primary btn--lg">Jelajahi Etalase</a>
-          <a href="/register.html" class="btn btn--outline btn--lg">Daftar sebagai UMKM</a>
+  <main class="home-main">
+    <!-- 1. Hero Section (2 Kolom Asimetris + Dot-Grid Halus) -->
+    <section class="hero-zone" aria-labelledby="hero-title">
+      <div class="container hero-zone__grid">
+        <div>
+          <div class="hero-badge">
+            <span id="hero-badge-icon"></span>
+            <span>SDG 8 &middot; Economy &amp; Digital Empowerment</span>
+          </div>
+          <h1 class="hero-headline" id="hero-title">
+            Perkuat Daya Saing <span class="hero-headline__highlight">UMKM Lokal</span> dari Produksi hingga Pasar.
+          </h1>
+          <p class="hero-subtitle">
+            KaryaLoka menyatukan etalase produk terkurasi, kasir mini dan kalkulator HPP yang praktis,
+            serta laporan omzet dan laba bersih agar pelaku usaha kreatif bertumbuh secara berkelanjutan.
+          </p>
+          <div class="hero-cta-row">
+            <a href="/market.html" class="btn btn--primary btn--lg">Jelajahi Etalase</a>
+            <a href="/register.html" class="btn btn--neu btn--lg">Daftarkan UMKM</a>
+          </div>
         </div>
+
+        <aside class="neu-card telemetry-card" aria-label="Telemetri Ekonomi Lokal Live">
+          <div class="telemetry-card__header">
+            <h2 class="telemetry-card__title">Telemetri Ekonomi Lokal Live</h2>
+            <span class="api-status-pill" id="api-status-pill">
+              <span class="api-status-dot"></span>
+              <span id="api-status-text">Memeriksa...</span>
+            </span>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="neu-inset metric-box">
+              <div class="metric-box__label">
+                <span id="icon-kpi-revenue"></span>
+                <span>Total Omzet</span>
+              </div>
+              <div class="metric-box__value mono-num" id="kpi-revenue">-</div>
+            </div>
+
+            <div class="neu-inset metric-box">
+              <div class="metric-box__label">
+                <span id="icon-kpi-umkms"></span>
+                <span>UMKM Aktif</span>
+              </div>
+              <div class="metric-box__value mono-num" id="kpi-umkms">-</div>
+            </div>
+
+            <div class="neu-inset metric-box">
+              <div class="metric-box__label">
+                <span id="icon-kpi-orders"></span>
+                <span>Total Transaksi</span>
+              </div>
+              <div class="metric-box__value mono-num" id="kpi-orders">-</div>
+            </div>
+
+            <div class="neu-inset metric-box">
+              <div class="metric-box__label">
+                <span id="icon-kpi-margin"></span>
+                <span>Rata-rata Margin</span>
+              </div>
+              <div class="metric-box__value mono-num" id="kpi-margin">-</div>
+            </div>
+          </div>
+
+          <p class="telemetry-footnote" id="telemetry-footnote">
+            Dihitung langsung dari transaksi etalase, kasir mini, dan katalog produk aktif.
+          </p>
+        </aside>
       </div>
-      <div class="hero__stats" id="hero-stats">
-        <div class="stat-card">
-          <div class="stat-card__value" id="stat-products">–</div>
-          <div class="stat-card__label">Produk</div>
+    </section>
+
+    <!-- 2. Bagian 3 Pilar Pemberdayaan -->
+    <section class="section-block" aria-labelledby="pillars-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-heading" id="pillars-heading">Tiga Pilar Pemberdayaan P0</h2>
+            <p class="section-sub">
+              Infrastruktur digital ringan yang dirancang untuk kebutuhan nyata usaha mikro dan perajin daerah.
+            </p>
+          </div>
         </div>
-        <div class="stat-card">
-          <div class="stat-card__value" id="stat-merchants">–</div>
-          <div class="stat-card__label">UMKM</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-card__value" id="stat-orders">–</div>
-          <div class="stat-card__label">Transaksi</div>
+
+        <div class="pillars-grid">
+          <article class="neu-card neu-card--interactive pillar-card">
+            <div class="neu-icon-box" id="pillar-icon-1"></div>
+            <h3 class="pillar-card__title">Etalase &amp; Checkout Atomik</h3>
+            <p class="pillar-card__desc">
+              Pembeli menelusuri produk karya lokal terkurasi dengan validasi stok otomatis dan pencatatan laba yang langsung sinkron saat transaksi selesai.
+            </p>
+          </article>
+
+          <article class="neu-card neu-card--interactive pillar-card">
+            <div class="neu-icon-box neu-icon-box--accent" id="pillar-icon-2"></div>
+            <h3 class="pillar-card__title">Kasir Mini &amp; Kalkulator HPP</h3>
+            <p class="pillar-card__desc">
+              Catat penjualan gerai secara Tunai atau QRIS dan hitung Harga Pokok Produksi dengan simulasi target margin sehat 15%&ndash;60%.
+            </p>
+          </article>
+
+          <article class="neu-card neu-card--interactive pillar-card">
+            <div class="neu-icon-box" id="pillar-icon-3"></div>
+            <h3 class="pillar-card__title">Laporan Omzet &amp; Laba</h3>
+            <p class="pillar-card__desc">
+              Pantau transparansi arus kas masuk dan keluar, tren performa 7 hari terakhir, serta kontribusi tiap sektor kreatif daerah.
+            </p>
+          </article>
         </div>
       </div>
     </section>
 
-    <section class="mt-8">
-      <div class="page__header">
-        <h2 class="page__title">Sorotan Produk</h2>
-        <p class="page__subtitle">Produk pilihan dari UMKM lokal terverifikasi</p>
+    <!-- 3. Bagian Sorotan Produk Lokal + Filter Kategori -->
+    <section class="section-block" aria-labelledby="products-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-heading" id="products-heading">Sorotan Produk Lokal</h2>
+            <p class="section-sub">
+              Pilihan karya unggulan lintas sektor kuliner, kriya, fesyen, dan agro dari pelaku UMKM mitra.
+            </p>
+          </div>
+
+          <div class="filter-pills" id="category-filters" role="group" aria-label="Filter Kategori Produk">
+            <button type="button" class="neu-pill is-active" data-category="Semua" aria-pressed="true">Semua</button>
+            <button type="button" class="neu-pill" data-category="Kuliner" aria-pressed="false">Kuliner</button>
+            <button type="button" class="neu-pill" data-category="Kriya" aria-pressed="false">Kriya</button>
+            <button type="button" class="neu-pill" data-category="Fesyen" aria-pressed="false">Fesyen</button>
+            <button type="button" class="neu-pill" data-category="Agro" aria-pressed="false">Agro</button>
+          </div>
+        </div>
+
+        <div class="products-grid-home" id="featured-products" aria-live="polite"></div>
       </div>
-      <div class="product-grid" id="featured-products">
-        <div class="empty">Memuat produk…</div>
+    </section>
+
+    <!-- 4. Bagian Alur Kerja 4 Langkah -->
+    <section class="section-block" aria-labelledby="workflow-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-heading" id="workflow-heading">Alur Kerja dalam Empat Langkah</h2>
+            <p class="section-sub">
+              Mulai digitalisasi usaha dalam hitungan menit tanpa perangkat tambahan yang rumit.
+            </p>
+          </div>
+        </div>
+
+        <div class="steps-grid">
+          <article class="neu-card neu-card--interactive step-card">
+            <span class="step-number mono-num">01</span>
+            <h3 class="step-card__title">Daftar Akun</h3>
+            <p class="step-card__desc">
+              Buat akun Pelaku UMKM dengan profil usaha dan kota asal untuk membuka ruang kerja operasional.
+            </p>
+          </article>
+
+          <article class="neu-card neu-card--interactive step-card">
+            <span class="step-number mono-num">02</span>
+            <h3 class="step-card__title">Atur Katalog &amp; HPP</h3>
+            <p class="step-card__desc">
+              Hitung biaya produksi per unit memakai kalkulator HPP, tetapkan harga jual, dan unggah stok awal.
+            </p>
+          </article>
+
+          <article class="neu-card neu-card--interactive step-card">
+            <span class="step-number mono-num">03</span>
+            <h3 class="step-card__title">Transaksi Online &amp; POS</h3>
+            <p class="step-card__desc">
+              Terima pesanan dari Etalase maupun penjualan langsung di gerai lewat Kasir Mini dengan stok tersinkron.
+            </p>
+          </article>
+
+          <article class="neu-card neu-card--interactive step-card">
+            <span class="step-number mono-num">04</span>
+            <h3 class="step-card__title">Pantau Laba &amp; Dampak</h3>
+            <p class="step-card__desc">
+              Evaluasi omzet bersih, margin keuntungan, dan kesiapan kurasi daerah di satu ringkasan terpadu.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Banner CTA Pendaftaran & Footer Ringkas -->
+    <section class="section-block" aria-labelledby="cta-heading">
+      <div class="container">
+        <div class="neu-card cta-banner">
+          <div class="cta-banner__copy">
+            <h2 class="section-heading" id="cta-heading">Siap Mengembangkan Usaha Kreatif Anda?</h2>
+            <p class="section-sub">
+              Bergabunglah bersama ekosistem UMKM KaryaLoka untuk pencatatan usaha yang lebih rapi dan akses pasar yang lebih luas.
+            </p>
+          </div>
+          <div class="cta-banner__actions">
+            <a href="/register.html" class="btn btn--primary btn--lg">Daftarkan Usaha Anda</a>
+            <a href="/login.html" class="btn btn--neu btn--lg">Masuk ke Dashboard</a>
+          </div>
+        </div>
       </div>
     </section>
   </main>
+
+  <footer class="home-footer">
+    <div class="container home-footer__inner">
+      <div>
+        <div class="home-footer__brand">KaryaLoka</div>
+        <p class="home-footer__sub">Economy &amp; Digital Empowerment &middot; SDG 8</p>
+      </div>
+      <nav class="home-footer__links" aria-label="Tautan Footer">
+        <a href="/market.html">Etalase</a>
+        <a href="/reports.html">Laporan Dampak</a>
+        <a href="/collab.html">Kolaborasi</a>
+        <a href="/login.html">Masuk</a>
+        <a href="/register.html">Daftar</a>
+      </nav>
+    </div>
+  </footer>
 
   <script type="module" src="/js/features/market/home.js"></script>
 </body>

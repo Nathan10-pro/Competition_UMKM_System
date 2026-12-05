@@ -1,6 +1,41 @@
 import { store } from '../../lib/store.js';
 import { AppError } from '../../middleware/error.js';
 
+export async function getImpactSummary() {
+  const [merchants, products, orders, cashflows] = await Promise.all([
+    store.merchants().getAll(),
+    store.products().getAll(),
+    store.orders().getAll(),
+    store.cashflows().getAll(),
+  ]);
+
+  const incomeFromCashflow = cashflows
+    .filter((c) => c.type === 'income')
+    .reduce((sum, c) => sum + Number(c.amount || 0), 0);
+
+  const revenueFromOrders = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+  const totalRevenue = Math.max(incomeFromCashflow, revenueFromOrders);
+
+  const productMargins = products
+    .filter((p) => Number(p.price) > 0)
+    .map((p) => {
+      const cost = Number(p.hpp ?? p.hppCost ?? 0);
+      return ((Number(p.price) - cost) / Number(p.price)) * 100;
+    });
+
+  const avgMarginPct = productMargins.length
+    ? Math.round(productMargins.reduce((sum, m) => sum + m, 0) / productMargins.length)
+    : 0;
+
+  return {
+    totalRevenue,
+    activeUmkms: merchants.length,
+    totalOrders: orders.length,
+    avgMarginPct,
+    totalProducts: products.length,
+  };
+}
+
 export async function listCashflows(merchantId, query = {}) {
   let items = await store.cashflows().find((c) => c.merchantId === merchantId);
 
@@ -32,7 +67,6 @@ export async function getSummary(merchantId) {
   const income = items.filter((c) => c.type === 'income').reduce((s, c) => s + c.amount, 0);
   const expense = items.filter((c) => c.type === 'expense').reduce((s, c) => s + c.amount, 0);
 
-  // Group by category
   const byCategory = {};
   for (const c of items) {
     const key = `${c.type}:${c.category}`;
@@ -52,7 +86,6 @@ export async function deleteCashflow(id, merchantId) {
   const item = await store.cashflows().getById(id);
   if (!item) throw new AppError('Data cashflow tidak ditemukan', 404);
   if (item.merchantId !== merchantId) throw new AppError('Akses ditolak', 403);
-  // Jangan hapus yang berasal dari order otomatis? Untuk MVP boleh
   await store.cashflows().remove(id);
   return { success: true };
 }

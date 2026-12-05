@@ -9,6 +9,19 @@ const LINKS = [
   { href: '/collab.html', label: 'Kolaborasi', icon: 'users', page: 'collab' },
 ];
 
+const ROLE_LABELS = {
+  buyer: 'Pembeli',
+  merchant: 'UMKM',
+  curator: 'Kurator',
+};
+
+function escapeHtml(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 export function renderNavbar(activePage = '') {
   const el = document.getElementById('navbar');
   if (!el) return;
@@ -23,17 +36,17 @@ export function renderNavbar(activePage = '') {
   });
 
   el.innerHTML = `
-    <nav class="navbar" id="nav">
+    <nav class="navbar" id="nav" aria-label="Navigasi Utama KaryaLoka">
       <div class="navbar__inner">
         <a href="/" class="navbar__brand">
-          ${icon('leaf')}
+          <span class="navbar__brand-mark">${icon('layers')}</span>
           <span>KaryaLoka</span>
         </a>
         <div class="navbar__links">
           ${visibleLinks
             .map(
               (l) => `
-            <a href="${l.href}" class="navbar__link ${activePage === l.page ? 'is-active' : ''}">
+            <a href="${l.href}" class="navbar__link ${activePage === l.page ? 'is-active' : ''}"${activePage === l.page ? ' aria-current="page"' : ''}>
               ${icon(l.icon)}
               <span>${l.label}</span>
             </a>
@@ -45,14 +58,14 @@ export function renderNavbar(activePage = '') {
           ${
             loggedIn
               ? `
-            <span class="navbar__user">${user?.name || ''} · ${role}</span>
-            <button class="btn btn--ghost btn--sm" id="btn-logout">
-              ${icon('logout')} Keluar
+            <span class="navbar__user">${escapeHtml(user?.name || '')} &middot; ${escapeHtml(ROLE_LABELS[role] || role)}</span>
+            <button type="button" class="btn btn--outline btn--sm" id="btn-logout">
+              ${icon('logout')} <span>Keluar</span>
             </button>
           `
               : `
-            <a href="/login.html" class="btn btn--outline btn--sm">${icon('login')} Masuk</a>
-            <a href="/register.html" class="btn btn--primary btn--sm">Daftar</a>
+            <a href="/login.html" class="btn btn--outline btn--sm">${icon('login')} <span>Masuk</span></a>
+            <a href="/register.html" class="btn btn--primary btn--sm"><span>Daftar</span></a>
           `
           }
         </div>
@@ -60,11 +73,14 @@ export function renderNavbar(activePage = '') {
     </nav>
   `;
 
-  // Scroll shadow
   const nav = document.getElementById('nav');
-  window.addEventListener('scroll', () => {
-    nav?.classList.toggle('is-scrolled', window.scrollY > 8);
-  });
+  window.addEventListener(
+    'scroll',
+    () => {
+      nav?.classList.toggle('is-scrolled', window.scrollY > 8);
+    },
+    { passive: true }
+  );
 
   document.getElementById('btn-logout')?.addEventListener('click', logout);
 }
