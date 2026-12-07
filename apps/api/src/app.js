@@ -1,11 +1,11 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 import { fileURLToPath } from 'node:url';
 
 import { store } from './lib/store.js';
 import { errorHandler } from './middleware/error.js';
+import { createRateLimit } from './middleware/rate-limit.js';
 
 import authRoute from './modules/auth/auth.route.js';
 import productsRoute from './modules/products/products.route.js';
@@ -51,29 +51,8 @@ app.use(
   })
 );
 app.use(express.json({ limit: '1mb' }));
-const requestKey = (req) => {
-  const cloudflareIp = req.headers['cf-connecting-ip'];
-  return (typeof cloudflareIp === 'string' && cloudflareIp) || req.ip || '127.0.0.1';
-};
-app.use(
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 300,
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: requestKey,
-  })
-);
-app.use(
-  '/api/auth',
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 30,
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: requestKey,
-  })
-);
+app.use(createRateLimit({ windowMs: 15 * 60 * 1000, max: 300 }));
+app.use('/api/auth', createRateLimit({ windowMs: 15 * 60 * 1000, max: 30 }));
 
 app.get('/health', (req, res) => {
   res.json({
