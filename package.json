@@ -11,12 +11,20 @@
     "dev:api": "npm run dev -w apps/api",
     "dev:web": "npm run dev -w apps/web",
     "seed": "npm run seed -w apps/api",
+    "build:cloudflare": "node scripts/build-cloudflare.cjs",
+    "test:cloudflare": "node --test cloudflare/*.test.mjs",
+    "dev:cloudflare": "npm run build:cloudflare && wrangler dev",
+    "deploy:cloudflare": "npm run build:cloudflare && wrangler deploy",
     "start": "npm run start -w apps/api"
   },
   "devDependencies": {
-    "concurrently": "^9.1.0"
+    "concurrently": "^9.1.0",
+    "wrangler": "^4.171.0"
   },
   "engines": {
     "node": ">=18"
+  },
+  "allowScripts": {
+    "workerd@1.20261201.1": true
   }
 }

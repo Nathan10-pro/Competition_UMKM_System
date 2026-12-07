@@ -55,16 +55,36 @@ Keluar memanggil Firebase Admin untuk mencabut refresh token pengguna, sehingga 
 >
 > Backend auth memerlukan ketiga kredensial Firebase Admin di atas. Tanpa kredensial, data API dapat memakai in-memory untuk development, tetapi endpoint auth tidak aktif. Jika API tidak berjalan di `localhost:4000`, sesuaikan `API_BASE` di `apps/web/js/lib/api.js`.
 
-### Deploy agar aplikasi tampil sebagai website
+### Deploy frontend dan API ke Cloudflare
 
-Repository GitHub hanya menampilkan README; untuk membuka aplikasinya melalui URL, deploy layanan web. Konfigurasi [render.yaml](./render.yaml) menjalankan frontend dan API bersama-sama di Render:
+Cloudflare Workers menyajikan file web statis dan menjalankan Express API dari Worker yang sama. Firebase Authentication dan Firestore tetap digunakan sebagai layanan Firebase.
 
-1. Commit dan push project ke GitHub, lalu buat akun Render dan pilih **New → Blueprint** untuk repository ini.
-2. Isi environment variables yang diminta dari Firebase Console dan service account. `FIREBASE_PROJECT_ID` harus sama untuk Firebase Web dan Admin; set `CORS_ORIGIN` ke URL Render aplikasi, misalnya `https://karyaloka-app.onrender.com`.
-3. Tambahkan domain `karyaloka-app.onrender.com` ke Firebase Authentication → **Authorized domains**, lalu deploy Blueprint.
-4. Buka URL Render tersebut. `/` menyajikan aplikasi web dan `/api` menyajikan backend.
+1. Install dependency, login, dan deploy dari root repository:
 
-Render free dapat menidurkan layanan yang tidak aktif. Kredensial Admin tetap hanya di environment variables Render; konfigurasi Web Firebase yang dipakai layanan ini adalah konfigurasi publik.
+```bash
+npm install
+npx wrangler login
+npm run deploy:cloudflare
+```
+
+2. Deploy awal memberi URL `https://karyaloka.<akun>.workers.dev`. Tambahkan URL itu sebagai variable `CORS_ORIGIN` lewat Cloudflare Dashboard → **Workers & Pages → karyaloka → Settings → Variables and Secrets**.
+3. Tambahkan Firebase credentials sebagai **Worker secrets** lewat dashboard yang sama. Build `npm run build:cloudflare` menyiapkan file statis dan `wrangler.jsonc` menghubungkannya dengan Worker:
+
+```text
+FIREBASE_PROJECT_ID
+FIREBASE_CLIENT_EMAIL
+FIREBASE_PRIVATE_KEY
+FIREBASE_WEB_API_KEY
+FIREBASE_AUTH_DOMAIN
+FIREBASE_WEB_APP_ID
+```
+
+Set `CORS_ORIGIN` sebagai variable biasa ke origin Worker yang tepat, misalnya `https://karyaloka.<akun>.workers.dev`. `FIREBASE_PRIVATE_KEY` dan `FIREBASE_CLIENT_EMAIL` adalah rahasia Admin: jangan masukkan ke file frontend, Git, atau chat. Firebase Web API key adalah konfigurasi publik.
+
+4. Tambahkan host Worker (tanpa `https://`) ke Firebase Authentication → **Settings → Authorized domains**.
+5. Redeploy lalu tes `/health` dan `/api/products`.
+
+Worker memakai Node.js compatibility untuk Express dan Firebase Authentication Admin; akses Firestore menggunakan REST API karena runtime Workers tidak mendukung modul `node:http2` yang dibutuhkan gRPC Firestore. Jalankan `npm run build:cloudflare`, `npm run test:cloudflare`, dan `npm run dev:cloudflare` untuk memeriksa sebelum deploy. Firebase Admin harus terkonfigurasi penuh agar data tersimpan di Firestore; tanpa itu, aplikasi jatuh ke store in-memory yang tidak persisten. Cloudflare Workers Free memiliki batas kuota harian; periksa halaman pricing Cloudflare sebelum penggunaan produksi.
 
 ### 3. Seed Data (opsional)
 

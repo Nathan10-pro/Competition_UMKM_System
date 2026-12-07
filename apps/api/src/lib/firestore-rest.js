@@ -1,0 +1,227 @@
+import { createSign } from 'node:crypto';
+import { nanoid } from 'nanoid';
+
+const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const FIRESTORE_SCOPE = 'https://www.googleapis.com/auth/datastore';
+let cachedToken = null;
+
+function base64Url(value) {
+  return Buffer.from(value).toString('base64url');
+}
+
+function getServiceAccount() {
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
+  if (!projectId || !clientEmail || !privateKey) {
+    throw new Error('Firebase Admin credentials are required for Firestore access');
+  }
+  return { projectId, clientEmail, privateKey };
+}
+
+async function getAccessToken(account) {
+  if (
+    cachedToken &&
+    cachedToken.projectId === account.projectId &&
+    cachedToken.clientEmail === account.clientEmail &&
+    cachedToken.expiresAt > Date.now() + 60_000
+  ) {
+    return cachedToken.value;
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = base64Url(
+    JSON.stringify({
+      iss: account.clientEmail,
+      scope: FIRESTORE_SCOPE,
+      aud: TOKEN_URL,
+      iat: now,
+      exp: now + 3600,
+    })
+  );
+  const unsignedAssertion = `${header}.${claim}`;
+  const signer = createSign('RSA-SHA256');
+  signer.update(unsignedAssertion);
+  signer.end();
+  const assertion = `${unsignedAssertion}.${signer.sign(account.privateKey, 'base64url')}`;
+  const response = await fetch(TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`Google OAuth token request failed (${response.status})`);
+  }
+  const token = await response.json();
+  cachedToken = {
+    projectId: account.projectId,
+    clientEmail: account.clientEmail,
+    value: token.access_token,
+    expiresAt: Date.now() + token.expires_in * 1000,
+  };
+  return cachedToken.value;
+}
+
+function encodeValue(value) {
+  if (value === null) return { nullValue: null };
+  if (typeof value === 'string') return { stringValue: value };
+  if (typeof value === 'boolean') return { booleanValue: value };
+  if (typeof value === 'number') {
+    return Number.isInteger(value)
+      ? { integerValue: String(value) }
+      : { doubleValue: value };
+  }
+  if (Array.isArray(value)) {
+    return { arrayValue: { values: value.map(encodeValue) } };
+  }
+  if (typeof value === 'object') {
+    return {
+      mapValue: {
+        fields: Object.fromEntries(
+          Object.entries(value)
+            .filter(([, child]) => child !== undefined)
+            .map(([key, child]) => [key, encodeValue(child)])
+        ),
+      },
+    };
+  }
+  throw new TypeError(`Unsupported Firestore value type: ${typeof value}`);
+}
+
+function decodeValue(value) {
+  if ('nullValue' in value) return null;
+  if ('stringValue' in value) return value.stringValue;
+  if ('booleanValue' in value) return value.booleanValue;
+  if ('integerValue' in value) return Number(value.integerValue);
+  if ('doubleValue' in value) return value.doubleValue;
+  if ('arrayValue' in value) return (value.arrayValue.values || []).map(decodeValue);
+  if ('mapValue' in value) return decodeFields(value.mapValue.fields || {});
+  throw new TypeError('Unsupported Firestore response value');
+}
+
+function decodeFields(fields) {
+  return Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, decodeValue(value)]));
+}
+
+function encodeDocument(document) {
+  return {
+    fields: Object.fromEntries(
+      Object.entries(document)
+        .filter(([, value]) => value !== undefined)
+        .map(([key, value]) => [key, encodeValue(value)])
+    ),
+  };
+}
+function documentId(document) {
+  return document.name.split('/').pop();
+}
+
+export function firestoreRestCollection(collectionName) {
+  const account = getServiceAccount();
+  const collectionUrl =
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(account.projectId)}` +
+    `/databases/(default)/documents/${encodeURIComponent(collectionName)}`;
+
+  async function request(url, init = {}) {
+    const token = await getAccessToken(account);
+    const response = await fetch(url, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...init.headers,
+      },
+    });
+    if (!response.ok) {
+      throw new Error(`Firestore REST request failed (${response.status})`);
+    }
+    const body = await response.text();
+    return body ? JSON.parse(body) : null;
+  }
+
+  async function getAll() {
+    const documents = [];
+    let pageToken;
+    do {
+      const url = new URL(collectionUrl);
+      url.searchParams.set('pageSize', '1000');
+      if (pageToken) url.searchParams.set('pageToken', pageToken);
+      const page = await request(url);
+      documents.push(
+        ...(page.documents || []).map((document) => ({
+          id: documentId(document),
+          ...decodeFields(document.fields || {}),
+        }))
+      );
+      pageToken = page.nextPageToken;
+    } while (pageToken);
+    return documents;
+  }
+
+  async function getById(id) {
+    const document = await request(`${collectionUrl}/${encodeURIComponent(id)}`);
+    return { id: documentId(document), ...decodeFields(document.fields || {}) };
+  }
+
+  async function setDocument(id, document) {
+    return request(`${collectionUrl}/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(encodeDocument(document)),
+    });
+  }
+
+  return {
+    getAll,
+    async getById(id) {
+      try {
+        return await getById(id);
+      } catch (error) {
+        if (error.message.includes('(404)')) return null;
+        throw error;
+      }
+    },
+    async find(predicate) {
+      return (await getAll()).filter(predicate);
+    },
+    async findOne(predicate) {
+      return (await getAll()).find(predicate) || null;
+    },
+    async create(data) {
+      const id = data.id || nanoid(12);
+      const document = {
+        ...data,
+        id,
+        createdAt: data.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      await setDocument(id, document);
+      return document;
+    },
+    async update(id, patch) {
+      const existing = await getById(id).catch((error) => {
+        if (error.message.includes('(404)')) return null;
+        throw error;
+      });
+      if (!existing) return null;
+      const updated = { ...existing, ...patch, id, updatedAt: new Date().toISOString() };
+      await setDocument(id, updated);
+      return updated;
+    },
+    async remove(id) {
+      await request(`${collectionUrl}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      return true;
+    },
+    async clear() {
+      const documents = await getAll();
+      await Promise.all(
+        documents.map((document) =>
+          request(`${collectionUrl}/${encodeURIComponent(document.id)}`, { method: 'DELETE' })
+        )
+      );
+    },
+  };
+}

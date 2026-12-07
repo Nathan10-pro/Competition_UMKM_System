@@ -5,7 +5,7 @@
 import 'dotenv/config';
 import { initStore, store } from '../src/lib/store.js';
 
-initStore();
+await initStore();
 
 async function clearAll() {
   await store.users().clear();

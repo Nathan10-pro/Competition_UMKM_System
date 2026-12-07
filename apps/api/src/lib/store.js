@@ -7,6 +7,7 @@
 import bcrypt from 'bcryptjs';
 import { nanoid } from 'nanoid';
 import { initFirebase, getDb, isFirebaseReady } from './firebase.js';
+import { firestoreRestCollection } from './firestore-rest.js';
 
 // ─── In-memory store ───────────────────────────────────────────────
 const memory = {
@@ -296,9 +297,12 @@ function seedMemoryDefaults() {
 // ─── Public API ─────────────────────────────────────────────────────
 let mode = 'memory';
 
-export function initStore() {
-  const fb = initFirebase();
-  if (fb) {
+export async function initStore() {
+  const fb = await initFirebase();
+  if (fb === 'rest') {
+    mode = 'firestore-rest';
+    console.log('[store] mode: firestore-rest');
+  } else if (fb) {
     mode = 'firestore';
     console.log('[store] mode: firestore');
   } else {
@@ -309,6 +313,7 @@ export function initStore() {
 }
 
 function col(name) {
+  if (mode === 'firestore-rest') return firestoreRestCollection(name);
   return mode === 'firestore' ? firestoreCollection(name) : memCollection(name);
 }
 
