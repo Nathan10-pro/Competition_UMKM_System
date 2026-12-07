@@ -1,42 +1,39 @@
-/* ─── Static Floating Hoverable Navbar (Pill + Blur Terbatas) ───── */
+/* ─── Navbar Editorial Hangat (Selaras index.html) ────────────────── */
 .navbar {
   position: fixed;
-  top: 16px;
+  top: 0;
   left: 50%;
   transform: translateX(-50%);
   z-index: 50;
-  width: min(1140px, calc(100% - 32px));
-  height: auto;
-  min-height: 58px;
-  padding: 7px 12px 7px 16px;
-  border-radius: var(--radius-pill);
-  background: rgba(232, 238, 245, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: var(--neu-out);
-  border: var(--neu-border);
-  transition: box-shadow var(--transition), background-color var(--transition);
+  width: 100%;
+  min-height: 70px;
+  padding: 8px max(24px, calc((100% - 1140px) / 2));
+  background: var(--bg);
+  border: 0;
+  border-bottom: 1px solid rgba(40, 37, 31, 0.3);
+  border-radius: 0;
+  transition: background-color var(--transition);
 }
 
 .navbar.is-scrolled {
-  background: rgba(232, 238, 245, 0.94);
+  background: var(--bg);
 }
 
 .navbar__inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
 }
 
 .navbar__brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   font-family: var(--font-display);
   font-weight: var(--font-bold);
-  font-size: 1rem;
+  font-size: 1.2rem;
   color: var(--ink);
   white-space: nowrap;
 }
@@ -47,10 +44,10 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: var(--radius-pill);
+  border-radius: 5px;
   background: var(--primary);
-  color: #FFFFFF;
-  box-shadow: var(--neu-out-sm);
+  color: #fffaf0;
+  box-shadow: 2px 2px 0 var(--ink);
 }
 
 .navbar__links {
@@ -63,26 +60,25 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
-  border-radius: var(--radius-pill);
+  padding: 8px 12px;
+  border-radius: 4px;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--muted);
-  transition: box-shadow var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+  transition: color var(--transition-fast);
   white-space: nowrap;
 }
 
-.navbar__link:hover {
+.navbar__link:hover,
+.navbar__link.is-active {
   color: var(--primary);
-  box-shadow: var(--neu-out-sm);
-  transform: translateY(-2px);
 }
 
 .navbar__link.is-active {
-  box-shadow: var(--neu-in);
-  color: var(--primary);
   font-weight: 600;
-  transform: none;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
 }
 
 .navbar__actions {
@@ -95,11 +91,12 @@
 .navbar__user {
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--ink);
   padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  box-shadow: var(--neu-in);
-  max-width: 180px;
+  border: 1px solid rgba(40, 37, 31, 0.35);
+  border-radius: 3px;
+  background: var(--surface-sand);
+  max-width: 190px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -108,13 +105,16 @@
 @media (max-width: 768px) {
   .navbar {
     top: auto;
-    bottom: 16px;
-    left: 16px;
-    right: 16px;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
     transform: none;
     width: auto;
     padding: 6px 8px;
     min-height: 52px;
+    border: 1px solid rgba(40, 37, 31, 0.35);
+    border-radius: 6px;
+    box-shadow: 4px 4px 0 var(--ink);
   }
 
   .navbar__inner {
@@ -143,6 +143,10 @@
     line-height: 1.1;
   }
 
+  .navbar__link.is-active {
+    text-underline-offset: 3px;
+  }
+
   .navbar__link svg {
     width: 15px;
     height: 15px;
@@ -157,7 +161,6 @@
     height: 30px;
     padding: 0 8px;
     font-size: 0.7rem;
-    border-radius: 9px;
   }
 
   .navbar__actions .btn--sm svg {
@@ -165,98 +168,33 @@
   }
 }
 
-/* ─── Tactile Neumorphic Surfaces ───────────────────────────────── */
-.neu-card {
-  background: var(--surface);
-  border: var(--neu-border);
-  border-radius: var(--radius-card);
-  padding: 24px;
-  box-shadow: var(--neu-out);
-  transition: transform var(--transition), box-shadow var(--transition);
-}
-
-.neu-card--interactive:hover {
-  transform: translateY(-2px);
-}
-
-.neu-inset {
-  background: var(--surface);
-  border: var(--neu-border);
-  border-radius: 14px;
-  box-shadow: var(--neu-in);
-}
-
-.neu-icon-box {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--surface);
-  border: var(--neu-border);
-  box-shadow: var(--neu-in);
-  color: var(--primary);
-  flex-shrink: 0;
-}
-
-.neu-icon-box--accent {
-  color: var(--accent);
-}
-
-.neu-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: var(--radius-pill);
-  border: var(--neu-border);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 500;
-  box-shadow: var(--neu-out-sm);
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast), color var(--transition-fast);
-  cursor: pointer;
-}
-
-.neu-pill:hover {
-  transform: translateY(-2px);
-  color: var(--primary);
-}
-
-.neu-pill:active,
-.neu-pill.is-active {
-  box-shadow: var(--neu-in);
-  color: var(--primary);
-  font-weight: 600;
-  transform: none;
-}
-
-/* ─── Buttons (Radius 12px, Tactile Press) ──────────────────────── */
+/* ─── Buttons (Offset Border + Hard Shadow) ─────────────────────── */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 42px;
-  padding: 0 18px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--ink);
   border-radius: var(--radius-btn);
-  border: var(--neu-border);
+  box-shadow: 3px 3px 0 var(--ink);
   font-size: 0.875rem;
   font-weight: 600;
+  color: var(--ink);
+  background: var(--bg);
   transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
   white-space: nowrap;
 }
 
 .btn:hover:not(:disabled) {
-  transform: translateY(-2px);
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--ink);
 }
 
 .btn:active:not(:disabled) {
-  transform: none;
-  box-shadow: var(--neu-in);
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
 }
 
 .btn:disabled {
@@ -265,36 +203,29 @@
 }
 
 .btn--primary {
+  border-color: var(--primary);
   background: var(--primary);
-  color: #FFFFFF;
-  border-color: rgba(15, 118, 110, 0.25);
-  box-shadow: var(--neu-out-sm);
+  color: #fffaf0;
 }
 
 .btn--primary:hover:not(:disabled) {
   background: var(--primary-hover);
 }
 
-.btn--primary:active:not(:disabled) {
-  box-shadow: inset 3px 3px 8px rgba(7, 68, 63, 0.6), inset -2px -2px 6px rgba(255, 255, 255, 0.15);
-}
-
 .btn--secondary {
-  background: var(--accent);
-  color: var(--ink);
-  box-shadow: var(--neu-out-sm);
+  border-color: var(--forest);
+  background: var(--forest);
+  color: #fffaf0;
 }
 
 .btn--secondary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--color-secondary-hover);
 }
 
 .btn--outline,
 .btn--neu {
-  background: var(--surface);
-  border: var(--neu-border);
+  background: var(--bg);
   color: var(--ink);
-  box-shadow: var(--neu-out-sm);
 }
 
 .btn--outline:hover:not(:disabled),
@@ -305,19 +236,21 @@
 .btn--ghost {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
   color: var(--muted);
 }
 
 .btn--ghost:hover:not(:disabled) {
-  color: var(--primary);
-  box-shadow: var(--neu-out-sm);
+  background: var(--surface-sand);
+  color: var(--ink);
+  box-shadow: none;
+  transform: none;
 }
 
 .btn--sm {
-  height: 34px;
-  padding: 0 13px;
-  font-size: 0.8rem;
-  border-radius: 10px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 0.78rem;
 }
 
 .btn--lg {
@@ -327,29 +260,33 @@
 }
 
 .btn--icon {
-  width: 40px;
+  width: 38px;
   padding: 0;
 }
 
-/* ─── Card Compat ───────────────────────────────────────────────── */
-.card {
-  background: var(--surface);
-  border: var(--neu-border);
+/* ─── Card ──────────────────────────────────────────────────────── */
+.card,
+.neu-card {
+  background: var(--bg);
+  border: 1px solid var(--ink);
   border-radius: var(--radius-card);
   padding: var(--space-5);
-  box-shadow: var(--neu-out);
-  transition: box-shadow var(--transition), transform var(--transition);
+  box-shadow: var(--shadow-md);
+  transition: transform var(--transition), box-shadow var(--transition);
 }
 
-.card--clickable:hover {
-  transform: translateY(-2px);
+.card--clickable:hover,
+.neu-card--interactive:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-lg);
   cursor: pointer;
 }
 
 .card__title {
   font-family: var(--font-display);
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
   font-weight: var(--font-semibold);
+  color: var(--ink);
   margin-bottom: var(--space-1);
 }
 
@@ -369,12 +306,12 @@
 .form-label {
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .form-hint {
   font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  color: var(--muted);
 }
 
 .form-input,
@@ -382,11 +319,11 @@
 .form-textarea {
   height: 42px;
   padding: 0 14px;
-  border: var(--neu-border);
+  border: 1px solid var(--ink);
   border-radius: var(--radius-input);
-  background: var(--surface);
-  box-shadow: var(--neu-in);
-  transition: box-shadow var(--transition-fast);
+  background: #fffaf0;
+  color: var(--ink);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .form-textarea {
@@ -399,13 +336,15 @@
 .form-input:focus,
 .form-select:focus,
 .form-textarea:focus {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 3px 3px 0 var(--primary);
 }
 
 .form-error {
   font-size: var(--text-xs);
-  color: var(--danger);
+  color: var(--color-danger);
+  font-weight: 600;
   margin-top: 2px;
 }
 
@@ -414,48 +353,50 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  font-size: 0.75rem;
+  padding: 3px 10px;
+  border-radius: 3px;
+  border: 1px solid rgba(40, 37, 31, 0.25);
+  font-size: 0.74rem;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.25;
   white-space: nowrap;
 }
 
 .badge--primary,
 .badge--success {
-  background: rgba(15, 118, 110, 0.12);
-  color: var(--primary);
+  background: var(--forest);
+  border-color: var(--forest);
+  color: #fffaf0;
 }
 
 .badge--warning,
 .badge--accent {
-  background: rgba(245, 158, 11, 0.16);
-  color: #92400E;
+  background: var(--accent);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 
 .badge--danger {
-  background: rgba(220, 38, 38, 0.12);
-  color: var(--danger);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fffaf0;
 }
 
 .badge--info {
-  background: rgba(15, 118, 110, 0.1);
-  color: var(--primary);
+  background: var(--surface-sand);
+  color: var(--ink);
 }
 
 .badge--neutral {
-  background: var(--surface);
-  box-shadow: var(--neu-in);
-  color: var(--muted);
+  background: transparent;
+  color: var(--ink);
 }
 
 /* ─── Modal & Toast ─────────────────────────────────────────────── */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(11, 18, 32, 0.35);
-  backdrop-filter: blur(8px);
+  background: rgba(40, 37, 31, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -472,14 +413,14 @@
 }
 
 .modal {
-  background: var(--surface);
-  border: var(--neu-border);
+  background: var(--bg);
+  border: 2px solid var(--ink);
   border-radius: var(--radius-card);
   width: 100%;
   max-width: 480px;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: var(--neu-out);
+  box-shadow: var(--shadow-lg);
   transform: translateY(12px) scale(0.98);
   transition: transform var(--transition);
 }
@@ -493,15 +434,17 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-5) var(--space-5) var(--space-3);
+  border-bottom: 1px solid rgba(40, 37, 31, 0.25);
 }
 
 .modal__title {
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: var(--font-semibold);
 }
 
 .modal__body {
-  padding: 0 var(--space-5) var(--space-5);
+  padding: var(--space-4) var(--space-5) var(--space-5);
 }
 
 .modal__footer {
@@ -509,7 +452,7 @@
   justify-content: flex-end;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-5) var(--space-5);
-  border-top: 1px solid rgba(200, 210, 224, 0.6);
+  border-top: 1px solid rgba(40, 37, 31, 0.25);
 }
 
 .toast-container {
@@ -524,33 +467,22 @@
 
 .toast {
   background: var(--ink);
-  color: #FFFFFF;
+  color: var(--bg);
   padding: 12px 18px;
-  border-radius: var(--radius-btn);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
   font-size: var(--text-sm);
-  box-shadow: var(--neu-out);
+  box-shadow: var(--shadow-sm);
 }
 
-.toast--success { background: var(--primary); }
-.toast--error { background: var(--danger); }
-
-/* ─── Skeleton Loader Neumorphic ────────────────────────────────── */
-.skeleton-card {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.toast--success {
+  background: var(--forest);
+  color: #fffaf0;
 }
 
-.skeleton-block {
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--neu-in);
-  animation: neu-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes neu-pulse {
-  0%, 100% { opacity: 0.72; }
-  50% { opacity: 0.42; }
+.toast--error {
+  background: var(--primary);
+  color: #fffaf0;
 }
 
 /* ─── Empty State ───────────────────────────────────────────────── */
@@ -558,7 +490,14 @@
   text-align: center;
   padding: var(--space-10) var(--space-5);
   border-radius: var(--radius-card);
-  box-shadow: var(--neu-in);
-  border: var(--neu-border);
+  border: 1px dashed rgba(40, 37, 31, 0.45);
+  background: var(--surface-sand);
   color: var(--muted);
+}
+
+.empty svg {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto var(--space-3);
+  opacity: 0.6;
 }

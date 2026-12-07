@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Etalase — KaryaLoka</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="./styles/tokens.css" />
   <link rel="stylesheet" href="./styles/base.css" />
   <link rel="stylesheet" href="./styles/components.css" />
@@ -17,6 +21,7 @@
   <main class="page container">
     <div class="page__header flex items-center justify-between" style="flex-wrap:wrap;gap:12px">
       <div>
+        <p class="page__kicker">Etalase karya lokal</p>
         <h1 class="page__title">Etalase Produk</h1>
         <p class="page__subtitle">Temukan produk berkualitas dari UMKM lokal</p>
       </div>
@@ -30,6 +35,10 @@
       <input type="search" class="form-input" id="search-input" placeholder="Cari produk…" style="max-width:280px" />
       <select class="form-select" id="filter-category" style="max-width:180px">
         <option value="">Semua kategori</option>
+        <option>Kuliner</option>
+        <option>Kriya</option>
+        <option>Fesyen</option>
+        <option>Agro</option>
         <option>Makanan</option>
         <option>Minuman</option>
         <option>Fashion</option>
