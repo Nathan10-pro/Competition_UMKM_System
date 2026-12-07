@@ -8,6 +8,9 @@
     "CLOUDFLARE_WORKERS": "true",
     "NODE_ENV": "production"
   },
+  "alias": {
+    "iconv-lite": "./cloudflare/iconv-lite-shim.cjs"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
