@@ -1,16 +1,106 @@
-/* ─── Layout Khusus 5 Bagian Halaman Beranda (Modern Neumorphism) ── */
-.home-main {
-  padding-top: 94px;
-  padding-bottom: 48px;
+.home-page {
+  --home-paper: #f7f1e6;
+  --home-sand: #ecdfca;
+  --home-ink: #28251f;
+  --home-muted: #615b50;
+  --home-green: #244b3d;
+  --home-red: #b74932;
+  --home-yellow: #efbd58;
+  --home-serif: 'Fraunces', Georgia, serif;
+  --home-sans: 'DM Sans', system-ui, sans-serif;
+  color: var(--home-ink);
+  background: var(--home-paper);
+  font-family: var(--home-sans);
 }
 
-.mono-num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+.home-page .home-main {
+  padding-top: 70px;
+  padding-bottom: 0;
+}
+
+.home-page .navbar {
+  top: 0;
+  width: 100%;
+  min-height: 70px;
+  padding: 8px max(24px, calc((100% - 1140px) / 2));
+  border: 0;
+  border-bottom: 1px solid rgba(40, 37, 31, 0.3);
+  border-radius: 0;
+  background: var(--home-paper);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.home-page .navbar.is-scrolled {
+  background: var(--home-paper);
+}
+
+.home-page .navbar__brand {
+  font-family: var(--home-serif);
+  font-size: 1.2rem;
+  color: var(--home-ink);
+}
+
+.home-page .navbar__brand-mark {
+  border-radius: 5px;
+  background: var(--home-red);
+  box-shadow: 2px 2px 0 var(--home-ink);
+}
+
+.home-page .navbar__link {
+  color: var(--home-muted);
+}
+
+.home-page .navbar__link:hover,
+.home-page .navbar__link.is-active {
+  color: var(--home-red);
+  box-shadow: none;
+}
+
+.home-page .navbar__link.is-active {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
+}
+
+.home-page .btn {
+  border: 1px solid var(--home-ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--home-ink);
+  color: var(--home-ink);
+}
+
+.home-page .btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--home-ink);
+}
+
+.home-page .btn--primary {
+  border-color: var(--home-red);
+  background: var(--home-red);
+  color: #fffaf0;
+}
+
+.home-page .btn--primary:hover:not(:disabled) {
+  background: #9f3d2c;
+}
+
+.home-page .btn--neu,
+.home-page .btn--outline {
+  background: var(--home-paper);
+}
+
+.home-page .btn--neu:hover:not(:disabled),
+.home-page .btn--outline:hover:not(:disabled) {
+  color: var(--home-red);
+}
+
+.home-main {
+  padding-bottom: 0;
 }
 
 .section-block {
-  padding-block: 36px;
+  padding-block: 72px;
 }
 
 .section-head {
@@ -18,205 +108,309 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.section-kicker {
+  margin-bottom: 8px;
+  color: var(--home-red);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .section-heading {
-  font-family: var(--font-display);
-  font-size: clamp(1.4rem, 2.5vw, 1.85rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--ink);
+  max-width: 24ch;
+  color: var(--home-ink);
+  font-family: var(--home-serif);
+  font-size: clamp(1.9rem, 3.4vw, 2.8rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
 }
 
 .section-sub {
-  margin-top: 6px;
-  font-size: 0.95rem;
-  color: var(--muted);
-  max-width: 60ch;
+  max-width: 58ch;
+  margin-top: 12px;
+  color: var(--home-muted);
+  font-size: 1rem;
+  line-height: 1.65;
 }
 
-/* ─── 1. Hero Section (Dot-Grid Halus HANYA di Area Ini) ─────────── */
 .hero-zone {
   position: relative;
-  padding-block: 36px 48px;
-  background-color: var(--bg);
-  background-image: radial-gradient(rgba(11, 18, 32, 0.14) 1px, transparent 1px);
-  background-size: 22px 22px;
+  overflow: hidden;
+  padding-block: 58px 72px;
+  background: var(--home-green);
+  color: var(--home-paper);
+}
+
+.hero-zone::after {
+  position: absolute;
+  right: -120px;
+  bottom: -240px;
+  width: 520px;
+  height: 520px;
+  border: 1px solid rgba(247, 241, 230, 0.15);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
 }
 
 .hero-zone__grid {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: 1.15fr 0.95fr;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(340px, 0.9fr);
   align-items: center;
+  gap: clamp(36px, 6vw, 76px);
 }
 
-.hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  border: var(--neu-border);
-  box-shadow: var(--neu-in);
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--primary);
+.hero-kicker {
+  display: inline-block;
   margin-bottom: 18px;
+  padding-left: 12px;
+  border-left: 3px solid var(--home-yellow);
+  color: #f7dfb0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .hero-headline {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 3.8vw, 2.85rem);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  color: var(--ink);
+  max-width: 13ch;
+  color: var(--home-paper);
+  font-family: var(--home-serif);
+  font-size: clamp(3rem, 5.3vw, 5rem);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 0.99;
 }
 
 .hero-headline__highlight {
-  color: var(--primary);
+  color: var(--home-yellow);
 }
 
 .hero-subtitle {
-  margin-top: 16px;
-  font-size: 1.02rem;
-  line-height: 1.6;
-  color: var(--muted);
-  max-width: 54ch;
+  max-width: 52ch;
+  margin-top: 22px;
+  color: rgba(247, 241, 230, 0.86);
+  font-size: 1.08rem;
+  line-height: 1.65;
 }
 
 .hero-cta-row {
-  margin-top: 26px;
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
+  margin-top: 28px;
 }
 
-/* Telemetri Ekonomi Lokal Live */
-.telemetry-card {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+.hero-note {
+  margin-top: 24px;
+  color: rgba(247, 241, 230, 0.72);
+  font-size: 0.88rem;
 }
 
-.telemetry-card__header {
+.hero-art {
+  position: relative;
+  padding: 24px;
+  border: 2px solid var(--home-ink);
+  border-radius: 4px 72px 4px 4px;
+  background: #f1dfbd;
+  box-shadow: 12px 12px 0 var(--home-yellow);
+  color: var(--home-ink);
+  transform: rotate(1deg);
+}
+
+.hero-art__top,
+.hero-art__bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-
-.telemetry-card__title {
-  font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  color: var(--ink);
+  letter-spacing: 0.11em;
 }
 
-.api-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: var(--radius-pill);
-  box-shadow: var(--neu-in);
-  border: var(--neu-border);
-  font-size: 0.75rem;
+.hero-art__top {
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(40, 37, 31, 0.45);
+}
+
+.hero-art__title {
+  max-width: 11ch;
+  padding-block: 22px 18px;
+  font-family: var(--home-serif);
+  font-size: clamp(1.8rem, 3vw, 2.65rem);
   font-weight: 600;
-  color: var(--muted);
+  letter-spacing: -0.04em;
+  line-height: 1;
 }
 
-.api-status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--muted);
+.hero-art__title em {
+  color: var(--home-red);
 }
 
-.api-status-pill.is-online {
-  color: var(--primary);
-}
-
-.api-status-pill.is-online .api-status-dot {
-  background: var(--primary);
-}
-
-.api-status-pill.is-offline {
-  color: #92400E;
-}
-
-.api-status-pill.is-offline .api-status-dot {
-  background: var(--accent);
-}
-
-.telemetry-grid {
+.hero-art__shelf {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--home-ink);
 }
 
-.metric-box {
-  padding: 16px;
+.hero-art__item {
+  position: relative;
   display: flex;
+  min-height: 148px;
   flex-direction: column;
-  gap: 6px;
+  justify-content: flex-end;
+  padding: 14px 12px;
+  border: 1px solid var(--home-ink);
+  color: var(--home-ink);
 }
 
-.metric-box__label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.78rem;
+.hero-art__item::before {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 54px;
+  height: 54px;
+  border: 1px solid rgba(40, 37, 31, 0.55);
+  border-radius: 50%;
+  content: '';
+  transform: translateX(-50%);
+}
+
+.hero-art__item--food {
+  background: repeating-linear-gradient(135deg, #e8a352 0 8px, #f1c87d 8px 16px);
+}
+
+.hero-art__item--craft {
+  min-height: 174px;
+  background: repeating-linear-gradient(45deg, #77917a 0 7px, #a5b498 7px 14px);
+}
+
+.hero-art__item--craft::before {
+  border-radius: 9px;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.hero-art__item--cloth {
+  background: repeating-linear-gradient(90deg, #be6754 0 7px, #dc9a76 7px 14px);
+}
+
+.hero-art__item span,
+.hero-art__item small {
+  font-size: 0.64rem;
   font-weight: 600;
-  color: var(--muted);
 }
 
-.metric-box__value {
-  font-size: clamp(1.15rem, 1.8vw, 1.4rem);
-  font-weight: 700;
-  color: var(--ink);
+.hero-art__item strong {
+  margin-top: 3px;
+  font-family: var(--home-serif);
+  font-size: 1.18rem;
 }
 
-.telemetry-footnote {
-  font-size: 0.78rem;
-  color: var(--muted);
+.hero-art__bottom {
+  padding-top: 14px;
 }
 
-/* ─── 2. Pilar Pemberdayaan (Grid 3 Kartu Timbul) ────────────────── */
+.section-block[aria-labelledby='pillars-heading'] {
+  background: var(--home-paper);
+}
+
 .pillars-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  border-top: 2px solid var(--home-ink);
+  border-bottom: 1px solid rgba(40, 37, 31, 0.35);
 }
 
 .pillar-card {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  min-height: 220px;
+  padding: 24px 26px 28px 0;
+}
+
+.pillar-card + .pillar-card {
+  padding-left: 26px;
+  border-left: 1px solid rgba(40, 37, 31, 0.35);
+}
+
+.pillar-card__index {
+  color: var(--home-red);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
 }
 
 .pillar-card__title {
-  font-family: var(--font-display);
-  font-size: 1.08rem;
-  font-weight: 700;
-  color: var(--ink);
+  margin-top: 22px;
+  color: var(--home-ink);
+  font-family: var(--home-serif);
+  font-size: 1.55rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
 }
 
 .pillar-card__desc {
-  font-size: 0.9rem;
-  color: var(--muted);
+  max-width: 34ch;
+  margin-top: 12px;
+  color: var(--home-muted);
+  font-size: 0.95rem;
   line-height: 1.6;
 }
 
-/* ─── 3. Sorotan Produk Lokal + Filter Kategori ─────────────────── */
+.section-block[aria-labelledby='products-heading'] {
+  background: var(--home-sand);
+}
+
 .filter-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
+}
+
+.home-page .neu-pill {
+  padding: 8px 13px;
+  border: 1px solid rgba(40, 37, 31, 0.55);
+  border-radius: 3px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--home-ink);
+  font-size: 0.85rem;
+}
+
+.home-page .neu-pill:hover {
+  color: var(--home-red);
+  transform: none;
+}
+
+.home-page .neu-pill.is-active {
+  border-color: var(--home-ink);
+  background: var(--home-ink);
+  color: var(--home-paper);
+  box-shadow: none;
+}
+
+.catalog-note {
+  margin-bottom: 20px;
+  padding: 13px 16px;
+  border-left: 4px solid var(--home-red);
+  background: var(--home-paper);
+  color: var(--home-muted);
+  font-size: 0.9rem;
+}
+
+.catalog-note[hidden] {
+  display: none;
 }
 
 .products-grid-home {
@@ -227,23 +421,44 @@
 
 .home-product-card {
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 20px;
+  border: 1px solid var(--home-ink);
+  border-radius: 3px;
+  background: var(--home-paper);
+  box-shadow: 5px 5px 0 var(--home-ink);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.home-product-card:hover {
+  box-shadow: 8px 8px 0 var(--home-ink);
+  transform: translate(-2px, -2px);
 }
 
 .home-product-thumb {
-  height: 144px;
-  border-radius: 14px;
-  box-shadow: var(--neu-in);
-  border: var(--neu-border);
-  background: var(--surface);
   display: flex;
+  height: 176px;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  color: var(--primary);
+  border-bottom: 1px solid var(--home-ink);
+  color: var(--home-ink);
+}
+
+.home-product-thumb--food {
+  background: repeating-linear-gradient(135deg, #e8a352 0 10px, #f1c87d 10px 20px);
+}
+
+.home-product-thumb--craft {
+  background: repeating-linear-gradient(45deg, #77917a 0 9px, #a5b498 9px 18px);
+}
+
+.home-product-thumb--fashion {
+  background: repeating-linear-gradient(90deg, #be6754 0 9px, #dc9a76 9px 18px);
+}
+
+.home-product-thumb--farm {
+  background: repeating-linear-gradient(135deg, #a9a64e 0 10px, #d2c875 10px 20px);
 }
 
 .home-product-thumb img {
@@ -254,114 +469,181 @@
 
 .home-product-thumb__fallback {
   display: flex;
+  width: 100%;
+  height: 100%;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  color: var(--primary);
+  gap: 8px;
+  color: var(--home-ink);
 }
 
 .home-product-thumb__fallback svg {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
 }
 
 .home-product-meta {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 18px 0;
 }
 
-.home-product-store {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.8rem;
-  color: var(--muted);
+.home-page .badge--neutral {
+  border: 1px solid rgba(40, 37, 31, 0.3);
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--home-ink);
+}
+
+.badge--preview {
+  padding: 4px 8px;
+  background: var(--home-red);
+  color: #fffaf0;
+  font-size: 0.7rem;
 }
 
 .home-product-title {
-  font-family: var(--font-display);
-  font-size: 1.02rem;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1.38;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 2.76em;
+  min-height: 2.5em;
+  padding-inline: 18px;
+  color: var(--home-ink);
+  font-family: var(--home-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.home-product-store {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 18px 16px;
+  color: var(--home-muted);
+  font-size: 0.82rem;
 }
 
 .home-product-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(200, 210, 224, 0.65);
+  gap: 12px;
+  margin-top: auto;
+  padding: 14px 18px 18px;
+  border-top: 1px solid rgba(40, 37, 31, 0.3);
 }
 
 .home-product-price {
-  font-size: 1.08rem;
+  color: var(--home-ink);
+  font-size: 1.06rem;
   font-weight: 700;
-  color: var(--ink);
 }
 
-/* ─── 4. Alur Kerja 4 Langkah ───────────────────────────────────── */
+.home-product-stock {
+  margin-top: 4px;
+  color: var(--home-muted);
+  font-size: 0.72rem;
+}
+
+.home-product-action {
+  color: var(--home-red);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.home-page .home-product-card .btn--sm {
+  height: 32px;
+  padding-inline: 10px;
+  font-size: 0.76rem;
+}
+
+.catalog-empty {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 28px 0;
+  border-top: 1px solid rgba(40, 37, 31, 0.4);
+  color: var(--home-ink);
+}
+
+.catalog-empty span {
+  color: var(--home-muted);
+  font-size: 0.9rem;
+}
+
+.section-block[aria-labelledby='workflow-heading'] {
+  background: var(--home-paper);
+}
+
 .steps-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 2px solid var(--home-ink);
 }
 
 .step-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  padding: 22px 24px 0 0;
+}
+
+.step-card + .step-card {
+  padding-left: 24px;
+  border-left: 1px solid rgba(40, 37, 31, 0.35);
 }
 
 .step-number {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 36px;
-  border-radius: 10px;
-  box-shadow: var(--neu-in);
-  border: var(--neu-border);
-  font-weight: 700;
-  font-size: 0.9rem;
-  color: var(--primary);
+  color: var(--home-red);
+  font-family: var(--home-serif);
+  font-size: 2.5rem;
+  line-height: 1;
 }
 
 .step-card__title {
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--ink);
+  margin-top: 18px;
+  color: var(--home-ink);
+  font-family: var(--home-serif);
+  font-size: 1.45rem;
+  font-weight: 600;
 }
 
 .step-card__desc {
-  font-size: 0.875rem;
-  color: var(--muted);
-  line-height: 1.55;
+  max-width: 36ch;
+  margin-top: 8px;
+  color: var(--home-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
 }
 
-/* ─── 5. Banner CTA Pendaftaran & Footer Ringkas ────────────────── */
+.section-block[aria-labelledby='cta-heading'] {
+  padding-top: 24px;
+  padding-bottom: 72px;
+}
+
 .cta-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 32px;
+  gap: 28px;
+  padding: clamp(26px, 5vw, 54px);
+  border: 2px solid var(--home-ink);
+  border-radius: 4px;
+  background: var(--home-yellow);
+  box-shadow: 8px 8px 0 var(--home-ink);
 }
 
 .cta-banner__copy {
   max-width: 60ch;
+}
+
+.cta-banner .section-heading {
+  max-width: 17ch;
+}
+
+.cta-banner .section-sub {
+  color: var(--home-ink);
 }
 
 .cta-banner__actions {
@@ -371,9 +653,9 @@
 }
 
 .home-footer {
-  margin-top: 24px;
-  padding-block: 28px 36px;
-  border-top: 1px solid rgba(200, 210, 224, 0.75);
+  padding-block: 34px 40px;
+  background: var(--home-ink);
+  color: var(--home-paper);
 }
 
 .home-footer__inner {
@@ -381,71 +663,183 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
 }
 
 .home-footer__brand {
-  font-family: var(--font-display);
-  font-weight: 700;
-  color: var(--ink);
+  color: var(--home-paper);
+  font-family: var(--home-serif);
+  font-size: 1.4rem;
 }
 
 .home-footer__sub {
-  font-size: 0.85rem;
-  color: var(--muted);
   margin-top: 4px;
+  color: rgba(247, 241, 230, 0.7);
+  font-size: 0.85rem;
 }
 
 .home-footer__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 18px;
+  color: rgba(247, 241, 230, 0.82);
   font-size: 0.875rem;
-  color: var(--muted);
 }
 
 .home-footer__links a:hover {
-  color: var(--primary);
+  color: var(--home-yellow);
 }
 
-/* ─── Responsivitas Tablet & Mobile ─────────────────────────────── */
-@media (max-width: 1024px) {
+@media (max-width: 900px) {
   .hero-zone__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.85fr);
+    gap: 36px;
   }
 
-  .pillars-grid,
   .products-grid-home {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .steps-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 768px) {
-  .home-main {
-    padding-top: 20px;
-    padding-bottom: 104px;
+  .home-page .home-main {
+    padding-top: 58px;
+    padding-bottom: 78px;
+  }
+
+  .home-page .navbar {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    min-height: 52px;
+    padding: 6px 8px;
+    border: 1px solid rgba(40, 37, 31, 0.35);
+    border-radius: 6px;
+    box-shadow: 4px 4px 0 var(--home-ink);
+  }
+
+  .section-block {
+    padding-block: 52px;
   }
 
   .hero-zone {
-    padding-block: 16px 32px;
+    padding-block: 44px 54px;
   }
 
-  .pillars-grid,
-  .products-grid-home,
-  .steps-grid,
-  .telemetry-grid {
+  .hero-zone__grid {
+    grid-template-columns: 1fr;
+    gap: 42px;
+  }
+
+  .hero-headline {
+    font-size: clamp(2.8rem, 12vw, 4.2rem);
+  }
+
+  .hero-art {
+    max-width: 520px;
+    margin-inline: auto;
+    transform: rotate(0.5deg);
+  }
+
+  .pillars-grid {
     grid-template-columns: 1fr;
   }
 
-  .cta-banner {
-    padding: 22px;
+  .pillar-card,
+  .pillar-card + .pillar-card {
+    min-height: 0;
+    padding: 22px 0;
+    border-left: 0;
   }
 
-  .home-footer {
-    padding-bottom: 24px;
+  .pillar-card + .pillar-card {
+    border-top: 1px solid rgba(40, 37, 31, 0.35);
+  }
+
+  .pillar-card__title {
+    margin-top: 12px;
+  }
+
+  .section-head {
+    align-items: flex-start;
+  }
+
+  .filter-pills {
+    width: 100%;
+  }
+
+  .steps-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .step-card,
+  .step-card + .step-card {
+    padding: 22px 0;
+    border-left: 0;
+  }
+
+  .step-card + .step-card {
+    border-top: 1px solid rgba(40, 37, 31, 0.35);
+  }
+
+  .cta-banner {
+    align-items: flex-start;
+    box-shadow: 5px 5px 0 var(--home-ink);
+  }
+}
+
+@media (max-width: 540px) {
+  .products-grid-home {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .hero-art {
+    padding: 18px;
+    border-top-right-radius: 46px;
+  }
+
+  .hero-art__item {
+    min-height: 128px;
+    padding: 10px 8px;
+  }
+
+  .hero-art__item--craft {
+    min-height: 148px;
+  }
+
+  .hero-art__item::before {
+    width: 42px;
+    height: 42px;
+  }
+
+  .hero-art__item strong {
+    font-size: 1rem;
+  }
+
+  .hero-art__top,
+  .hero-art__bottom {
+    font-size: 0.56rem;
+    letter-spacing: 0.07em;
+  }
+
+  .home-product-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .home-footer__links {
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page *,
+  .home-page *::before,
+  .home-page *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }

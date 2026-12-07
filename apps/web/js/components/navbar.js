@@ -9,7 +9,7 @@ const IS_ROOT_ENTRY =
 
 function pageUrl(file) {
   if (file === 'index.html' && IS_ROOT_ENTRY) {
-    return new URL('../../../index.html', import.meta.url).pathname;
+    return new URL('../../../../index.html', import.meta.url).pathname;
   }
   return new URL(file, WEB_BASE).pathname;
 }

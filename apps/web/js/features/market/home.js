@@ -1,5 +1,5 @@
 import { renderNavbar } from '../../components/navbar.js';
-import { cashflowApi, productsApi } from '../../lib/api.js';
+import { productsApi } from '../../lib/api.js';
 import { formatCurrency } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
 
@@ -15,6 +15,58 @@ const CATEGORY_ICONS = {
   Agro: 'leaf',
 };
 
+const CATEGORY_CLASSES = {
+  Kuliner: 'home-product-thumb--food',
+  Kriya: 'home-product-thumb--craft',
+  Fesyen: 'home-product-thumb--fashion',
+  Agro: 'home-product-thumb--farm',
+};
+
+const DEMO_PRODUCTS = [
+  {
+    id: 'prd_01',
+    name: 'Keripik Singkong Rempah Nusantara',
+    category: 'Kuliner',
+    price: 22000,
+    merchant: { businessName: 'Dapur Singkong Bu Siti', city: 'Yogyakarta' },
+  },
+  {
+    id: 'prd_02',
+    name: 'Nampan Anyaman Bambu Tali Natural',
+    category: 'Kriya',
+    price: 135000,
+    merchant: { businessName: 'Anyaman Bambu Asri', city: 'Tasikmalaya' },
+  },
+  {
+    id: 'prd_03',
+    name: 'Syal Batik Tulis Pewarna Indigo',
+    category: 'Fesyen',
+    price: 185000,
+    merchant: { businessName: 'Batik Tulis Lestari', city: 'Solo' },
+  },
+  {
+    id: 'prd_04',
+    name: 'Madu Hutan Multiflora Panen Lestari',
+    category: 'Agro',
+    price: 98000,
+    merchant: { businessName: 'Madu Hutan Nusantara', city: 'Lampung' },
+  },
+  {
+    id: 'prd_05',
+    name: 'Kopi Arabika Gayo Sangrai Medium',
+    category: 'Kuliner',
+    price: 88000,
+    merchant: { businessName: 'Kopi Lereng Gayo', city: 'Aceh Tengah' },
+  },
+  {
+    id: 'prd_06',
+    name: 'Cangkir Terakota Kasongan Glasir Matte',
+    category: 'Kriya',
+    price: 145000,
+    merchant: { businessName: 'Gerabah Kasongan Jaya', city: 'Bantul' },
+  },
+];
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -22,59 +74,6 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
-}
-
-function hydrateStaticIcons() {
-  const map = {
-    'hero-badge-icon': 'layers',
-    'icon-kpi-revenue': 'trendingUp',
-    'icon-kpi-umkms': 'store',
-    'icon-kpi-orders': 'package',
-    'icon-kpi-margin': 'calculator',
-    'pillar-icon-1': 'shieldCheck',
-    'pillar-icon-2': 'calculator',
-    'pillar-icon-3': 'trendingUp',
-  };
-
-  for (const [elId, iconName] of Object.entries(map)) {
-    const el = document.getElementById(elId);
-    if (el) el.innerHTML = icon(iconName);
-  }
-}
-
-function setApiStatus(isOnline) {
-  const pill = document.getElementById('api-status-pill');
-  const text = document.getElementById('api-status-text');
-  if (!pill || !text) return;
-
-  pill.classList.remove('is-online', 'is-offline');
-  if (isOnline) {
-    pill.classList.add('is-online');
-    text.textContent = 'API Terhubung';
-  } else {
-    pill.classList.add('is-offline');
-    text.textContent = 'API Tidak Terjangkau';
-  }
-}
-
-function renderImpactMetrics(impact) {
-  const revEl = document.getElementById('kpi-revenue');
-  const umkmEl = document.getElementById('kpi-umkms');
-  const orderEl = document.getElementById('kpi-orders');
-  const marginEl = document.getElementById('kpi-margin');
-
-  if (!impact) {
-    if (revEl) revEl.textContent = '-';
-    if (umkmEl) umkmEl.textContent = '-';
-    if (orderEl) orderEl.textContent = '-';
-    if (marginEl) marginEl.textContent = '-';
-    return;
-  }
-
-  if (revEl) revEl.textContent = formatCurrency(impact.totalRevenue || 0);
-  if (umkmEl) umkmEl.textContent = `${Number(impact.activeUmkms || 0)} Usaha`;
-  if (orderEl) orderEl.textContent = `${Number(impact.totalOrders || 0)} Order`;
-  if (marginEl) marginEl.textContent = `${Number(impact.avgMarginPct || 0)}%`;
 }
 
 function renderSkeletons(count = 6) {
@@ -110,6 +109,7 @@ function stockBadgeHtml(product) {
 
 function renderProductMedia(product) {
   const catIcon = CATEGORY_ICONS[product.category] || 'package';
+  const categoryClass = CATEGORY_CLASSES[product.category] || '';
   const fallbackHtml = `
     <div class="home-product-thumb__fallback">
       ${icon(catIcon)}
@@ -118,11 +118,11 @@ function renderProductMedia(product) {
   `;
 
   if (!product.imageUrl) {
-    return `<div class="home-product-thumb">${fallbackHtml}</div>`;
+    return `<div class="home-product-thumb ${categoryClass}">${fallbackHtml}</div>`;
   }
 
   return `
-    <div class="home-product-thumb">
+    <div class="home-product-thumb ${categoryClass}">
       <img src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}" loading="lazy" data-fallback-cat="${escapeHtml(catIcon)}" />
     </div>
   `;
@@ -144,13 +144,17 @@ function attachImageFallbacks(container) {
   });
 }
 
-function renderProducts(products) {
+function renderProducts(products, { preview = false } = {}) {
   const grid = document.getElementById('featured-products');
   if (!grid) return;
 
   if (!Array.isArray(products) || products.length === 0) {
-    grid.innerHTML =
-      '<div class="empty" style="grid-column:1/-1;">Belum ada produk pada kategori ini.</div>';
+    grid.innerHTML = `
+      <div class="catalog-empty">
+        <strong>Belum ada produk di kategori ini.</strong>
+        <span>Coba kategori lain dulu.</span>
+      </div>
+    `;
     return;
   }
 
@@ -159,16 +163,23 @@ function renderProducts(products) {
     .map((p) => {
       const storeName = p.merchant?.businessName || 'UMKM Mitra';
       const city = p.merchant?.city || 'Indonesia';
-      const verifiedBadge = p.merchant?.verified
+      const verifiedBadge = !preview && p.merchant?.verified
         ? `<span class="badge badge--primary">${icon('shieldCheck')} Terverifikasi</span>`
         : '';
+      const previewBadge = preview
+        ? '<span class="badge badge--preview">Contoh</span>'
+        : '';
+      const productAction = preview
+        ? '<span class="home-product-action">Pratinjau katalog</span>'
+        : `<a href="${marketPagePath}?product=${encodeURIComponent(p.id)}" class="btn btn--outline btn--sm">Lihat etalase</a>`;
 
       return `
-        <article class="neu-card neu-card--interactive home-product-card">
+        <article class="home-product-card">
           ${renderProductMedia(p)}
 
           <div class="home-product-meta">
             <span class="badge badge--neutral">${escapeHtml(p.category || 'Umum')}</span>
+            ${previewBadge}
             ${verifiedBadge}
           </div>
 
@@ -182,11 +193,9 @@ function renderProducts(products) {
           <div class="home-product-footer">
             <div>
               <div class="home-product-price mono-num">${formatCurrency(p.price)}</div>
-              <div style="margin-top:4px;">${stockBadgeHtml(p)}</div>
+              <div class="home-product-stock">${preview ? 'Contoh produk' : stockBadgeHtml(p)}</div>
             </div>
-            <a href="${marketPagePath}?product=${encodeURIComponent(p.id)}" class="btn btn--outline btn--sm">
-              Lihat di Etalase
-            </a>
+            ${productAction}
           </div>
         </article>
       `;
@@ -196,17 +205,16 @@ function renderProducts(products) {
   attachImageFallbacks(grid);
 }
 
-function renderProductsFallbackMessage() {
-  const grid = document.getElementById('featured-products');
-  if (!grid) return;
-  grid.innerHTML = `
-    <div class="empty" style="grid-column:1/-1;">
-      <p style="font-weight:600;color:var(--ink);">Data sementara tidak dapat dimuat</p>
-      <p class="text-sm text-muted" style="margin-top:6px;">
-        Server API KaryaLoka sedang tidak terjangkau. Silakan coba muat ulang beberapa saat lagi.
-      </p>
-    </div>
-  `;
+function showCatalogPreview(category) {
+  const note = document.getElementById('catalog-note');
+  if (note) {
+    note.textContent = 'Layanan katalog belum aktif. Produk di bawah ini hanya contoh, bukan stok atau pesanan aktif.';
+    note.hidden = false;
+  }
+  const products = category === 'Semua'
+    ? DEMO_PRODUCTS
+    : DEMO_PRODUCTS.filter((product) => product.category === category);
+  renderProducts(products, { preview: true });
 }
 
 async function fetchProductsByCategory(category = 'Semua') {
@@ -218,11 +226,11 @@ async function fetchProductsByCategory(category = 'Semua') {
 
   try {
     const res = await productsApi.list(params);
+    const note = document.getElementById('catalog-note');
+    if (note) note.hidden = true;
     renderProducts(res?.data || []);
-    setApiStatus(true);
   } catch {
-    setApiStatus(false);
-    renderProductsFallbackMessage();
+    showCatalogPreview(category);
   }
 }
 
@@ -246,30 +254,16 @@ function bindCategoryFilters() {
 }
 
 async function initHome() {
-  hydrateStaticIcons();
   bindCategoryFilters();
   renderSkeletons(6);
 
-  const [impactResult, productsResult] = await Promise.allSettled([
-    cashflowApi.impact(),
-    productsApi.list({ limit: 6 }),
-  ]);
-
-  const impactOk = impactResult.status === 'fulfilled';
-  const productsOk = productsResult.status === 'fulfilled';
-
-  setApiStatus(impactOk || productsOk);
-
-  if (impactOk) {
-    renderImpactMetrics(impactResult.value?.data);
-  } else {
-    renderImpactMetrics(null);
-  }
-
-  if (productsOk) {
-    renderProducts(productsResult.value?.data || []);
-  } else {
-    renderProductsFallbackMessage();
+  try {
+    const res = await productsApi.list({ limit: 6 });
+    const note = document.getElementById('catalog-note');
+    if (note) note.hidden = true;
+    renderProducts(res?.data || []);
+  } catch {
+    showCatalogPreview('Semua');
   }
 }
 
