@@ -22,13 +22,14 @@
     <div class="page__header">
       <p class="page__kicker">Ruang kerja pelaku usaha</p>
       <h1 class="page__title">Hub UMKM</h1>
-      <p class="page__subtitle">Kelola produk, kasir, dan hitung HPP usaha Anda</p>
+      <p class="page__subtitle">Kelola produk, kasir Tunai/QRIS, hitung HPP, dan pantau pesanan</p>
     </div>
 
     <div class="hub-tabs" id="hub-tabs">
-      <button class="hub-tab is-active" data-tab="products">Katalog & Stok</button>
+      <button class="hub-tab is-active" data-tab="products">Katalog &amp; Stok</button>
       <button class="hub-tab" data-tab="pos">Kasir Mini</button>
       <button class="hub-tab" data-tab="hpp">Kalkulator HPP</button>
+      <button class="hub-tab" data-tab="orders">Pesanan Masuk</button>
     </div>
 
     <!-- Katalog -->
@@ -72,6 +73,40 @@
             <span>Total</span>
             <span id="pos-total-value">Rp 0</span>
           </div>
+
+          <div class="pos-payment-box" id="pos-payment-box" style="display:none">
+            <label class="form-label">Metode Pembayaran</label>
+            <div class="payment-method-group" role="group" aria-label="Pilih Metode Pembayaran">
+              <button type="button" class="payment-option is-selected" data-pay="cash" aria-pressed="true">
+                <div class="payment-option__title">Tunai</div>
+                <div class="payment-option__sub">Pembayaran langsung</div>
+              </button>
+              <button type="button" class="payment-option" data-pay="qris" aria-pressed="false">
+                <div class="payment-option__title">QRIS</div>
+                <div class="payment-option__sub">Scan kode QR toko</div>
+              </button>
+            </div>
+            <div class="qris-preview" id="pos-qris-preview" style="display:none">
+              <div class="qris-preview__code" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="100%" height="100%">
+                  <rect width="36" height="36" fill="#fff"/>
+                  <rect x="2" y="2" width="10" height="10" fill="none" stroke="#28251f" stroke-width="2"/>
+                  <rect x="5" y="5" width="4" height="4" fill="#28251f"/>
+                  <rect x="24" y="2" width="10" height="10" fill="none" stroke="#28251f" stroke-width="2"/>
+                  <rect x="27" y="5" width="4" height="4" fill="#28251f"/>
+                  <rect x="2" y="24" width="10" height="10" fill="none" stroke="#28251f" stroke-width="2"/>
+                  <rect x="5" y="27" width="4" height="4" fill="#28251f"/>
+                  <path d="M15 4h3v3h-3zM20 6h2v4h-2zM15 11h5v3h-5zM4 15h4v3H4zM11 16h3v5h-3zM17 17h4v4h-4zM24 15h4v3h-4zM30 16h4v4h-4zM15 24h5v3h-5zM23 23h5v5h-5zM30 25h4v4h-4zM16 30h4v4h-4zM24 31h4v3h-4z" fill="#28251f"/>
+                </svg>
+              </div>
+              <div class="qris-preview__meta">
+                <strong>QRIS KaryaLoka</strong>
+                <div>Tagihan: <strong id="pos-qris-amount">Rp 0</strong></div>
+                <span class="text-muted">Konfirmasi setelah pelanggan scan</span>
+              </div>
+            </div>
+          </div>
+
           <button class="btn btn--primary w-full mt-4" id="btn-pos-checkout" style="display:none">
             Proses Transaksi
           </button>
@@ -81,36 +116,94 @@
 
     <!-- HPP Calculator -->
     <div class="hub-panel" id="panel-hpp">
-      <div class="card" style="max-width:480px">
-        <h2 class="font-semibold mb-4">Kalkulator HPP</h2>
-        <div class="form-group">
-          <label class="form-label">Biaya Bahan Baku (Rp)</label>
-          <input type="number" class="form-input" id="hpp-bahan" value="0" min="0" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Biaya Tenaga Kerja (Rp)</label>
-          <input type="number" class="form-input" id="hpp-tenaga" value="0" min="0" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Biaya Overhead (Rp)</label>
-          <input type="number" class="form-input" id="hpp-overhead" value="0" min="0" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Jumlah Unit Produksi</label>
-          <input type="number" class="form-input" id="hpp-unit" value="1" min="1" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Margin Keuntungan (%)</label>
-          <input type="number" class="form-input" id="hpp-margin" value="30" min="0" />
-        </div>
-        <button class="btn btn--primary" id="btn-calc-hpp">Hitung</button>
-        <div class="hpp-result" id="hpp-result" style="display:none">
-          <div class="text-secondary" style="font-size:0.875rem">HPP per unit</div>
-          <div class="hpp-result__value" id="hpp-value">Rp 0</div>
-          <div class="mt-2 text-secondary" style="font-size:0.875rem">
-            Harga jual disarankan: <strong id="hpp-sell">Rp 0</strong>
+      <div class="hpp-layout">
+        <div class="card">
+          <h2 class="font-semibold mb-4">Kalkulator HPP &amp; Margin</h2>
+          <div class="form-group">
+            <label class="form-label" for="hpp-product">Target Produk (untuk diterapkan)</label>
+            <select class="form-select w-full" id="hpp-product">
+              <option value="">— Pilih produk —</option>
+            </select>
+          </div>
+          <div class="hpp-current-ref" id="hpp-current-ref" style="display:none"></div>
+
+          <div class="form-group">
+            <label class="form-label" for="hpp-bahan">Biaya Bahan Baku (Rp)</label>
+            <input type="number" class="form-input" id="hpp-bahan" value="120000" min="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hpp-tenaga">Biaya Tenaga Kerja (Rp)</label>
+            <input type="number" class="form-input" id="hpp-tenaga" value="40000" min="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hpp-overhead">Biaya Overhead (Rp)</label>
+            <input type="number" class="form-input" id="hpp-overhead" value="20000" min="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hpp-unit">Jumlah Unit Produksi</label>
+            <input type="number" class="form-input" id="hpp-unit" value="15" min="1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hpp-margin">Margin Keuntungan (15% – 60%)</label>
+            <div class="hpp-margin-row">
+              <input type="range" class="hpp-range" id="hpp-margin-range" min="15" max="60" value="30" />
+              <input type="number" class="form-input" id="hpp-margin" value="30" min="15" max="60" style="width:96px" />
+            </div>
+            <div class="hpp-presets" aria-label="Preset Margin">
+              <button type="button" class="hpp-preset-btn" data-margin-preset="15">15%</button>
+              <button type="button" class="hpp-preset-btn" data-margin-preset="25">25%</button>
+              <button type="button" class="hpp-preset-btn is-active" data-margin-preset="30">30%</button>
+              <button type="button" class="hpp-preset-btn" data-margin-preset="45">45%</button>
+              <button type="button" class="hpp-preset-btn" data-margin-preset="60">60%</button>
+            </div>
+          </div>
+          <button type="button" class="btn btn--primary" id="btn-calc-hpp">Hitung Ulang</button>
+          <div class="hpp-result" id="hpp-result" style="display:none">
+            <div class="text-secondary" style="font-size:0.875rem">HPP per unit</div>
+            <div class="hpp-result__value" id="hpp-value">Rp 0</div>
+            <div class="mt-2 text-secondary" style="font-size:0.875rem">
+              Harga jual disarankan (<span id="hpp-margin-label">30</span>%): <strong id="hpp-sell">Rp 0</strong>
+            </div>
+            <div class="text-secondary" style="font-size:0.8rem">
+              Estimasi laba per unit: <strong id="hpp-unit-profit">Rp 0</strong>
+            </div>
+            <div class="hpp-apply-box">
+              <span class="text-secondary" style="font-size:0.78rem">Perbarui HPP &amp; harga jual di katalog produk</span>
+              <button type="button" class="btn btn--secondary btn--sm" id="btn-apply-hpp">
+                Terapkan ke Produk
+              </button>
+            </div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Pesanan Masuk & Pembatalan -->
+    <div class="hub-panel" id="panel-orders">
+      <div class="flex justify-between items-center mb-4" style="flex-wrap:wrap;gap:10px">
+        <div>
+          <h2 class="font-semibold">Pesanan Masuk</h2>
+          <p class="text-muted" style="font-size:0.82rem">Membatalkan pesanan otomatis mengembalikan stok produk dan membatalkan cashflow terkait.</p>
+        </div>
+        <button type="button" class="btn btn--outline btn--sm" id="btn-refresh-orders">Muat Ulang</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Pelanggan &amp; Kanal</th>
+              <th>Item</th>
+              <th>Pembayaran</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="orders-table-body">
+            <tr><td colspan="7" class="text-center text-muted">Memuat…</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </main>
@@ -126,24 +219,28 @@
         <form id="product-form">
           <input type="hidden" id="product-id" />
           <div class="form-group">
-            <label class="form-label">Nama Produk</label>
+            <label class="form-label" for="pf-name">Nama Produk</label>
             <input class="form-input" id="pf-name" required />
           </div>
           <div class="form-group">
-            <label class="form-label">Harga Jual (Rp)</label>
+            <label class="form-label" for="pf-price">Harga Jual (Rp)</label>
             <input type="number" class="form-input" id="pf-price" required min="0" />
           </div>
           <div class="form-group">
-            <label class="form-label">Stok</label>
+            <label class="form-label" for="pf-stock">Stok</label>
             <input type="number" class="form-input" id="pf-stock" value="0" min="0" />
           </div>
           <div class="form-group">
-            <label class="form-label">HPP (Rp)</label>
+            <label class="form-label" for="pf-hpp">HPP (Rp)</label>
             <input type="number" class="form-input" id="pf-hpp" value="0" min="0" />
           </div>
           <div class="form-group">
-            <label class="form-label">Kategori</label>
+            <label class="form-label" for="pf-category">Kategori</label>
             <select class="form-select" id="pf-category">
+              <option>Kuliner</option>
+              <option>Kriya</option>
+              <option>Fesyen</option>
+              <option>Agro</option>
               <option>Makanan</option>
               <option>Minuman</option>
               <option>Fashion</option>
@@ -153,7 +250,18 @@
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Deskripsi</label>
+            <label class="form-label" for="pf-image-url">Foto Produk (URL HTTPS atau Gambar Contoh)</label>
+            <input type="text" class="form-input" id="pf-image-url" placeholder="https://... atau gunakan gambar contoh" />
+            <div class="image-input-actions">
+              <button type="button" class="btn btn--outline btn--sm" id="btn-sample-image">Gunakan Gambar Contoh</button>
+              <button type="button" class="btn btn--ghost btn--sm" id="btn-clear-image">Hapus</button>
+            </div>
+            <div class="image-preview-box" id="pf-image-preview">
+              <span>Belum ada foto produk</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pf-desc">Deskripsi</label>
             <textarea class="form-textarea" id="pf-desc" rows="2"></textarea>
           </div>
         </form>

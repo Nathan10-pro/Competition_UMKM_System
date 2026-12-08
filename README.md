@@ -17,7 +17,7 @@ Platform UMKM Lokal — Marketplace + Tools Operasional Merchant + Laporan Dampa
 | API | Node.js + Express (ESM) + Zod + Firebase Admin |
 | Data | Firestore (opsional untuk development) + fallback in-memory |
 | Web | HTML + CSS (Design Tokens) + Vanilla JS (ES Modules) |
-| Auth | Firebase Authentication (email/password, verifikasi, reset, refresh & pencabutan sesi) |
+| Auth | Firebase Authentication (email/password, reset password, refresh & pencabutan sesi) |
 
 ## Setup Lokal
 
@@ -45,9 +45,9 @@ FIREBASE_CLIENT_EMAIL=...
 FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 ```
 
-Firebase Auth mengelola hashing password dan refresh token. Password baru minimal 10 karakter dengan huruf besar, huruf kecil, dan angka; atur juga **Password policy** di Firebase Console. Email verification dan reset password memakai email action Firebase.
+Firebase Auth mengelola hashing password dan refresh token. Password baru minimal 10 karakter dengan huruf besar, huruf kecil, dan angka; atur juga **Password policy** di Firebase Console. Reset password memakai email action Firebase, dan pembuatan akun baru tidak memerlukan verifikasi email untuk langsung masuk.
 
-API hanya menerima Firebase ID token, memeriksa pencabutan token, dan mewajibkan email terverifikasi untuk endpoint privat. Profil/role disimpan di `users` pada Firestore; role `buyer` dan `merchant` dapat dipilih saat daftar. Berikan role `curator` secara manual dari backend/Firestore kepada UID yang dipercaya—jangan pernah menyediakan pilihan curator untuk pendaftaran publik.
+API menerima Firebase ID token, memeriksa pencabutan token, dan tidak mewajibkan verifikasi email saat daftar atau login. Profil/role disimpan di `users` pada Firestore; role `buyer` dan `merchant` dapat dipilih saat daftar. Berikan role `curator` secara manual dari backend/Firestore kepada UID yang dipercaya—jangan pernah menyediakan pilihan curator untuk pendaftaran publik.
 
 Keluar memanggil Firebase Admin untuk mencabut refresh token pengguna, sehingga sesi di perangkat lain juga perlu login ulang. Endpoint auth memiliki rate limit; Firebase Auth juga menerapkan pembatasan percobaan sign-in.
 

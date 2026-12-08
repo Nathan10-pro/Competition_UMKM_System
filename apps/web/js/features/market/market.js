@@ -3,6 +3,9 @@ import { productsApi, ordersApi } from '../../lib/api.js';
 import { formatCurrency, isLoggedIn } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
 import { showToast, openModal, closeModal, setupModalClose } from '../../components/ui.js';
+import { resolveProductImageUrl } from '../../lib/sample-images.js';
+
+const WEB_BASE = new URL('../../../', import.meta.url);
 import {
   getCart,
   addToCart,
@@ -72,6 +75,29 @@ function renderCart() {
   });
 }
 
+function renderProductImage(p) {
+  const resolved = resolveProductImageUrl(p.imageUrl, WEB_BASE);
+  if (!resolved) {
+    return `<div class="product-card__image">${icon('package')}</div>`;
+  }
+  return `
+    <div class="product-card__image">
+      <img src="${escapeHtml(resolved)}" alt="${escapeHtml(p.name)}" loading="lazy" data-fallback-icon="package" />
+    </div>
+  `;
+}
+
+function attachImageFallbacks(container) {
+  container.querySelectorAll('img[data-fallback-icon]').forEach((img) => {
+    img.addEventListener('error', () => {
+      const parent = img.parentElement;
+      if (parent) {
+        parent.innerHTML = icon(img.dataset.fallbackIcon || 'package');
+      }
+    });
+  });
+}
+
 function renderProducts(products) {
   const grid = document.getElementById('product-list');
   if (!products.length) {
@@ -83,13 +109,13 @@ function renderProducts(products) {
     .map(
       (p) => `
     <div class="card product-card">
-      <div class="product-card__image">${icon('package')}</div>
+      ${renderProductImage(p)}
       <div class="product-card__body">
         <div class="product-card__name">${escapeHtml(p.name)}</div>
         <div class="product-card__merchant">${escapeHtml(p.merchant?.businessName || '')} · ${escapeHtml(p.merchant?.city || '')}</div>
         <div class="product-card__footer">
           <div class="product-card__price">${formatCurrency(p.price)}</div>
-          <button class="btn btn--primary btn--sm" data-add="${p.id}" ${p.stock <= 0 ? 'disabled' : ''}>
+          <button class="btn btn--primary btn--sm" data-add="${escapeHtml(p.id)}" ${p.stock <= 0 ? 'disabled' : ''}>
             ${p.stock <= 0 ? 'Habis' : '+ Keranjang'}
           </button>
         </div>
@@ -98,6 +124,8 @@ function renderProducts(products) {
   `
     )
     .join('');
+
+  attachImageFallbacks(grid);
 
   grid.querySelectorAll('[data-add]').forEach((btn) => {
     btn.addEventListener('click', () => {

@@ -1,29 +1,57 @@
 import { Router } from 'express';
-import { authenticate, requireRole } from '../../middleware/auth.js';
-import { store } from '../../lib/store.js';
+import { authenticate, optionalAuth, requireRole } from '../../middleware/auth.js';
+import {
+  createCollaborationSchema,
+  listCollaborationQuerySchema,
+  updateCollaborationStatusSchema,
+} from './collaboration.schema.js';
+import * as service from './collaboration.service.js';
 
 const router = Router();
 
-// Stub P1 — list kolaborasi
-router.get('/', authenticate, async (req, res, next) => {
+router.get('/', optionalAuth, async (req, res, next) => {
   try {
-    let items = await store.collaborations().getAll();
-    if (req.user.role === 'merchant') {
-      items = items.filter(
-        (c) => c.initiatorId === req.user.id || c.partnerIds?.includes(req.user.id)
-      );
-    }
-    res.json({ data: items, meta: { stage: 'P1' } });
+    const query = listCollaborationQuerySchema.parse(req.query);
+    const data = await service.listCollaborations(query, req.user || null);
+    res.json({ data, meta: { stage: 'P1' } });
   } catch (err) {
     next(err);
   }
 });
 
-router.get('/:id', authenticate, async (req, res, next) => {
+router.get('/partners', authenticate, requireRole('merchant', 'curator'), async (req, res, next) => {
   try {
-    const item = await store.collaborations().getById(req.params.id);
-    if (!item) return res.status(404).json({ error: 'Kolaborasi tidak ditemukan' });
-    res.json({ data: item });
+    const data = await service.listPotentialPartners(req.user.id);
+    res.json({ data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/:id', optionalAuth, async (req, res, next) => {
+  try {
+    const data = await service.getCollaboration(req.params.id);
+    res.json({ data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/', authenticate, requireRole('merchant'), async (req, res, next) => {
+  try {
+    const body = createCollaborationSchema.parse(req.body);
+    const data = await service.createCollaboration(req.user, body);
+    res.status(201).json({ data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/:id/status', authenticate, requireRole('merchant', 'curator'), async (req, res, next) => {
+  try {
+    const { status } = updateCollaborationStatusSchema.parse(req.body);
+    const data = await service.updateCollaborationStatus(req.params.id, req.user, status);
+    res.json({ data });
   } catch (err) {
     next(err);
   }

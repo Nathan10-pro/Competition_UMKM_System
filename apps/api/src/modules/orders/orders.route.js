@@ -40,11 +40,11 @@ router.get('/:id', authenticate, async (req, res, next) => {
   }
 });
 
-// Merchant update status
-router.patch('/:id/status', authenticate, requireRole('merchant'), async (req, res, next) => {
+// Merchant atau Buyer (batal pending) update status
+router.patch('/:id/status', authenticate, requireRole('merchant', 'buyer'), async (req, res, next) => {
   try {
-    const { status } = updateStatusSchema.parse(req.body);
-    const order = await service.updateStatus(req.params.id, req.user.id, status);
+    const { status, reason } = updateStatusSchema.parse(req.body);
+    const order = await service.updateStatus(req.params.id, req.user, status, reason);
     res.json({ data: order });
   } catch (err) {
     next(err);

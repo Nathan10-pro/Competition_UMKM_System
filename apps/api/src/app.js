@@ -34,6 +34,7 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         'script-src': ["'self'", 'https://www.gstatic.com'],
+        'img-src': ["'self'", 'data:', 'https:'],
         'connect-src': [
           "'self'",
           'https://identitytoolkit.googleapis.com',

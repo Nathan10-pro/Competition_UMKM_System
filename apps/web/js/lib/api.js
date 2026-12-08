@@ -59,8 +59,11 @@ export const ordersApi = {
   },
   get: (id) => api(`/orders/${id}`),
   create: (body) => api('/orders', { method: 'POST', body: JSON.stringify(body) }),
-  updateStatus: (id, status) =>
-    api(`/orders/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  updateStatus: (id, status, reason = '') =>
+    api(`/orders/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, ...(reason ? { reason } : {}) }),
+    }),
 };
 
 export const cashflowApi = {
@@ -75,8 +78,18 @@ export const cashflowApi = {
 };
 
 export const collabApi = {
-  list: () => api('/collaboration'),
+  list: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return api(`/collaboration${qs ? '?' + qs : ''}`);
+  },
   get: (id) => api(`/collaboration/${id}`),
+  partners: () => api('/collaboration/partners'),
+  create: (body) => api('/collaboration', { method: 'POST', body: JSON.stringify(body) }),
+  updateStatus: (id, status) =>
+    api(`/collaboration/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
 };
 
 export const curationApi = {

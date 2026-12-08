@@ -48,3 +48,22 @@ test('Worker serves static assets and runtime Firebase web configuration', async
   assert.equal(configResponse.status, 200);
   assert.match(await configResponse.text(), /"apiKey":"public-key"/);
 });
+
+test('Worker serves 7-day impact analytics and collaboration list', async () => {
+  const impactRes = await worker.fetch(
+    new Request('https://karyaloka.example/api/cashflow/impact'),
+    env
+  );
+  assert.equal(impactRes.status, 200);
+  const impactData = (await impactRes.json()).data;
+  assert.equal(impactData.dailySeries.length, 7);
+  assert.ok(impactData.sectorBreakdown.length > 0);
+
+  const collabRes = await worker.fetch(
+    new Request('https://karyaloka.example/api/collaboration'),
+    env
+  );
+  assert.equal(collabRes.status, 200);
+  const collabData = (await collabRes.json()).data;
+  assert.ok(collabData.length > 0);
+});

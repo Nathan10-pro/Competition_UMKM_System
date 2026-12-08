@@ -12,8 +12,11 @@ export const createOrderSchema = z.object({
   note: z.string().max(300).optional().default(''),
   customerName: z.string().min(2).max(80).optional(),
   customerPhone: z.string().max(20).optional(),
+  paymentMethod: z.enum(['cash', 'qris', 'transfer']).optional().default('cash'),
+  channel: z.enum(['marketplace', 'pos']).optional().default('marketplace'),
 });
 
 export const updateStatusSchema = z.object({
   status: z.enum(['pending', 'confirmed', 'processing', 'shipped', 'completed', 'cancelled']),
+  reason: z.string().trim().max(200).optional().default(''),
 });

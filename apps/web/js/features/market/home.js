@@ -2,6 +2,7 @@ import { renderNavbar } from '../../components/navbar.js';
 import { productsApi } from '../../lib/api.js';
 import { formatCurrency } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
+import { getSampleImageForCategory, resolveProductImageUrl } from '../../lib/sample-images.js';
 
 const WEB_BASE = new URL('../../../', import.meta.url);
 const marketPagePath = new URL('market.html', WEB_BASE).pathname;
@@ -28,6 +29,7 @@ const DEMO_PRODUCTS = [
     name: 'Keripik Singkong Rempah Nusantara',
     category: 'Kuliner',
     price: 22000,
+    imageUrl: getSampleImageForCategory('Kuliner'),
     merchant: { businessName: 'Dapur Singkong Bu Siti', city: 'Yogyakarta' },
   },
   {
@@ -35,6 +37,7 @@ const DEMO_PRODUCTS = [
     name: 'Nampan Anyaman Bambu Tali Natural',
     category: 'Kriya',
     price: 135000,
+    imageUrl: getSampleImageForCategory('Kriya'),
     merchant: { businessName: 'Anyaman Bambu Asri', city: 'Tasikmalaya' },
   },
   {
@@ -42,6 +45,7 @@ const DEMO_PRODUCTS = [
     name: 'Syal Batik Tulis Pewarna Indigo',
     category: 'Fesyen',
     price: 185000,
+    imageUrl: getSampleImageForCategory('Fesyen'),
     merchant: { businessName: 'Batik Tulis Lestari', city: 'Solo' },
   },
   {
@@ -49,6 +53,7 @@ const DEMO_PRODUCTS = [
     name: 'Madu Hutan Multiflora Panen Lestari',
     category: 'Agro',
     price: 98000,
+    imageUrl: getSampleImageForCategory('Agro'),
     merchant: { businessName: 'Madu Hutan Nusantara', city: 'Lampung' },
   },
   {
@@ -56,6 +61,7 @@ const DEMO_PRODUCTS = [
     name: 'Kopi Arabika Gayo Sangrai Medium',
     category: 'Kuliner',
     price: 88000,
+    imageUrl: getSampleImageForCategory('Kuliner'),
     merchant: { businessName: 'Kopi Lereng Gayo', city: 'Aceh Tengah' },
   },
   {
@@ -63,6 +69,7 @@ const DEMO_PRODUCTS = [
     name: 'Cangkir Terakota Kasongan Glasir Matte',
     category: 'Kriya',
     price: 145000,
+    imageUrl: getSampleImageForCategory('Kriya'),
     merchant: { businessName: 'Gerabah Kasongan Jaya', city: 'Bantul' },
   },
 ];
@@ -117,13 +124,14 @@ function renderProductMedia(product) {
     </div>
   `;
 
-  if (!product.imageUrl) {
+  const resolvedImg = resolveProductImageUrl(product.imageUrl, WEB_BASE);
+  if (!resolvedImg) {
     return `<div class="home-product-thumb ${categoryClass}">${fallbackHtml}</div>`;
   }
 
   return `
     <div class="home-product-thumb ${categoryClass}">
-      <img src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}" loading="lazy" data-fallback-cat="${escapeHtml(catIcon)}" />
+      <img src="${escapeHtml(resolvedImg)}" alt="${escapeHtml(product.name)}" loading="lazy" data-fallback-cat="${escapeHtml(catIcon)}" />
     </div>
   `;
 }

@@ -22,30 +22,82 @@
     <div class="page__header">
       <p class="page__kicker">Transparansi usaha &amp; kurasi</p>
       <h1 class="page__title">Laporan Dampak</h1>
-      <p class="page__subtitle">Ringkasan transaksi dan dampak ekonomi lokal</p>
+      <p class="page__subtitle">Ringkasan transaksi, tren omzet vs laba 7 hari, dan sebaran sektor UMKM</p>
+    </div>
+
+    <div class="report-scope-bar" id="report-scope-bar" style="display:none">
+      <span class="text-secondary" style="font-size:0.85rem;font-weight:600">Tampilan data:</span>
+      <div class="scope-pills" role="group" aria-label="Pilih Cakupan Laporan">
+        <button type="button" class="scope-pill is-active" data-scope="mine">Usaha Saya</button>
+        <button type="button" class="scope-pill" data-scope="ecosystem">Ekosistem KaryaLoka</button>
+      </div>
     </div>
 
     <div class="report-cards" id="report-cards">
       <div class="report-card">
-        <div class="report-card__label">Total Pendapatan</div>
+        <div class="report-card__label" id="r-label-1">Total Pendapatan</div>
         <div class="report-card__value report-card__value--green" id="r-income">–</div>
       </div>
       <div class="report-card">
-        <div class="report-card__label">Total Pengeluaran</div>
+        <div class="report-card__label" id="r-label-2">Total Pengeluaran</div>
         <div class="report-card__value report-card__value--red" id="r-expense">–</div>
       </div>
       <div class="report-card">
-        <div class="report-card__label">Saldo Bersih</div>
+        <div class="report-card__label" id="r-label-3">Saldo Bersih</div>
         <div class="report-card__value" id="r-balance">–</div>
       </div>
       <div class="report-card">
-        <div class="report-card__label">Jumlah Transaksi</div>
+        <div class="report-card__label" id="r-label-4">Jumlah Transaksi</div>
         <div class="report-card__value" id="r-count">–</div>
       </div>
     </div>
 
+    <div class="payment-summary-strip" id="payment-breakdown-strip" style="display:none"></div>
+
+    <section class="report-charts" aria-label="Grafik Kinerja dan Sebaran Sektor">
+      <article class="chart-card">
+        <div class="chart-card__header">
+          <div>
+            <h2 class="chart-card__title">Omzet vs Laba (7 Hari Terakhir)</h2>
+            <p class="chart-card__sub" id="chart-revenue-sub">Memuat data harian…</p>
+          </div>
+          <div class="chart-legend" aria-hidden="true">
+            <span class="chart-legend__item">
+              <span class="chart-swatch" style="background:var(--forest)"></span> Omzet
+            </span>
+            <span class="chart-legend__item">
+              <span class="chart-swatch" style="background:var(--accent)"></span> Laba
+            </span>
+            <span class="chart-legend__item">
+              <span class="chart-swatch" style="background:var(--primary)"></span> Rugi
+            </span>
+          </div>
+        </div>
+        <div class="chart-svg-wrap" id="chart-revenue-profit">
+          <div class="empty" style="padding:28px">Memuat grafik…</div>
+        </div>
+      </article>
+
+      <article class="chart-card">
+        <div class="chart-card__header">
+          <div>
+            <h2 class="chart-card__title">Sebaran Sektor UMKM</h2>
+            <p class="chart-card__sub" id="chart-sector-sub">Kontribusi lintas kategori lokal</p>
+          </div>
+        </div>
+        <div class="sector-layout">
+          <div id="chart-sector-donut"></div>
+          <div class="sector-list" id="sector-breakdown-list">
+            <div class="text-muted" style="font-size:0.85rem">Memuat sebaran sektor…</div>
+          </div>
+        </div>
+      </article>
+    </section>
+
     <div class="card mb-6" id="merchant-only-note" style="display:none">
-      <p class="text-secondary">Laporan di atas khusus untuk akun merchant Anda. Login sebagai merchant untuk melihat cashflow usaha.</p>
+      <p class="text-secondary">
+        Grafik di atas menampilkan dampak ekosistem KaryaLoka. Masuk sebagai akun UMKM (merchant) untuk melihat rincian cashflow usaha Anda.
+      </p>
     </div>
 
     <h2 class="font-semibold mb-4">Riwayat Cashflow</h2>
