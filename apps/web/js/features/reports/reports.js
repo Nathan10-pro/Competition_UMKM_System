@@ -42,6 +42,10 @@ function formatCompactIdr(value) {
   return `${sign}Rp ${Math.round(abs)}`;
 }
 
+function getDailyProfit(day) {
+  return Number(day.labaBersih ?? day.profit ?? day.laba ?? 0);
+}
+
 function renderRevenueProfitChart(dailySeries = []) {
   const container = document.getElementById('chart-revenue-profit');
   const sub = document.getElementById('chart-revenue-sub');
@@ -54,9 +58,9 @@ function renderRevenueProfitChart(dailySeries = []) {
   }
 
   const totalRev = dailySeries.reduce((s, d) => s + Number(d.omzet ?? d.revenue ?? 0), 0);
-  const totalProfit = dailySeries.reduce((s, d) => s + Number(d.laba ?? d.profit ?? 0), 0);
+  const totalProfit = dailySeries.reduce((sum, day) => sum + getDailyProfit(day), 0);
   if (sub) {
-    sub.textContent = `Total 7 hari: Omzet ${formatCurrency(totalRev)} · Laba ${formatCurrency(totalProfit)}`;
+    sub.textContent = `Total 7 hari: Omzet ${formatCurrency(totalRev)} · Laba bersih ${formatCurrency(totalProfit)}`;
   }
 
   const width = 560;
@@ -71,10 +75,10 @@ function renderRevenueProfitChart(dailySeries = []) {
   const maxVal = Math.max(
     100_000,
     ...dailySeries.map((d) =>
-      Math.max(Number(d.omzet ?? d.revenue ?? 0), Math.abs(Number(d.laba ?? d.profit ?? 0)))
+      Math.max(Number(d.omzet ?? d.revenue ?? 0), Math.abs(getDailyProfit(d)))
     )
   );
-  const minVal = Math.min(0, ...dailySeries.map((d) => Number(d.laba ?? d.profit ?? 0)));
+  const minVal = Math.min(0, ...dailySeries.map(getDailyProfit));
   const range = Math.max(1, maxVal - minVal);
   const yFor = (val) => padTop + ((maxVal - val) / range) * plotH;
   const zeroY = yFor(0);
@@ -105,7 +109,7 @@ function renderRevenueProfitChart(dailySeries = []) {
     .map((day, i) => {
       const cx = padLeft + i * groupW + groupW / 2;
       const rev = Number(day.omzet ?? day.revenue ?? 0);
-      const profit = Number(day.laba ?? day.profit ?? 0);
+      const profit = getDailyProfit(day);
 
       const revY = yFor(rev);
       const revH = Math.max(2, Math.abs(zeroY - revY));
@@ -120,7 +124,7 @@ function renderRevenueProfitChart(dailySeries = []) {
         weekday: 'short',
         timeZone: 'UTC',
       });
-      const tooltip = `${label}: Omzet ${formatCurrency(rev)}, Laba ${formatCurrency(profit)}`;
+      const tooltip = `${label}: Omzet ${formatCurrency(rev)}, Laba bersih ${formatCurrency(profit)}`;
 
       return `
         <g>
@@ -137,7 +141,7 @@ function renderRevenueProfitChart(dailySeries = []) {
     .join('');
 
   container.innerHTML = `
-    <svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Grafik Omzet vs Laba 7 hari terakhir">
+    <svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Grafik Omzet vs Laba bersih 7 hari terakhir">
       ${gridLines}
       ${bars}
     </svg>
@@ -315,16 +319,17 @@ function applyScopeView() {
   const report = cachedMerchantImpact || {};
   const summary = report.summary || {};
   document.getElementById('r-label-1').textContent = 'Omzet 7 Hari';
-  document.getElementById('r-label-2').textContent = 'Laba Kotor';
+  document.getElementById('r-label-2').textContent = 'Laba Bersih';
   document.getElementById('r-label-3').textContent = 'Transaksi';
   document.getElementById('r-label-4').textContent = 'Margin Laba';
 
   document.getElementById('r-income').textContent = formatCurrency(summary.omzet || 0);
-  document.getElementById('r-expense').textContent = formatCurrency(summary.laba || 0);
-  document.getElementById('r-expense').classList.remove('report-card__value--red');
-  document.getElementById('r-expense').classList.add('report-card__value--green');
+  const netProfit = Number(summary.labaBersih || 0);
+  document.getElementById('r-expense').textContent = formatCurrency(netProfit);
+  document.getElementById('r-expense').classList.toggle('report-card__value--red', netProfit < 0);
+  document.getElementById('r-expense').classList.toggle('report-card__value--green', netProfit >= 0);
   document.getElementById('r-balance').textContent = String(summary.transaksi || 0);
-  document.getElementById('r-count').textContent = `${summary.omzet ? Math.round((summary.laba / summary.omzet) * 100) : 0}%`;
+  document.getElementById('r-count').textContent = `${summary.omzet ? Math.round((netProfit / summary.omzet) * 100) : 0}%`;
 
   renderPaymentStrip(cachedSummary?.paymentBreakdown);
   renderRevenueProfitChart(report.chart7Hari || []);

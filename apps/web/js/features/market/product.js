@@ -141,6 +141,15 @@ function clampQty(stock) {
   return val;
 }
 
+function addProductToCart(product, quantity) {
+  if (!addToCart(product, quantity)) {
+    showToast(`Stok ${product.name} tidak mencukupi untuk jumlah di keranjang.`, 'error');
+    return false;
+  }
+  cartUi.updateCartBadge();
+  return true;
+}
+
 function wireQuantityAndCart(stock, purchasable) {
   if (stock <= 0 || !purchasable) return;
   const input = document.getElementById('qty-input');
@@ -156,14 +165,12 @@ function wireQuantityAndCart(stock, purchasable) {
   input.addEventListener('change', () => clampQty(stock));
 
   document.getElementById('btn-add-cart').addEventListener('click', () => {
-    addToCart(currentProduct, clampQty(stock));
-    cartUi.updateCartBadge();
+    if (!addProductToCart(currentProduct, clampQty(stock))) return;
     showToast(`${currentProduct.name} ditambahkan ke keranjang`, 'success');
   });
 
   document.getElementById('btn-buy-now').addEventListener('click', () => {
-    addToCart(currentProduct, clampQty(stock));
-    cartUi.updateCartBadge();
+    if (!addProductToCart(currentProduct, clampQty(stock))) return;
     cartUi.renderCart();
     openModal('cart-modal');
   });
@@ -212,8 +219,7 @@ function renderStoreMore(products) {
     btn.addEventListener('click', () => {
       const p = others.find((x) => x.id === btn.dataset.addMore);
       if (!p) return;
-      addToCart(p, 1);
-      cartUi.updateCartBadge();
+      if (!addProductToCart(p, 1)) return;
       showToast(`${p.name} ditambahkan`, 'success');
     });
   });

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { nanoid } from 'nanoid';
 import test from 'node:test';
 import { initStore, store } from '../../lib/store.js';
-import { getImpactSummary, getSummary } from './cashflow.service.js';
+import { createCashflow, getImpactSummary, getSummary } from './cashflow.service.js';
+import { createCashflowSchema } from './cashflow.schema.js';
 
 await initStore();
 
@@ -26,9 +27,19 @@ test('impact revenue excludes online orders until payment is paid', async () => 
     category: 'penjualan',
     amount: 1_000_000_000,
   });
+  await store.cashflows().create({
+    orderId,
+    merchantId: 'merchant-pos-test',
+    type: 'expense',
+    category: 'operasional',
+    amount: 1_234,
+    createdAt: new Date().toISOString(),
+    voided: false,
+  });
 
   const after = await getImpactSummary();
   assert.equal(after.totalRevenue, before.totalRevenue);
+  assert.equal(after.totalExpense, before.totalExpense + 1_234);
 });
 
 test('getImpactSummary returns 7-day dailySeries and sectorBreakdown', async () => {
@@ -88,15 +99,57 @@ test('getSummary excludes voided cashflows and breaks down payment methods', asy
     voided: false,
     description: 'Beli bahan',
   });
+  await store.cashflows().create({
+    merchantId,
+    type: 'expense',
+    category: 'stok barang',
+    amount: 10000,
+    expenseClass: 'inventory',
+    voided: false,
+    description: 'Pembelian persediaan',
+  });
 
   const summary = await getSummary(merchantId);
   assert.equal(summary.income, 100000);
-  assert.equal(summary.expense, 25000);
-  assert.equal(summary.balance, 75000);
-  assert.equal(summary.totalTransactions, 2);
+  assert.equal(summary.expense, 35000);
+  assert.equal(summary.balance, 65000);
+  assert.equal(summary.cogs, 45000);
+  assert.equal(summary.grossProfit, 55000);
+  assert.equal(summary.operatingExpense, 25000);
+  assert.equal(summary.netProfit, 30000);
+  assert.equal(summary.totalTransactions, 3);
   assert.equal(summary.voidedCount, 1);
   assert.equal(summary.paymentBreakdown.qris.count, 1);
   assert.equal(summary.paymentBreakdown.qris.amount, 100000);
   assert.equal(summary.paymentBreakdown.cash.count, 0);
   assert.equal(summary.dailySeries.length, 7);
+  assert.equal(summary.dailySeries.reduce((sum, day) => sum + day.profit, 0), 30000);
+});
+
+test('new expenses default to operational and accept inventory classification', async () => {
+  const merchantId = `cf-class-${nanoid(8)}`;
+  const payload = {
+    type: 'expense',
+    category: 'operasional',
+    amount: 1000,
+  };
+  assert.equal(createCashflowSchema.parse(payload).expenseClass, undefined);
+  assert.equal(
+    createCashflowSchema.parse({ ...payload, expenseClass: 'inventory' }).expenseClass,
+    'inventory'
+  );
+  assert.throws(() =>
+    createCashflowSchema.parse({ ...payload, expenseClass: 'unknown' })
+  );
+  assert.throws(() =>
+    createCashflowSchema.parse({
+      type: 'income',
+      category: 'penjualan',
+      amount: 1000,
+      expenseClass: 'inventory',
+    })
+  );
+
+  const legacyCompatible = await createCashflow(merchantId, payload);
+  assert.equal(legacyCompatible.expenseClass, 'operational');
 });

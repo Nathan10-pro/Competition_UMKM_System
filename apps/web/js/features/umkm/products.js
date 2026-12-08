@@ -4,6 +4,7 @@ import { requireAuth, formatCurrency, getUser } from '../../lib/auth.js';
 import { showToast, openModal, closeModal, setupModalClose } from '../../components/ui.js';
 import { icon } from '../../components/icons.js';
 import { getSampleImageForCategory, resolveProductImageUrl } from '../../lib/sample-images.js';
+import { formatStockPill } from '../../lib/stock-ui.js';
 
 if (!requireAuth(['merchant'])) throw new Error('auth required');
 
@@ -113,7 +114,7 @@ function renderTable() {
         </div>
       </td>
       <td>${formatCurrency(p.price)}</td>
-      <td>${p.stock}</td>
+      <td>${formatStockPill(p)}</td>
       <td>${formatCurrency(p.hpp || 0)}</td>
       <td><span class="badge badge--neutral">${escapeHtml(p.category)}</span></td>
       <td>

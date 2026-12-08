@@ -153,6 +153,10 @@ export async function deleteProduct(id, merchantId) {
 }
 
 export async function adjustStock(id, merchantId, delta) {
+  if (!Number.isSafeInteger(delta)) {
+    throw new AppError('Perubahan stok harus berupa bilangan bulat dalam rentang aman', 400);
+  }
+
   const snapshot = await store.products().getByIdWithVersion(id);
   const product = snapshot?.data;
   if (!product) throw new AppError('Produk tidak ditemukan', 404);
@@ -160,8 +164,23 @@ export async function adjustStock(id, merchantId, delta) {
     throw new AppError('Anda tidak memiliki akses ke produk ini', 403);
   }
 
-  const reservedStock = Number(product.reservedStock || 0);
-  const newStock = Math.max(reservedStock, (product.stock || 0) + delta);
+  const stock = Number(product.stock ?? 0);
+  const reservedStock = Number(product.reservedStock ?? 0);
+  if (
+    !Number.isSafeInteger(stock) ||
+    stock < 0 ||
+    !Number.isSafeInteger(reservedStock) ||
+    reservedStock < 0 ||
+    reservedStock > stock
+  ) {
+    throw new AppError('Data stok produk tidak valid', 409);
+  }
+
+  const newStock = Math.max(reservedStock, stock + delta);
+  if (!Number.isSafeInteger(newStock)) {
+    throw new AppError('Jumlah stok hasil perubahan di luar rentang aman', 400);
+  }
+
   return store.updateProductIfUnchanged({
     id,
     patch: { stock: newStock },

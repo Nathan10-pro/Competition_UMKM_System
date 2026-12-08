@@ -56,7 +56,7 @@ function renderCart() {
       <div class="cart-item__qty">
         <button class="btn btn--ghost btn--sm" data-qty="${item.productId}" data-delta="-1">${icon('minus')}</button>
         <span>${item.quantity}</span>
-        <button class="btn btn--ghost btn--sm" data-qty="${item.productId}" data-delta="1">${icon('plus')}</button>
+        <button class="btn btn--ghost btn--sm" data-qty="${item.productId}" data-delta="1" ${!Number.isSafeInteger(Number(item.stock)) || item.quantity >= Number(item.stock) ? 'disabled' : ''}>${icon('plus')}</button>
       </div>
       <strong style="font-size:0.875rem;min-width:80px;text-align:right">${formatCurrency(item.price * item.quantity)}</strong>
     </div>
@@ -146,7 +146,10 @@ function renderProducts(products) {
     btn.addEventListener('click', () => {
       const product = allProducts.find((p) => p.id === btn.dataset.add);
       if (product) {
-        addToCart(product);
+        if (!addToCart(product)) {
+          showToast(`Stok ${product.name} tidak mencukupi untuk jumlah di keranjang.`, 'error');
+          return;
+        }
         updateCartBadge();
         showToast(`${product.name} ditambahkan`, 'success');
       }

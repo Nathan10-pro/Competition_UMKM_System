@@ -83,7 +83,9 @@ export function buildDailySeries(cashflows, productsMap = {}, ordersMap = {}, da
       label: formatShortDateId(dateKey),
       revenue: 0,
       expense: 0,
+      operatingExpense: 0,
       cogs: 0,
+      grossProfit: 0,
       profit: 0,
     };
     buckets.push(bucket);
@@ -104,18 +106,24 @@ export function buildDailySeries(cashflows, productsMap = {}, ordersMap = {}, da
       bucket.cogs += resolveCashflowCogs(entry, productsMap, ordersMap);
     } else if (entry.type === 'expense') {
       bucket.expense += amount;
+      if (entry.expenseClass !== 'inventory') {
+        bucket.operatingExpense += amount;
+      }
     }
   }
 
   for (const bucket of buckets) {
     const revenue = Math.round(bucket.revenue);
     const expense = Math.round(bucket.expense);
+    const operatingExpense = Math.round(bucket.operatingExpense);
     const cogs = Math.round(bucket.cogs);
-    const cost = Math.max(expense, cogs);
+    const grossProfit = revenue - cogs;
     bucket.revenue = revenue;
     bucket.expense = expense;
+    bucket.operatingExpense = operatingExpense;
     bucket.cogs = cogs;
-    bucket.profit = Math.round(revenue - cost);
+    bucket.grossProfit = grossProfit;
+    bucket.profit = grossProfit - operatingExpense;
   }
 
   return buckets;
@@ -229,7 +237,9 @@ export async function getImpactSummary() {
   const ordersMap = Object.fromEntries(orders.map((o) => [o.id, o]));
   const activeOrders = orders.filter((order) => order.status !== 'cancelled' && isPaidOrder(order));
   const activeCashflows = cashflows.filter(
-    (cashflow) => !cashflow.voided && isCashflowForPaidOrder(cashflow, ordersMap)
+    (cashflow) =>
+      !cashflow.voided &&
+      (cashflow.type !== 'income' || isCashflowForPaidOrder(cashflow, ordersMap))
   );
 
   const incomeFromCashflow = activeCashflows
@@ -289,12 +299,18 @@ export async function listCashflows(merchantId, query = {}) {
 }
 
 export async function createCashflow(merchantId, data) {
-  return store.cashflows().create({
+  const entry = {
     ...data,
     voided: false,
     merchantId,
     createdAt: data.date || new Date().toISOString(),
-  });
+  };
+  if (data.type === 'expense') {
+    entry.expenseClass = data.expenseClass || 'operational';
+  } else {
+    delete entry.expenseClass;
+  }
+  return store.cashflows().create(entry);
 }
 
 export async function getSummary(merchantId) {
@@ -306,7 +322,9 @@ export async function getSummary(merchantId) {
   ]);
 
   const ordersMap = Object.fromEntries(orders.map((o) => [o.id, o]));
-  const visibleItems = items.filter((c) => isCashflowForPaidOrder(c, ordersMap));
+  const visibleItems = items.filter(
+    (c) => c.type !== 'income' || isCashflowForPaidOrder(c, ordersMap)
+  );
   const activeItems = visibleItems.filter((c) => !c.voided);
   const voidedCount = visibleItems.length - activeItems.length;
 
@@ -324,6 +342,18 @@ export async function getSummary(merchantId) {
   }
 
   const productsMap = Object.fromEntries(products.map((p) => [p.id, p]));
+  const cogs = Math.round(
+    activeItems
+      .filter((c) => c.type === 'income')
+      .reduce((sum, c) => sum + resolveCashflowCogs(c, productsMap, ordersMap), 0)
+  );
+  const operatingExpense = Math.round(
+    activeItems
+      .filter((c) => c.type === 'expense' && c.expenseClass !== 'inventory')
+      .reduce((sum, c) => sum + Number(c.amount || 0), 0)
+  );
+  const grossProfit = income - cogs;
+  const netProfit = grossProfit - operatingExpense;
 
   const paymentBreakdown = {
     cash: { count: 0, amount: 0 },
@@ -360,6 +390,10 @@ export async function getSummary(merchantId) {
     income,
     expense,
     balance: income - expense,
+    cogs,
+    grossProfit,
+    operatingExpense,
+    netProfit,
     byCategory,
     totalTransactions: activeItems.length,
     voidedCount,

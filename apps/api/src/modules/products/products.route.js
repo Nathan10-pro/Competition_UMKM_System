@@ -58,8 +58,8 @@ router.delete('/:id', authenticate, requireRole('merchant'), requireActive, asyn
 router.post('/:id/stock', authenticate, requireRole('merchant'), requireActive, async (req, res, next) => {
   try {
     const delta = Number(req.body.delta);
-    if (Number.isNaN(delta)) {
-      return res.status(400).json({ error: 'delta harus angka' });
+    if (!Number.isSafeInteger(delta)) {
+      return res.status(400).json({ error: 'delta harus bilangan bulat dalam rentang aman' });
     }
     const product = await service.adjustStock(req.params.id, req.user.id, delta);
     res.json({ data: product });

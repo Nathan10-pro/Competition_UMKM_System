@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { initStore, store } from '../../lib/store.js';
-import { getProduct, listPublicProducts, updateProduct, deleteProduct } from './products.service.js';
+import {
+  adjustStock,
+  getProduct,
+  listPublicProducts,
+  updateProduct,
+  deleteProduct,
+} from './products.service.js';
 import { listPublicMerchants } from '../merchants/merchants.service.js';
 import { createOrder } from '../orders/orders.service.js';
 
@@ -113,4 +119,29 @@ test('seller stock edits and deletion cannot invalidate an active reservation', 
   const unchanged = await store.products().getById(product.id);
   assert.equal(unchanged.stock, 5);
   assert.equal(unchanged.reservedStock, 3);
+});
+
+test('stock adjustment rejects fractional and unsafe deltas without changing stock', async () => {
+  const merchantId = 'products-service-integer-stock';
+  const product = await store.products().create({
+    id: 'products-service-integer-stock-product',
+    merchantId,
+    name: 'Produk Stok Bulat',
+    price: 10_000,
+    stock: 10,
+    reservedStock: 0,
+  });
+
+  await assert.rejects(
+    () => adjustStock(product.id, merchantId, 0.5),
+    (error) => error.status === 400
+  );
+  await assert.rejects(
+    () => adjustStock(product.id, merchantId, Number.MAX_SAFE_INTEGER),
+    (error) => error.status === 400
+  );
+  assert.equal((await store.products().getById(product.id)).stock, 10);
+
+  const updated = await adjustStock(product.id, merchantId, 2);
+  assert.equal(updated.stock, 12);
 });
