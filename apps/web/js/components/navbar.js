@@ -18,6 +18,7 @@ const LINKS = [
   { href: pageUrl('index.html'), label: 'Beranda', icon: 'home', page: 'index' },
   { href: pageUrl('market.html'), label: 'Etalase', icon: 'store', page: 'market' },
   { href: pageUrl('umkm.html'), label: 'Hub UMKM', icon: 'package', page: 'umkm', roles: ['merchant'] },
+  { href: pageUrl('admin.html'), label: 'Admin', icon: 'shieldCheck', page: 'admin', roles: ['curator'] },
   { href: pageUrl('reports.html'), label: 'Laporan', icon: 'chart', page: 'reports' },
   { href: pageUrl('collab.html'), label: 'Kolaborasi', icon: 'users', page: 'collab' },
 ];

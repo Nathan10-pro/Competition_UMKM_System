@@ -66,7 +66,7 @@ form.addEventListener('submit', async (e) => {
       if (user.role === 'merchant') {
         window.location.href = './umkm.html';
       } else if (user.role === 'curator') {
-        window.location.href = './reports.html';
+        window.location.href = './admin.html';
       } else {
         window.location.href = './index.html';
       }

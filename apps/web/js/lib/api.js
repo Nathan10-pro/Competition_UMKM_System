@@ -107,4 +107,10 @@ export const curationApi = {
       method: 'PATCH',
       body: JSON.stringify({ verified }),
     }),
+  users: () => api('/curation/users'),
+  updateUserRole: (id, role) =>
+    api(`/curation/users/${encodeURIComponent(id)}/role`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    }),
 };

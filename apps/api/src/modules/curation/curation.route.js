@@ -26,4 +26,50 @@ router.patch('/merchants/:id/verify', authenticate, requireRole('curator'), asyn
   }
 });
 
+const VALID_ROLES = new Set(['buyer', 'merchant', 'curator']);
+
+router.get('/users', authenticate, requireRole('curator'), async (req, res, next) => {
+  try {
+    const users = await store.users().getAll();
+    const data = users
+      .map(({ password, ...safe }) => safe)
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    res.json({ data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/users/:id/role', authenticate, requireRole('curator'), async (req, res, next) => {
+  try {
+    const role = String(req.body?.role || '').trim();
+    if (!VALID_ROLES.has(role)) {
+      return res.status(400).json({ error: 'Role tidak valid. Pilih buyer, merchant, atau curator' });
+    }
+    if (req.params.id === req.user.id && role !== 'curator') {
+      return res.status(400).json({ error: 'Tidak dapat menurunkan role akun Anda sendiri' });
+    }
+
+    const updated = await store.users().update(req.params.id, { role });
+    if (!updated) return res.status(404).json({ error: 'User tidak ditemukan' });
+
+    if (role === 'merchant' && !(await store.merchants().getById(req.params.id))) {
+      await store.merchants().create({
+        id: req.params.id,
+        userId: req.params.id,
+        businessName: updated.name || 'UMKM Baru',
+        city: 'Indonesia',
+        category: 'Umum',
+        description: '',
+        verified: false,
+      });
+    }
+
+    const { password, ...safe } = updated;
+    res.json({ data: safe });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

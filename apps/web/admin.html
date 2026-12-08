@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Admin — KaryaLoka</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/pages.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="page container">
+    <div class="page__header flex items-center justify-between" style="flex-wrap:wrap;gap:12px">
+      <div>
+        <p class="page__kicker">Panel Kurator Daerah</p>
+        <h1 class="page__title">Dashboard Admin</h1>
+        <p class="page__subtitle">Verifikasi UMKM, kelola role pengguna, dan pantau ringkasan ekosistem</p>
+      </div>
+      <a href="./reports.html" class="btn btn--outline btn--sm">Lihat Laporan Dampak</a>
+    </div>
+
+    <div class="report-cards">
+      <div class="report-card">
+        <div class="report-card__label">Total UMKM</div>
+        <div class="report-card__value" id="adm-umkm">–</div>
+        <div class="report-card__sub" id="adm-umkm-sub"></div>
+      </div>
+      <div class="report-card">
+        <div class="report-card__label">Total User</div>
+        <div class="report-card__value" id="adm-users">–</div>
+        <div class="report-card__sub" id="adm-users-sub"></div>
+      </div>
+      <div class="report-card">
+        <div class="report-card__label">Total Omzet</div>
+        <div class="report-card__value report-card__value--green" id="adm-revenue">–</div>
+        <div class="report-card__sub" id="adm-revenue-sub"></div>
+      </div>
+      <div class="report-card">
+        <div class="report-card__label">Total Pesanan</div>
+        <div class="report-card__value" id="adm-orders">–</div>
+        <div class="report-card__sub" id="adm-orders-sub"></div>
+      </div>
+    </div>
+
+    <div class="hub-tabs" id="admin-tabs">
+      <button type="button" class="hub-tab is-active" data-tab="merchants">Kurasi UMKM</button>
+      <button type="button" class="hub-tab" data-tab="users">Manajemen User</button>
+    </div>
+
+    <div class="hub-panel is-active" id="panel-merchants">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Usaha</th>
+              <th>Kota</th>
+              <th>Kategori</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="admin-merchants-body">
+            <tr><td colspan="5" class="text-center text-muted">Memuat…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="hub-panel" id="panel-users">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Ubah Role</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-body">
+            <tr><td colspan="4" class="text-center text-muted">Memuat…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="./js/features/admin/admin.js"></script>
+</body>
+</html>
