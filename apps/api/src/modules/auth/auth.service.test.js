@@ -53,3 +53,17 @@ test('registration rejects unknown fields and incomplete merchant profiles', () 
   assert.equal(withPassword.success, false);
   assert.equal(incompleteMerchant.success, false);
 });
+
+test('public registration cannot create a curator profile', async () => {
+  const parsed = registerSchema.safeParse({ name: 'Curator Uji', role: 'curator' });
+  assert.equal(parsed.success, false);
+
+  await assert.rejects(
+    register(
+      { uid: 'auth-test-curator-public', email: 'curator-public@example.test' },
+      { name: 'Curator Uji', role: 'curator' }
+    ),
+    /role|invalid/i
+  );
+  assert.equal(await store.users().getById('auth-test-curator-public'), null);
+});

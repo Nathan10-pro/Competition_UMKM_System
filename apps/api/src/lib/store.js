@@ -4,10 +4,9 @@
  * - Fallback otomatis ke in-memory jika belum (terisi data awal UMKM lokal)
  */
 
-import bcrypt from 'bcryptjs';
 import { nanoid } from 'nanoid';
 import { initFirebase, getDb, isFirebaseReady } from './firebase.js';
-import { firestoreRestCollection } from './firestore-rest.js';
+import { commitFirestoreRestPosSale, firestoreRestCollection } from './firestore-rest.js';
 
 // ─── In-memory store ───────────────────────────────────────────────
 const memory = {
@@ -26,6 +25,10 @@ function memCollection(name) {
     },
     async getById(id) {
       return memory[name].get(id) || null;
+    },
+    async getByIdWithVersion(id) {
+      const data = memory[name].get(id);
+      return data ? { data, updateTime: data.updatedAt } : null;
     },
     async find(predicate) {
       return Array.from(memory[name].values()).filter(predicate);
@@ -72,6 +75,12 @@ function firestoreCollection(name) {
       const doc = await db.collection(name).doc(id).get();
       return doc.exists ? { id: doc.id, ...doc.data() } : null;
     },
+    async getByIdWithVersion(id) {
+      const doc = await db.collection(name).doc(id).get();
+      return doc.exists
+        ? { data: { id: doc.id, ...doc.data() }, updateTime: doc.updateTime.toDate().toISOString() }
+        : null;
+    },
     async find(predicate) {
       const all = await this.getAll();
       return all.filter(predicate);
@@ -117,12 +126,10 @@ function seedMemoryDefaults() {
   if (memory.products.size > 0) return;
 
   const now = new Date().toISOString();
-  const passwordHash = bcrypt.hashSync('password123', 10);
-
   const users = [
-    { id: 'user_buyer_01', name: 'Budi Santoso', email: 'buyer@karyaloka.test', password: passwordHash, role: 'buyer' },
-    { id: 'user_merchant_01', name: 'Siti Aminah', email: 'merchant@karyaloka.test', password: passwordHash, role: 'merchant' },
-    { id: 'user_curator_01', name: 'Andi Wijaya', email: 'curator@karyaloka.test', password: passwordHash, role: 'curator' },
+    { id: 'user_buyer_01', name: 'Budi Santoso', email: 'buyer@karyaloka.test', role: 'buyer' },
+    { id: 'user_merchant_01', name: 'Siti Aminah', email: 'merchant@karyaloka.test', role: 'merchant' },
+    { id: 'user_curator_01', name: 'Andi Wijaya', email: 'curator@karyaloka.test', role: 'curator' },
   ];
   for (const u of users) {
     memory.users.set(u.id, { ...u, createdAt: now, updatedAt: now });
@@ -326,4 +333,70 @@ export const store = {
   merchants: () => col('merchants'),
   getMode: () => mode,
   isFirebaseReady,
+  async completePosSale({ stockUpdates, order, cashflows }) {
+    if (mode === 'memory') {
+      for (const update of stockUpdates) {
+        const product = memory.products.get(update.id);
+        if (
+          !product ||
+          product.merchantId !== order.data.merchantId ||
+          product.stock !== update.expectedStock ||
+          product.updatedAt !== update.expectedUpdateTime
+        ) {
+          const error = new Error('Stok berubah. Muat ulang produk lalu coba transaksi lagi.');
+          error.status = 409;
+          throw error;
+        }
+      }
+
+      for (const update of stockUpdates) {
+        const product = memory.products.get(update.id);
+        memory.products.set(update.id, {
+          ...product,
+          stock: update.stock,
+          updatedAt: update.updatedAt,
+        });
+      }
+      memory.orders.set(order.data.id, order.data);
+      for (const cashflow of cashflows) {
+        memory.cashflows.set(cashflow.data.id, cashflow.data);
+      }
+      return order.data;
+    }
+
+    if (mode === 'firestore-rest') {
+      await commitFirestoreRestPosSale({ stockUpdates, order, cashflows });
+      return order.data;
+    }
+
+    const db = getDb();
+    await db.runTransaction(async (transaction) => {
+      const refs = stockUpdates.map((update) => db.collection('products').doc(update.id));
+      const snapshots = await Promise.all(refs.map((ref) => transaction.get(ref)));
+      snapshots.forEach((snapshot, index) => {
+        const update = stockUpdates[index];
+        const data = snapshot.data();
+        const updateTime = snapshot.updateTime?.toDate().toISOString();
+        if (
+          !snapshot.exists ||
+          data.merchantId !== order.data.merchantId ||
+          data.stock !== update.expectedStock ||
+          updateTime !== update.expectedUpdateTime
+        ) {
+          const error = new Error('Stok berubah. Muat ulang produk lalu coba transaksi lagi.');
+          error.status = 409;
+          throw error;
+        }
+      });
+
+      stockUpdates.forEach((update, index) => {
+        transaction.update(refs[index], { stock: update.stock, updatedAt: update.updatedAt });
+      });
+      transaction.create(db.collection('orders').doc(order.data.id), order.data);
+      cashflows.forEach((cashflow) => {
+        transaction.create(db.collection('cashflows').doc(cashflow.data.id), cashflow.data);
+      });
+    });
+    return order.data;
+  },
 };

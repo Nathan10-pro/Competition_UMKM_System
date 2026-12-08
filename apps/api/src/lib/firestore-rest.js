@@ -164,7 +164,10 @@ export function firestoreRestCollection(collectionName) {
 
   async function getById(id) {
     const document = await request(`${collectionUrl}/${encodeURIComponent(id)}`);
-    return { id: documentId(document), ...decodeFields(document.fields || {}) };
+    return {
+      data: { id: documentId(document), ...decodeFields(document.fields || {}) },
+      updateTime: document.updateTime,
+    };
   }
 
   async function setDocument(id, document) {
@@ -177,6 +180,14 @@ export function firestoreRestCollection(collectionName) {
   return {
     getAll,
     async getById(id) {
+      try {
+        return (await getById(id)).data;
+      } catch (error) {
+        if (error.message.includes('(404)')) return null;
+        throw error;
+      }
+    },
+    async getByIdWithVersion(id) {
       try {
         return await getById(id);
       } catch (error) {
@@ -202,10 +213,11 @@ export function firestoreRestCollection(collectionName) {
       return document;
     },
     async update(id, patch) {
-      const existing = await getById(id).catch((error) => {
+      const snapshot = await getById(id).catch((error) => {
         if (error.message.includes('(404)')) return null;
         throw error;
       });
+      const existing = snapshot?.data;
       if (!existing) return null;
       const updated = { ...existing, ...patch, id, updatedAt: new Date().toISOString() };
       await setDocument(id, updated);
@@ -224,4 +236,49 @@ export function firestoreRestCollection(collectionName) {
       );
     },
   };
+}
+
+export async function commitFirestoreRestPosSale({ stockUpdates, order, cashflows }) {
+  const account = getServiceAccount();
+  const documentsUrl =
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(account.projectId)}` +
+    '/databases/(default)/documents';
+  const writes = [
+    ...stockUpdates.map(({ id, stock, updatedAt, expectedUpdateTime }) => ({
+      update: {
+        name: `${documentsUrl}/products/${encodeURIComponent(id)}`,
+        fields: encodeDocument({ stock, updatedAt }).fields,
+      },
+      updateMask: { fieldPaths: ['stock', 'updatedAt'] },
+      currentDocument: { updateTime: expectedUpdateTime },
+    })),
+    ...[order, ...cashflows].map((document) => ({
+      update: {
+        name: `${documentsUrl}/${document.collection}/${encodeURIComponent(document.id)}`,
+        fields: encodeDocument(document.data).fields,
+      },
+      currentDocument: { exists: false },
+    })),
+  ];
+
+  const token = await getAccessToken(account);
+  const response = await fetch(`${documentsUrl}:commit`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ writes }),
+  });
+  if (response.status === 409 || response.status === 400) {
+    const body = await response.text();
+    if (/FAILED_PRECONDITION|ABORTED|ALREADY_EXISTS|condition/i.test(body)) {
+      const error = new Error('Data produk berubah. Muat ulang produk lalu coba transaksi lagi.');
+      error.status = 409;
+      throw error;
+    }
+  }
+  if (!response.ok) {
+    throw new Error(`Firestore REST POS commit failed (${response.status})`);
+  }
 }

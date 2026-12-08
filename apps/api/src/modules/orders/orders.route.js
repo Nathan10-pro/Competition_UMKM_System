@@ -1,9 +1,19 @@
 import { Router } from 'express';
-import { createOrderSchema, updateStatusSchema } from './orders.schema.js';
+import { createOrderSchema, createPosOrderSchema, updateStatusSchema } from './orders.schema.js';
 import * as service from './orders.service.js';
 import { authenticate, requireRole } from '../../middleware/auth.js';
 
 const router = Router();
+
+router.post('/pos', authenticate, requireRole('merchant'), async (req, res, next) => {
+  try {
+    const data = createPosOrderSchema.parse(req.body);
+    const order = await service.createPosOrder(req.user.id, data);
+    res.status(201).json({ data: order });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Buyer: buat pesanan
 router.post('/', authenticate, requireRole('buyer', 'merchant'), async (req, res, next) => {

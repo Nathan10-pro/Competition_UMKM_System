@@ -61,6 +61,10 @@
       <div class="pos-layout">
         <div>
           <h2 class="font-semibold mb-4">Pilih Produk</h2>
+          <div class="form-group">
+            <label class="form-label" for="pos-search">Cari produk</label>
+            <input class="form-input" id="pos-search" type="search" placeholder="Nama produk..." />
+          </div>
           <div class="grid gap-2" id="pos-products"></div>
         </div>
         <div class="pos-cart">
@@ -72,12 +76,31 @@
             <span>Total</span>
             <span id="pos-total-value">Rp 0</span>
           </div>
+          <div id="pos-checkout-fields" style="display:none">
+            <div class="form-group mt-4">
+              <label class="form-label" for="pos-customer-name">Nama pelanggan</label>
+              <input class="form-input" id="pos-customer-name" maxlength="80" value="Walk-in" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="pos-customer-phone">Nomor telepon (opsional)</label>
+              <input class="form-input" id="pos-customer-phone" type="tel" maxlength="20" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="pos-payment-method">Pembayaran</label>
+              <select class="form-select" id="pos-payment-method">
+                <option value="tunai">Tunai</option>
+                <option value="qris">QRIS (konfirmasi manual)</option>
+              </select>
+            </div>
+          </div>
           <button class="btn btn--primary w-full mt-4" id="btn-pos-checkout" style="display:none">
-            Proses Transaksi
+            Proses Pembayaran
           </button>
         </div>
       </div>
     </div>
+
+    <section class="card pos-receipt" id="pos-receipt" aria-live="polite" style="display:none"></section>
 
     <!-- HPP Calculator -->
     <div class="hub-panel" id="panel-hpp">

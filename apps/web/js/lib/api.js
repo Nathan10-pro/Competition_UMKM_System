@@ -59,6 +59,7 @@ export const ordersApi = {
   },
   get: (id) => api(`/orders/${id}`),
   create: (body) => api('/orders', { method: 'POST', body: JSON.stringify(body) }),
+  createPos: (body) => api('/orders/pos', { method: 'POST', body: JSON.stringify(body) }),
   updateStatus: (id, status) =>
     api(`/orders/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
 };

@@ -5,7 +5,7 @@ Platform UMKM Lokal — Marketplace + Tools Operasional Merchant + Laporan Dampa
 ## Fitur Utama
 
 - **Marketplace** — Etalase produk UMKM lokal, keranjang, checkout
-- **Hub UMKM** — Katalog & stok, Kasir Mini (POS), Kalkulator HPP
+- **Hub UMKM** — Katalog & stok, Kasir Mini (POS tunai/QRIS simulasi), Kalkulator HPP
 - **Laporan Dampak** — Ringkasan transaksi & dampak ekonomi lokal
 - **Kolaborasi Rantai Pasok** (P1) — Kolaborasi antar UMKM
 - **Kurasi Daerah** (P1) — Kurator daerah
@@ -47,13 +47,37 @@ FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY----
 
 Firebase Auth mengelola hashing password dan refresh token. Password baru minimal 10 karakter dengan huruf besar, huruf kecil, dan angka; atur juga **Password policy** di Firebase Console. Email verification dan reset password memakai email action Firebase.
 
-API hanya menerima Firebase ID token, memeriksa pencabutan token, dan mewajibkan email terverifikasi untuk endpoint privat. Profil/role disimpan di `users` pada Firestore; role `buyer` dan `merchant` dapat dipilih saat daftar. Berikan role `curator` secara manual dari backend/Firestore kepada UID yang dipercaya—jangan pernah menyediakan pilihan curator untuk pendaftaran publik.
+API hanya menerima Firebase ID token, memeriksa pencabutan token, dan mewajibkan email terverifikasi untuk endpoint privat. Profil/role disimpan di `users` pada Firestore; role `buyer` dan `merchant` dapat dipilih saat daftar. Backend memakai role dari profil Firestore untuk otorisasi—role di `localStorage` hanya untuk tampilan dan tidak memberi akses API.
+
+#### Membuat akun curator
+
+Pendaftaran publik hanya menyediakan role `buyer` dan `merchant`. Buat curator secara manual agar pengguna tidak bisa menaikkan role sendiri:
+
+1. Tambahkan akun melalui **Firebase Console → Authentication → Users → Add user**. Tandai email sebagai terverifikasi setelah identitas curator dipastikan.
+2. Salin UID akun tersebut, lalu di **Firestore Database** buat dokumen `users/{UID}` dengan field:
+
+```text
+id: "{UID}"                 (string)
+name: "Nama Curator"        (string)
+email: "curator@contoh.id"  (string, huruf kecil)
+role: "curator"             (string)
+```
+
+Jangan menyimpan password di dokumen Firestore. Pastikan dokumen dibuat di project Firebase yang sama dengan konfigurasi Web dan API. Curator kemudian masuk melalui halaman login biasa; fitur kurasi tetap diperiksa lagi oleh API berdasarkan role di Firestore.
+
+`npm run seed` hanya mengisi data contoh Firestore, bukan membuat akun Firebase Authentication yang bisa dipakai untuk login. Buat akun Auth secara terpisah dan gunakan UID yang sama pada dokumen profil.
 
 Keluar memanggil Firebase Admin untuk mencabut refresh token pengguna, sehingga sesi di perangkat lain juga perlu login ulang. Endpoint auth memiliki rate limit; Firebase Auth juga menerapkan pembatasan percobaan sign-in.
 
 > Firebase Web API key adalah konfigurasi publik, bukan secret. Jangan masukkan service-account key ke aplikasi web atau repository. Untuk produksi, gunakan HTTPS, Firestore persisten, dan `CORS_ORIGIN` berisi origin frontend yang tepat (pisahkan beberapa origin dengan koma).
 >
 > Backend auth memerlukan ketiga kredensial Firebase Admin di atas. Tanpa kredensial, data API dapat memakai in-memory untuk development, tetapi endpoint auth tidak aktif. Jika API tidak berjalan di `localhost:4000`, sesuaikan `API_BASE` di `apps/web/js/lib/api.js`.
+
+### Kasir Mini
+
+Kasir Mini hanya bisa dipakai merchant yang sudah login dan membuat transaksi melalui `POST /api/orders/pos`. Tunai langsung dikonfirmasi; QRIS saat ini hanya simulasi dengan konfirmasi manual merchant, belum terhubung ke payment gateway.
+
+Stok, Order berstatus `paid`/`completed`, dan cashflow kategori `penjualan_pos` ditulis dalam satu commit atomik. Jika stok berubah sebelum commit, transaksi ditolak agar produk tidak terjual dua kali. Checkout marketplace tetap berstatus `paymentStatus: pending` dan belum mengurangi stok atau mencatat pendapatan sampai integrasi pembayaran dibuat.
 
 ### Deploy frontend dan API ke Cloudflare
 

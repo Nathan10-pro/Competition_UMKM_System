@@ -13,7 +13,13 @@ export async function getImpactSummary() {
     .filter((c) => c.type === 'income')
     .reduce((sum, c) => sum + Number(c.amount || 0), 0);
 
-  const revenueFromOrders = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+  const revenueFromOrders = orders
+    .filter(
+      (order) =>
+        order.paymentStatus === 'paid' ||
+        (!order.paymentStatus && order.status === 'completed')
+    )
+    .reduce((sum, order) => sum + Number(order.total || 0), 0);
   const totalRevenue = Math.max(incomeFromCashflow, revenueFromOrders);
 
   const productMargins = products

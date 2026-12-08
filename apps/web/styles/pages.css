@@ -225,6 +225,51 @@
   top: calc(var(--navbar-h) + var(--space-4));
 }
 
+.pos-receipt {
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+}
+
+.pos-receipt__header,
+.pos-receipt__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.pos-receipt__header {
+  margin-bottom: var(--space-4);
+}
+
+.pos-receipt__header p {
+  margin-top: var(--space-1);
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #pos-receipt,
+  #pos-receipt * {
+    visibility: visible !important;
+  }
+
+  #pos-receipt {
+    display: block !important;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .pos-receipt__actions {
+    display: none !important;
+  }
+}
+
 @media (max-width: 800px) {
   .pos-layout {
     grid-template-columns: 1fr;

@@ -1,6 +1,6 @@
 /**
  * Seed data ke store (in-memory atau Firestore tergantung env)
- * 6 UMKM, 15 produk, 12 transaksi, 5 kolaborasi, 3 akun uji
+ * 6 UMKM, 15 produk, 12 transaksi, 5 kolaborasi, profil contoh
  */
 import 'dotenv/config';
 import { initStore, store } from '../src/lib/store.js';
@@ -326,10 +326,7 @@ async function seed() {
 
   console.log('✅ Seed selesai!');
   console.log('────────────────────────────');
-  console.log('Akun uji:');
-  console.log('  buyer@karyaloka.test    / password123  (buyer)');
-  console.log('  merchant@karyaloka.test / password123  (merchant)');
-  console.log('  curator@karyaloka.test  / password123  (curator)');
+  console.log('Profil contoh bukan akun Firebase Authentication; buat akun Auth terpisah untuk login.');
   console.log('────────────────────────────');
   console.log(`Store mode: ${store.getMode()}`);
   console.log(`Users: ${(await store.users().getAll()).length}`);

@@ -6,6 +6,8 @@ import { showToast } from '../../components/ui.js';
 renderNavbar('reports');
 
 async function loadMerchantReport() {
+  if (getRole() === 'curator') return;
+
   if (!isLoggedIn() || getRole() !== 'merchant') {
     document.getElementById('merchant-only-note').style.display = 'block';
     document.getElementById('r-income').textContent = '–';

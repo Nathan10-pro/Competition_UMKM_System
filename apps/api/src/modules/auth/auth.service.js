@@ -8,6 +8,10 @@ function withoutPrivateFields(user) {
 }
 
 export async function register(firebaseUser, data) {
+  if (!['buyer', 'merchant'].includes(data.role)) {
+    throw new AppError('Pendaftaran publik hanya mendukung role buyer dan merchant', 400);
+  }
+
   if (!firebaseUser.email) {
     throw new AppError('Akun Firebase tidak memiliki email', 400);
   }
