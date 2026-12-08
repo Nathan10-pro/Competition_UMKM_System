@@ -19,16 +19,89 @@
   <div id="navbar"></div>
 
   <main class="page container">
-    <div class="page__header">
-      <p class="page__kicker">Sinergi pelaku usaha</p>
-      <h1 class="page__title">Kolaborasi Rantai Pasok</h1>
-      <p class="page__subtitle">Tahap P1 — Kolaborasi antar UMKM untuk efisiensi & pertumbuhan bersama</p>
+    <div class="page__header flex items-center justify-between" style="flex-wrap:wrap;gap:12px">
+      <div>
+        <p class="page__kicker">Sinergi pelaku usaha</p>
+        <h1 class="page__title">Kolaborasi Rantai Pasok</h1>
+        <p class="page__subtitle">Tahap P1 — Kolaborasi antar UMKM untuk efisiensi &amp; pertumbuhan bersama</p>
+      </div>
+      <div>
+        <button type="button" class="btn btn--primary" id="btn-add-collab" style="display:none">
+          + Buat Ajakan Kolaborasi
+        </button>
+        <a href="./login.html" class="btn btn--outline" id="collab-login-cta" style="display:none">
+          Masuk sebagai UMKM untuk Mengajak
+        </a>
+      </div>
+    </div>
+
+    <div class="collab-toolbar">
+      <div class="flex items-center gap-3" style="flex-wrap:wrap">
+        <select class="form-select" id="collab-filter-type" aria-label="Filter Jenis Kolaborasi">
+          <option value="">Semua jenis</option>
+          <option value="bundle">Paket Bundle</option>
+          <option value="supply">Rantai Pasok</option>
+          <option value="event">Event Bersama</option>
+          <option value="procurement">Pengadaan Bersama</option>
+        </select>
+        <div class="scope-pills" id="collab-scope-toggle" style="display:none" role="group" aria-label="Cakupan Kolaborasi">
+          <button type="button" class="scope-pill is-active" data-collab-scope="all">Semua</button>
+          <button type="button" class="scope-pill" data-collab-scope="mine">Milik Saya</button>
+        </div>
+      </div>
+      <span class="text-muted" id="collab-count" style="font-size:0.82rem"></span>
     </div>
 
     <div class="grid grid-2" id="collab-list">
       <div class="empty">Memuat…</div>
     </div>
   </main>
+
+  <!-- Create Collaboration Modal -->
+  <div class="modal-backdrop" id="collab-modal">
+    <div class="modal">
+      <div class="modal__header">
+        <h3 class="modal__title">Buat Ajakan Kolaborasi</h3>
+        <button type="button" class="btn btn--ghost btn--icon" data-close-modal="collab-modal">✕</button>
+      </div>
+      <div class="modal__body">
+        <form id="collab-form">
+          <div class="form-group">
+            <label class="form-label" for="cf-title">Judul Kolaborasi</label>
+            <input class="form-input" id="cf-title" required minlength="3" maxlength="120" placeholder="Contoh: Paket Hampers Lebaran Jogja-Solo" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cf-type">Jenis Kolaborasi</label>
+            <select class="form-select" id="cf-type">
+              <option value="bundle">Paket Bundle</option>
+              <option value="supply">Rantai Pasok</option>
+              <option value="event">Event Bersama</option>
+              <option value="procurement">Pengadaan Bersama</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pilih UMKM Partner</label>
+            <div class="partner-checklist" id="cf-partners">
+              <div class="text-muted" style="font-size:0.8rem">Memuat daftar UMKM…</div>
+            </div>
+            <span class="form-hint">Opsional — pilih satu atau lebih UMKM mitra</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cf-desc">Deskripsi Rencana</label>
+            <textarea class="form-textarea" id="cf-desc" required minlength="5" maxlength="600" rows="3" placeholder="Jelaskan pembagian peran, produk, atau manfaat kolaborasi…"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cf-target">Catatan Target (opsional)</label>
+            <input class="form-input" id="cf-target" maxlength="200" placeholder="Contoh: Target 100 paket bulan ini" />
+          </div>
+        </form>
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--outline" data-close-modal="collab-modal">Batal</button>
+        <button type="button" class="btn btn--primary" id="btn-save-collab">Kirim Ajakan</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="./js/features/collaboration/collab.js"></script>
 </body>

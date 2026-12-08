@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Etalase Toko — KaryaLoka</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/pages.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="page container">
+    <div class="flex items-center justify-between" style="flex-wrap:wrap;gap:12px;margin-bottom:var(--space-4)">
+      <nav class="breadcrumb" id="store-breadcrumb" aria-label="Breadcrumb"></nav>
+      <button class="btn btn--primary btn--sm" id="btn-cart">
+        <span id="cart-icon"></span>
+        Keranjang <span class="badge badge--neutral" id="cart-count">0</span>
+      </button>
+    </div>
+
+    <div id="store-view">
+      <div class="empty">Memuat toko…</div>
+    </div>
+  </main>
+
+  <!-- Cart Modal -->
+  <div class="modal-backdrop" id="cart-modal">
+    <div class="modal">
+      <div class="modal__header">
+        <h3 class="modal__title">Keranjang</h3>
+        <button class="btn btn--ghost btn--icon" data-close-modal="cart-modal" id="cart-close-icon"></button>
+      </div>
+      <div class="modal__body" id="cart-body">
+        <div class="empty">Keranjang kosong</div>
+      </div>
+      <div class="modal__footer" id="cart-footer" style="display:none">
+        <button class="btn btn--outline" data-close-modal="cart-modal">Lanjut Belanja</button>
+        <button class="btn btn--primary" id="btn-checkout">Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/features/market/store.js"></script>
+</body>
+</html>

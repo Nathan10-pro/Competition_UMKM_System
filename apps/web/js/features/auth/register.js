@@ -1,12 +1,10 @@
 import { renderNavbar } from '../../components/navbar.js';
 import { authApi } from '../../lib/api.js';
-import { isLoggedIn } from '../../lib/auth.js';
+import { isLoggedIn, saveSession } from '../../lib/auth.js';
 import { showToast } from '../../components/ui.js';
 import {
   createUserWithEmailAndPassword,
   deleteUser,
-  sendEmailVerification,
-  signOut,
   updateProfile,
 } from '../../lib/firebase.js';
 
@@ -64,9 +62,11 @@ form.addEventListener('submit', async (e) => {
     }
 
     const credential = await createUserWithEmailAndPassword(body.email, body.password);
+    let registered;
     try {
       await updateProfile(credential.user, { displayName: body.name });
-      await authApi.register({
+      await credential.user.getIdToken(true);
+      registered = await authApi.register({
         name: body.name,
         role: body.role,
         businessName: body.businessName,
@@ -82,22 +82,11 @@ form.addEventListener('submit', async (e) => {
       throw error;
     }
 
-    let verificationError;
-    try {
-      await sendEmailVerification(credential.user);
-    } catch (error) {
-      verificationError = error;
-    }
-    await signOut();
-    if (verificationError) {
-      throw new Error(
-        `Akun berhasil dibuat, tetapi email verifikasi belum terkirim. Masuk untuk mencoba kirim ulang. ${verificationError.message}`
-      );
-    }
-    showToast('Akun dibuat. Verifikasi email Anda sebelum masuk.', 'success');
+    saveSession(registered.user);
+    showToast('Akun berhasil dibuat! Selamat datang.', 'success');
     setTimeout(() => {
-      window.location.href = '/login.html';
-    }, 1800);
+      window.location.href = registered.user.role === 'merchant' ? './umkm.html' : './index.html';
+    }, 400);
   } catch (err) {
     let msg = err.message || 'Gagal mendaftar';
     if (err.details) {

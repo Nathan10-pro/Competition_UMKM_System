@@ -3,10 +3,8 @@ import { authApi } from '../../lib/api.js';
 import { saveSession, isLoggedIn, getRole } from '../../lib/auth.js';
 import { showToast } from '../../components/ui.js';
 import {
-  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signOut,
 } from '../../lib/firebase.js';
 
 renderNavbar();
@@ -65,14 +63,6 @@ form.addEventListener('submit', async (e) => {
       document.getElementById('email').value.trim(),
       document.getElementById('password').value
     );
-    if (!credential.user.emailVerified) {
-      try {
-        await sendEmailVerification(credential.user);
-      } finally {
-        await signOut();
-      }
-      throw new Error('Email belum diverifikasi. Link verifikasi baru telah dikirim.');
-    }
 
     await credential.user.getIdToken(true);
     const { user } = await authApi.login();

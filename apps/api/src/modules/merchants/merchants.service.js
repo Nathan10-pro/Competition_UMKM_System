@@ -1,0 +1,84 @@
+import { store } from '../../lib/store.js';
+import { AppError } from '../../middleware/error.js';
+import { listPublicProducts } from '../products/products.service.js';
+
+export function toPublicMerchant(merchant, products = []) {
+  const stocks = products.map((p) => Math.max(0, Number(p.stock || 0)));
+  return {
+    id: merchant.id,
+    businessName: merchant.businessName,
+    city: merchant.city,
+    category: merchant.category || 'Umum',
+    description: merchant.description || '',
+    verified: Boolean(merchant.verified),
+    createdAt: merchant.createdAt,
+    productCount: products.length,
+    inStockCount: stocks.filter((s) => s > 0).length,
+    totalStock: stocks.reduce((sum, s) => sum + s, 0),
+    categories: Array.from(new Set(products.map((p) => p.category).filter(Boolean))),
+    sampleImageUrl: products.find((p) => p.imageUrl)?.imageUrl || '',
+  };
+}
+
+export async function listPublicMerchants(query = {}) {
+  const [merchants, products] = await Promise.all([
+    store.merchants().getAll(),
+    store.products().getAll(),
+  ]);
+
+  const byMerchant = {};
+  for (const p of products) {
+    (byMerchant[p.merchantId] ||= []).push(p);
+  }
+
+  let filtered = merchants;
+  const category = String(query.category || '').trim().toLowerCase();
+  const city = String(query.city || '').trim().toLowerCase();
+  const q = String(query.q || '').trim().toLowerCase();
+
+  if (category && category !== 'semua') {
+    filtered = filtered.filter((m) => {
+      const own = String(m.category || '').toLowerCase();
+      const productCats = (byMerchant[m.id] || []).map((p) => String(p.category || '').toLowerCase());
+      return own === category || productCats.includes(category);
+    });
+  }
+  if (city) {
+    filtered = filtered.filter((m) => String(m.city || '').toLowerCase().includes(city));
+  }
+  if (q) {
+    filtered = filtered.filter((m) =>
+      [m.businessName, m.city, m.category, m.description].some((field) =>
+        String(field || '').toLowerCase().includes(q)
+      )
+    );
+  }
+
+  return filtered
+    .map((m) => toPublicMerchant(m, byMerchant[m.id] || []))
+    .sort(
+      (a, b) =>
+        Number(b.verified) - Number(a.verified) || b.productCount - a.productCount
+    );
+}
+
+export async function getPublicMerchantStore(id) {
+  const merchant = await store.merchants().getById(id);
+  if (!merchant) throw new AppError('Toko tidak ditemukan', 404);
+
+  const products = await listPublicProducts({ merchantId: id, limit: 100 }, null);
+  const collaborations = await store
+    .collaborations()
+    .find((c) => c.status !== 'cancelled' && (c.initiatorId === id || c.partnerIds?.includes(id)));
+
+  return {
+    merchant: toPublicMerchant(merchant, products),
+    products,
+    collaborations: collaborations.map((c) => ({
+      id: c.id,
+      title: c.title,
+      type: c.type,
+      status: c.status,
+    })),
+  };
+}

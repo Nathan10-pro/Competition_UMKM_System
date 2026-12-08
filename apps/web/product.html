@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Produk — KaryaLoka</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/pages.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="page container">
+    <div class="flex items-center justify-between" style="flex-wrap:wrap;gap:12px;margin-bottom:var(--space-4)">
+      <nav class="breadcrumb" id="product-breadcrumb" aria-label="Breadcrumb"></nav>
+      <button class="btn btn--primary btn--sm" id="btn-cart">
+        <span id="cart-icon"></span>
+        Keranjang <span class="badge badge--neutral" id="cart-count">0</span>
+      </button>
+    </div>
+
+    <section id="product-showcase">
+      <div class="empty">Memuat produk…</div>
+    </section>
+
+    <section id="store-more-section" style="display:none;margin-top:var(--space-10)">
+      <div class="page__header">
+        <p class="page__kicker">Dari toko yang sama</p>
+        <h2 class="page__title" style="font-size:1.6rem">Produk Lain dari <span id="store-more-name"></span></h2>
+      </div>
+      <div class="product-grid" id="store-more-grid"></div>
+    </section>
+  </main>
+
+  <!-- Cart Modal -->
+  <div class="modal-backdrop" id="cart-modal">
+    <div class="modal">
+      <div class="modal__header">
+        <h3 class="modal__title">Keranjang</h3>
+        <button class="btn btn--ghost btn--icon" data-close-modal="cart-modal" id="cart-close-icon"></button>
+      </div>
+      <div class="modal__body" id="cart-body">
+        <div class="empty">Keranjang kosong</div>
+      </div>
+      <div class="modal__footer" id="cart-footer" style="display:none">
+        <button class="btn btn--outline" data-close-modal="cart-modal">Lanjut Belanja</button>
+        <button class="btn btn--primary" id="btn-checkout">Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/features/market/product.js"></script>
+</body>
+</html>

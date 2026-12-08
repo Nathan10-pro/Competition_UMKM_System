@@ -36,6 +36,9 @@ coverage/
 firebase-debug.log
 firestore-debug.log
 
+# Cloudflare
+.wrangler/
+
 # Temp
 tmp/
 temp/

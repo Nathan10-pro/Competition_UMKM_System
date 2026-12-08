@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { nanoid } from 'nanoid';
 import test from 'node:test';
 import { initStore, store } from '../../lib/store.js';
-import { createOrder, createPosOrder } from './orders.service.js';
+import { createOrder, createPosOrder, updateStatus } from './orders.service.js';
 import { createPosOrderSchema } from './orders.schema.js';
 
 await initStore();
@@ -52,6 +52,10 @@ test('POS payment atomically creates a paid order, decrements stock and records 
   assert.equal(cashflows[0].category, 'penjualan_pos');
   assert.equal(cashflows[0].paymentMethod, 'qris');
   assert.equal(cashflows[0].amount, order.total);
+  await assert.rejects(
+    () => updateStatus(order.id, { id: merchantId, role: 'merchant' }, 'cancelled'),
+    (error) => error.status === 409
+  );
 });
 
 test('POS rejects insufficient or foreign stock without writing an order or cashflow', async () => {
@@ -120,4 +124,133 @@ test('unpaid online checkout does not reduce inventory or add income', async () 
   assert.equal((await store.products().getById(product.id)).stock, product.stock);
   assert.equal((await store.cashflows().getAll()).length, beforeCashflows);
   assert.equal(order.merchantId, merchantId);
+});
+
+test('cancelling an order restores stock once, voids cashflow, and blocks reactivation', async () => {
+  const merchantId = 'ord_test_mrc_2';
+  const buyerId = 'ord_test_buyer_2';
+  const otherMerchantId = 'ord_test_mrc_other';
+  const productId = 'ord_test_prd_2';
+
+  await store.merchants().create({
+    id: merchantId,
+    userId: merchantId,
+    businessName: 'Toko Uji Batal',
+    city: 'Bandung',
+    category: 'Kriya',
+    verified: true,
+  });
+  await store.products().create({
+    id: productId,
+    merchantId,
+    name: 'Anyaman Uji',
+    price: 50000,
+    hpp: 25000,
+    stock: 8,
+    category: 'Kriya',
+  });
+
+  await store.products().update(productId, { stock: 6 });
+  const order = await store.orders().create({
+    id: 'ord_test_legacy_paid_2',
+    buyerId,
+    merchantId,
+    merchantIds: [merchantId],
+    items: [{ productId, name: 'Anyaman Uji', price: 50000, quantity: 2, subtotal: 100000, merchantId }],
+    total: 100000,
+    status: 'completed',
+    paymentMethod: 'cash',
+    createdAt: new Date().toISOString(),
+  });
+  await store.cashflows().create({
+    merchantId,
+    orderId: order.id,
+    productId,
+    type: 'income',
+    category: 'penjualan',
+    amount: 100000,
+    paymentMethod: 'cash',
+    description: 'Legacy paid order',
+  });
+  assert.equal((await store.products().getById(productId)).stock, 6);
+
+  await assert.rejects(
+    () => updateStatus(order.id, { id: otherMerchantId, role: 'merchant' }, 'cancelled'),
+    (err) => err.status === 403
+  );
+
+  const cancelled = await updateStatus(
+    order.id,
+    { id: merchantId, role: 'merchant' },
+    'cancelled',
+    'Pembeli retur'
+  );
+  assert.equal(cancelled.status, 'cancelled');
+  assert.equal(cancelled.stockRestored, true);
+  assert.equal(cancelled.cashflowReversed, true);
+  assert.equal((await store.products().getById(productId)).stock, 8);
+
+  const voidedFlows = await store.cashflows().find((c) => c.orderId === order.id);
+  assert.equal(voidedFlows[0].voided, true);
+
+  // Idempotent repeat cancel does not inflate stock
+  const cancelledAgain = await updateStatus(
+    order.id,
+    { id: merchantId, role: 'merchant' },
+    'cancelled'
+  );
+  assert.equal(cancelledAgain.status, 'cancelled');
+  assert.equal((await store.products().getById(productId)).stock, 8);
+
+  // Reactivating a cancelled order throws 400
+  await assert.rejects(
+    () => updateStatus(order.id, { id: merchantId, role: 'merchant' }, 'completed'),
+    (err) => err.status === 400
+  );
+});
+
+test('buyer can cancel own pending order only', async () => {
+  const merchantId = 'ord_test_mrc_3';
+  const buyerId = 'ord_test_buyer_3';
+  const productId = 'ord_test_prd_3';
+
+  await store.merchants().create({
+    id: merchantId,
+    userId: merchantId,
+    businessName: 'Toko Uji Buyer Cancel',
+    city: 'Yogyakarta',
+    category: 'Agro',
+    verified: true,
+  });
+  await store.products().create({
+    id: productId,
+    merchantId,
+    name: 'Madu Uji',
+    price: 40000,
+    hpp: 20000,
+    stock: 5,
+    category: 'Agro',
+  });
+
+  const pendingOrder = await createOrder(buyerId, {
+    items: [{ productId, quantity: 1 }],
+  });
+  const buyerCancelled = await updateStatus(
+    pendingOrder.id,
+    { id: buyerId, role: 'buyer' },
+    'cancelled',
+    'Salah pilih varian'
+  );
+  assert.equal(buyerCancelled.status, 'cancelled');
+  assert.equal((await store.products().getById(productId)).stock, 5);
+
+  const confirmedOrder = await createOrder(buyerId, {
+    items: [{ productId, quantity: 1 }],
+  });
+  await updateStatus(confirmedOrder.id, { id: merchantId, role: 'merchant' }, 'confirmed');
+
+  await assert.rejects(
+    () => updateStatus(confirmedOrder.id, { id: buyerId, role: 'buyer' }, 'cancelled'),
+    (err) => err.status === 403
+  );
 });

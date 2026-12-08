@@ -34,6 +34,7 @@ export async function createPosOrder(merchantId, data) {
     productId: product.id,
     name: product.name,
     price: product.price,
+    hpp: Number(product.hpp ?? product.hppCost ?? 0),
     quantity,
     subtotal: product.price * quantity,
     merchantId,
@@ -50,6 +51,7 @@ export async function createPosOrder(merchantId, data) {
     total,
     status: 'completed',
     source: 'pos',
+    channel: 'pos',
     paymentMethod: data.paymentMethod,
     paymentStatus: 'paid',
     paidAt: now,
@@ -74,6 +76,9 @@ export async function createPosOrder(merchantId, data) {
       type: 'income',
       category: 'penjualan_pos',
       amount: item.subtotal,
+      hppTotal: item.hpp * item.quantity,
+      channel: 'pos',
+      voided: false,
       description: `POS #${orderId} - ${item.name} x${item.quantity}`,
       orderId,
       productId: item.productId,
@@ -109,6 +114,7 @@ export async function createOrder(buyerId, data) {
       productId: product.id,
       name: product.name,
       price: product.price,
+      hpp: Number(product.hpp ?? product.hppCost ?? 0),
       quantity: item.quantity,
       subtotal,
       merchantId: product.merchantId,
@@ -130,9 +136,12 @@ export async function createOrder(buyerId, data) {
     source: 'online',
     paymentMethod: null,
     paymentStatus: 'pending',
+    channel: 'marketplace',
     note: data.note || '',
     customerName: data.customerName || '',
     customerPhone: data.customerPhone || '',
+    stockRestored: false,
+    cashflowReversed: false,
   });
 
   return order;
@@ -144,7 +153,7 @@ export async function listOrders({ buyerId, merchantId, status }) {
   if (buyerId) orders = orders.filter((o) => o.buyerId === buyerId);
   if (merchantId) {
     orders = orders.filter(
-      (o) => o.merchantId === merchantId || o.merchantIds?.includes(merchantId)
+      (o) => o.merchantId === merchantId || orderHasMerchant(o, merchantId)
     );
   }
   if (status) orders = orders.filter((o) => o.status === status);
@@ -154,6 +163,10 @@ export async function listOrders({ buyerId, merchantId, status }) {
   return orders;
 }
 
+function orderHasMerchant(order, merchantId) {
+  return Boolean(order.merchantIds?.includes(merchantId));
+}
+
 export async function getOrder(id, user) {
   const order = await store.orders().getById(id);
   if (!order) throw new AppError('Pesanan tidak ditemukan', 404);
@@ -161,7 +174,7 @@ export async function getOrder(id, user) {
   // Akses: buyer pemilik, merchant terkait, atau curator
   const isBuyer = order.buyerId === user.id;
   const isMerchant =
-    order.merchantId === user.id || order.merchantIds?.includes(user.id);
+    order.merchantId === user.id || orderHasMerchant(order, user.id);
   const isCurator = user.role === 'curator';
 
   if (!isBuyer && !isMerchant && !isCurator) {
@@ -171,16 +184,76 @@ export async function getOrder(id, user) {
   return order;
 }
 
-export async function updateStatus(id, merchantId, status) {
+export async function updateStatus(id, actorOrMerchantId, status, reason = '') {
+  const actor =
+    typeof actorOrMerchantId === 'string'
+      ? { id: actorOrMerchantId, role: 'merchant' }
+      : { id: actorOrMerchantId?.id, role: actorOrMerchantId?.role };
+
   const order = await store.orders().getById(id);
   if (!order) throw new AppError('Pesanan tidak ditemukan', 404);
 
-  if (order.merchantId !== merchantId && !order.merchantIds?.includes(merchantId)) {
+  const isMerchant =
+    actor.role === 'merchant' &&
+    (order.merchantId === actor.id || orderHasMerchant(order, actor.id));
+  const isBuyer = actor.role === 'buyer' && order.buyerId === actor.id;
+
+  if (!isMerchant && !isBuyer) {
     throw new AppError('Anda tidak memiliki akses ke pesanan ini', 403);
   }
 
-  if (order.source === 'pos') {
+  if (order.source === 'pos' || order.channel === 'pos') {
     throw new AppError('Status transaksi Kasir Mini sudah final', 409);
+  }
+
+  if (isBuyer && !isMerchant) {
+    if (status !== 'cancelled' || order.status !== 'pending') {
+      throw new AppError('Pembeli hanya dapat membatalkan pesanan berstatus pending', 403);
+    }
+  }
+
+  if (order.status === 'cancelled') {
+    if (status === 'cancelled') {
+      return order;
+    }
+    throw new AppError('Pesanan yang sudah dibatalkan tidak dapat diubah statusnya lagi', 400);
+  }
+
+  if (status === 'cancelled') {
+    const nowIso = new Date().toISOString();
+
+    const stockWasReserved = order.paymentStatus === 'paid' || !('paymentStatus' in order);
+    if (stockWasReserved && !order.stockRestored) {
+      for (const item of order.items || []) {
+        const product = await store.products().getById(item.productId);
+        if (product) {
+          await store.products().update(item.productId, {
+            stock: Number(product.stock || 0) + Number(item.quantity || 0),
+          });
+        }
+      }
+    }
+
+    if (!order.cashflowReversed) {
+      const relatedCashflows = await store
+        .cashflows()
+        .find((c) => c.orderId === order.id && c.type === 'income' && !c.voided);
+      for (const cf of relatedCashflows) {
+        await store.cashflows().update(cf.id, {
+          voided: true,
+          voidedAt: nowIso,
+          voidReason: reason || 'Pesanan dibatalkan',
+        });
+      }
+    }
+
+    return store.orders().update(id, {
+      status: 'cancelled',
+      cancelledAt: nowIso,
+      cancelReason: reason || '',
+      stockRestored: true,
+      cashflowReversed: true,
+    });
   }
 
   return store.orders().update(id, { status });

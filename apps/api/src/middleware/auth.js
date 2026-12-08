@@ -50,44 +50,47 @@ export async function verifyFirebaseToken(req, res, next) {
   }
 }
 
-export async function authenticate(req, res, next) {
-  try {
-    const firebaseUser = await decodeFirebaseUser(req);
-    if (!firebaseUser.emailVerified) {
-      throw new AppError('Verifikasi email sebelum menggunakan fitur ini', 403);
-    }
+export function createAuthenticate(decodeUser = decodeFirebaseUser) {
+  return async (req, res, next) => {
+    try {
+      const firebaseUser = await decodeUser(req);
 
-    const profile = await store.users().getById(firebaseUser.uid);
-    if (!profile) {
-      throw new AppError('Profil akun tidak ditemukan', 403);
-    }
+      const profile = await store.users().getById(firebaseUser.uid);
+      if (!profile) {
+        throw new AppError('Profil akun tidak ditemukan', 403);
+      }
 
-    req.firebaseUser = firebaseUser;
-    attachProfile(req, profile);
-    next();
-  } catch (error) {
-    next(error);
-  }
-}
-
-export async function optionalAuth(req, res, next) {
-  if (!req.headers.authorization?.startsWith('Bearer ')) return next();
-
-  try {
-    const firebaseUser = await decodeFirebaseUser(req);
-    if (!firebaseUser.emailVerified) return next();
-
-    const profile = await store.users().getById(firebaseUser.uid);
-    if (profile) {
       req.firebaseUser = firebaseUser;
       attachProfile(req, profile);
+      next();
+    } catch (error) {
+      next(error);
     }
-    next();
-  } catch (error) {
-    if (error.status === 401) return next();
-    next(error);
-  }
+  };
 }
+
+export function createOptionalAuth(decodeUser = decodeFirebaseUser) {
+  return async (req, res, next) => {
+    if (!req.headers.authorization?.startsWith('Bearer ')) return next();
+
+    try {
+      const firebaseUser = await decodeUser(req);
+
+      const profile = await store.users().getById(firebaseUser.uid);
+      if (profile) {
+        req.firebaseUser = firebaseUser;
+        attachProfile(req, profile);
+      }
+      next();
+    } catch (error) {
+      if (error.status === 401) return next();
+      next(error);
+    }
+  };
+}
+
+export const authenticate = createAuthenticate();
+export const optionalAuth = createOptionalAuth();
 
 export function requireRole(...roles) {
   return (req, res, next) => {

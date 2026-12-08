@@ -32,4 +32,5 @@ export const createPosOrderSchema = z.object({
 
 export const updateStatusSchema = z.object({
   status: z.enum(['pending', 'confirmed', 'processing', 'shipped', 'completed', 'cancelled']),
+  reason: z.string().trim().max(200).optional().default(''),
 });

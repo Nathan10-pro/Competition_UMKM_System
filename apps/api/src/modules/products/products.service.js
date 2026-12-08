@@ -12,6 +12,8 @@ function toPublicProduct(product, merchant, includePrivateHpp = false) {
           id: merchant.id,
           businessName: merchant.businessName,
           city: merchant.city,
+          category: merchant.category || 'Umum',
+          description: merchant.description || '',
           verified: Boolean(merchant.verified),
         }
       : null,

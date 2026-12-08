@@ -17,7 +17,7 @@ Platform UMKM Lokal — Marketplace + Tools Operasional Merchant + Laporan Dampa
 | API | Node.js + Express (ESM) + Zod + Firebase Admin |
 | Data | Firestore (opsional untuk development) + fallback in-memory |
 | Web | HTML + CSS (Design Tokens) + Vanilla JS (ES Modules) |
-| Auth | Firebase Authentication (email/password, verifikasi, reset, refresh & pencabutan sesi) |
+| Auth | Firebase Authentication (email/password, reset password, refresh & pencabutan sesi) |
 
 ## Setup Lokal
 
@@ -45,9 +45,9 @@ FIREBASE_CLIENT_EMAIL=...
 FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 ```
 
-Firebase Auth mengelola hashing password dan refresh token. Password baru minimal 10 karakter dengan huruf besar, huruf kecil, dan angka; atur juga **Password policy** di Firebase Console. Email verification dan reset password memakai email action Firebase.
+Firebase Auth mengelola hashing password dan refresh token. Password baru minimal 10 karakter dengan huruf besar, huruf kecil, dan angka; atur juga **Password policy** di Firebase Console. Reset password memakai email action Firebase, dan pembuatan akun baru tidak memerlukan verifikasi email untuk langsung masuk.
 
-API hanya menerima Firebase ID token, memeriksa pencabutan token, dan mewajibkan email terverifikasi untuk endpoint privat. Profil/role disimpan di `users` pada Firestore; role `buyer` dan `merchant` dapat dipilih saat daftar. Backend memakai role dari profil Firestore untuk otorisasi—role di `localStorage` hanya untuk tampilan dan tidak memberi akses API.
+API menerima Firebase ID token dan memeriksa pencabutan token. Profil/role disimpan di `users` pada Firestore; role `buyer` dan `merchant` dapat dipilih saat daftar. Backend memakai role dari profil Firestore untuk otorisasi—role di `localStorage` hanya untuk tampilan dan tidak memberi akses API.
 
 #### Membuat akun curator
 
@@ -77,7 +77,7 @@ Keluar memanggil Firebase Admin untuk mencabut refresh token pengguna, sehingga 
 
 Kasir Mini hanya bisa dipakai merchant yang sudah login dan membuat transaksi melalui `POST /api/orders/pos`. Tunai langsung dikonfirmasi; QRIS saat ini hanya simulasi dengan konfirmasi manual merchant, belum terhubung ke payment gateway.
 
-Stok, Order berstatus `paid`/`completed`, dan cashflow kategori `penjualan_pos` ditulis dalam satu commit atomik. Jika stok berubah sebelum commit, transaksi ditolak agar produk tidak terjual dua kali. Checkout marketplace tetap berstatus `paymentStatus: pending` dan belum mengurangi stok atau mencatat pendapatan sampai integrasi pembayaran dibuat.
+Stok, Order berstatus `paid`/`completed`, dan cashflow kategori `penjualan_pos` ditulis dalam satu commit atomik. Jika stok berubah sebelum commit, transaksi ditolak agar produk tidak terjual dua kali. Checkout marketplace tetap berstatus `paymentStatus: pending` dan belum mengurangi stok atau mencatat pendapatan sampai integrasi pembayaran dibuat. Pembatalan pesanan online membatalkan cashflow dan memulihkan stok hanya untuk pesanan lama yang memang sudah memotong stok.
 
 ### Deploy frontend dan API ke Cloudflare
 

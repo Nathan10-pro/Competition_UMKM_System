@@ -843,3 +843,30 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ─── Harga + Sisa Stok berdampingan ────────────────────────────── */
+.home-product-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-product-link {
+  display: block;
+  color: inherit;
+}
+
+.home-product-link:hover {
+  color: var(--home-red);
+}
+
+.home-product-store-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(40, 37, 31, 0.35);
+}
+
+.home-product-store-link:hover {
+  color: var(--home-red);
+}

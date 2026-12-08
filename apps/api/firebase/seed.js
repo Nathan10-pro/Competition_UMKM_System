@@ -115,6 +115,13 @@ async function seed() {
   }
 
   // ─── 15 Produk ───────────────────────────────────────────────────
+  const sampleImageByCategory = {
+    Makanan: '/assets/samples/kuliner.svg',
+    Minuman: '/assets/samples/kuliner.svg',
+    Fashion: '/assets/samples/fesyen.svg',
+    Kerajinan: '/assets/samples/kriya.svg',
+    Kecantikan: '/assets/samples/kecantikan.svg',
+  };
   const productsData = [
     // Bu Siti
     { id: 'prd_01', merchantId: 'user_merchant_01', name: 'Keripik Singkong Original', price: 15000, stock: 80, category: 'Makanan', unit: 'pack', hpp: 8000, description: 'Rasa original, renyah, 200g' },
@@ -140,7 +147,10 @@ async function seed() {
   ];
 
   for (const p of productsData) {
-    await store.products().create(p);
+    await store.products().create({
+      ...p,
+      imageUrl: sampleImageByCategory[p.category] || '/assets/samples/umum.svg',
+    });
   }
 
   // ─── 12 Transaksi (Orders) ───────────────────────────────────────
@@ -150,9 +160,11 @@ async function seed() {
       buyerId: 'user_buyer_01',
       merchantId: 'user_merchant_01',
       merchantIds: ['user_merchant_01'],
-      items: [{ productId: 'prd_01', name: 'Keripik Singkong Original', price: 15000, quantity: 3, subtotal: 45000, merchantId: 'user_merchant_01' }],
+      items: [{ productId: 'prd_01', name: 'Keripik Singkong Original', price: 15000, hpp: 8000, quantity: 3, subtotal: 45000, merchantId: 'user_merchant_01' }],
       total: 45000,
       status: 'completed',
+      paymentMethod: 'cash',
+      channel: 'pos',
       note: '',
     },
     {
@@ -160,9 +172,11 @@ async function seed() {
       buyerId: 'user_buyer_01',
       merchantId: 'mrc_05',
       merchantIds: ['mrc_05'],
-      items: [{ productId: 'prd_11', name: 'Kopi Gayo 200g', price: 78000, quantity: 2, subtotal: 156000, merchantId: 'mrc_05' }],
+      items: [{ productId: 'prd_11', name: 'Kopi Gayo 200g', price: 78000, hpp: 42000, quantity: 2, subtotal: 156000, merchantId: 'mrc_05' }],
       total: 156000,
       status: 'completed',
+      paymentMethod: 'qris',
+      channel: 'marketplace',
       note: 'Giling medium',
     },
     {
@@ -170,9 +184,11 @@ async function seed() {
       buyerId: 'user_buyer_01',
       merchantId: 'mrc_02',
       merchantIds: ['mrc_02'],
-      items: [{ productId: 'prd_05', name: 'Scarf Batik Mini', price: 85000, quantity: 1, subtotal: 85000, merchantId: 'mrc_02' }],
+      items: [{ productId: 'prd_05', name: 'Scarf Batik Mini', price: 85000, hpp: 45000, quantity: 1, subtotal: 85000, merchantId: 'mrc_02' }],
       total: 85000,
       status: 'shipped',
+      paymentMethod: 'qris',
+      channel: 'marketplace',
       note: '',
     },
     {
@@ -180,9 +196,11 @@ async function seed() {
       buyerId: 'user_buyer_01',
       merchantId: 'mrc_03',
       merchantIds: ['mrc_03'],
-      items: [{ productId: 'prd_07', name: 'Madu Hutan 250ml', price: 65000, quantity: 2, subtotal: 130000, merchantId: 'mrc_03' }],
+      items: [{ productId: 'prd_07', name: 'Madu Hutan 250ml', price: 65000, hpp: 35000, quantity: 2, subtotal: 130000, merchantId: 'mrc_03' }],
       total: 130000,
       status: 'confirmed',
+      paymentMethod: 'cash',
+      channel: 'marketplace',
       note: '',
     },
     {
@@ -191,11 +209,13 @@ async function seed() {
       merchantId: 'user_merchant_01',
       merchantIds: ['user_merchant_01'],
       items: [
-        { productId: 'prd_02', name: 'Keripik Singkong Balado', price: 17000, quantity: 5, subtotal: 85000, merchantId: 'user_merchant_01' },
-        { productId: 'prd_03', name: 'Keripik Singkong Keju', price: 18000, quantity: 2, subtotal: 36000, merchantId: 'user_merchant_01' },
+        { productId: 'prd_02', name: 'Keripik Singkong Balado', price: 17000, hpp: 9000, quantity: 5, subtotal: 85000, merchantId: 'user_merchant_01' },
+        { productId: 'prd_03', name: 'Keripik Singkong Keju', price: 18000, hpp: 9500, quantity: 2, subtotal: 36000, merchantId: 'user_merchant_01' },
       ],
       total: 121000,
       status: 'pending',
+      paymentMethod: 'qris',
+      channel: 'marketplace',
       note: 'Untuk acara keluarga',
     },
   ];
@@ -215,6 +235,7 @@ async function seed() {
           productId: prod.id,
           name: prod.name,
           price: prod.price,
+          hpp: prod.hpp,
           quantity: 1 + (i % 3),
           subtotal: prod.price * (1 + (i % 3)),
           merchantId: prod.merchantId,
@@ -222,28 +243,41 @@ async function seed() {
       ],
       total: prod.price * (1 + (i % 3)),
       status: i % 2 === 0 ? 'completed' : 'processing',
+      paymentMethod: i % 2 === 0 ? 'qris' : 'cash',
+      channel: i % 3 === 0 ? 'pos' : 'marketplace',
       note: '',
     });
   }
 
-  for (const o of ordersData) {
+  for (let idx = 0; idx < ordersData.length; idx++) {
+    const o = ordersData[idx];
+    const createdAt = new Date(Date.now() - (idx % 7) * 24 * 60 * 60 * 1000).toISOString();
+    o.createdAt = createdAt;
     await store.orders().create({
       ...o,
-      createdAt: new Date(Date.now() - Math.random() * 14 * 24 * 60 * 60 * 1000).toISOString(),
+      stockRestored: false,
+      cashflowReversed: false,
+      createdAt,
     });
   }
 
   // ─── Cashflow dari order + manual ────────────────────────────────
   for (const o of ordersData) {
+    const payLabel = o.paymentMethod === 'qris' ? 'QRIS' : 'Tunai';
     for (const item of o.items) {
       await store.cashflows().create({
         merchantId: item.merchantId,
         type: 'income',
         category: 'penjualan',
         amount: item.subtotal,
-        description: `Penjualan: ${item.name} x${item.quantity}`,
+        hppTotal: Number(item.hpp || 0) * Number(item.quantity || 1),
+        paymentMethod: o.paymentMethod || 'cash',
+        channel: o.channel || 'marketplace',
+        voided: false,
+        description: `Penjualan (${payLabel}): ${item.name} x${item.quantity}`,
         orderId: o.id,
         productId: item.productId,
+        createdAt: o.createdAt,
       });
     }
   }
