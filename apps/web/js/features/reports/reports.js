@@ -1,5 +1,5 @@
 import { renderNavbar } from '../../components/navbar.js';
-import { cashflowApi } from '../../lib/api.js';
+import { cashflowApi, reportsApi } from '../../lib/api.js';
 import { isLoggedIn, getRole, formatCurrency } from '../../lib/auth.js';
 import { showToast } from '../../components/ui.js';
 
@@ -16,6 +16,7 @@ const PAYMENT_LABELS = {
 let currentScope = 'mine';
 let cachedSummary = null;
 let cachedImpact = null;
+let cachedMerchantImpact = null;
 let cachedCashflows = [];
 
 function escapeHtml(s) {
@@ -52,8 +53,8 @@ function renderRevenueProfitChart(dailySeries = []) {
     return;
   }
 
-  const totalRev = dailySeries.reduce((s, d) => s + Number(d.revenue || 0), 0);
-  const totalProfit = dailySeries.reduce((s, d) => s + Number(d.profit || 0), 0);
+  const totalRev = dailySeries.reduce((s, d) => s + Number(d.omzet ?? d.revenue ?? 0), 0);
+  const totalProfit = dailySeries.reduce((s, d) => s + Number(d.laba ?? d.profit ?? 0), 0);
   if (sub) {
     sub.textContent = `Total 7 hari: Omzet ${formatCurrency(totalRev)} · Laba ${formatCurrency(totalProfit)}`;
   }
@@ -69,9 +70,11 @@ function renderRevenueProfitChart(dailySeries = []) {
 
   const maxVal = Math.max(
     100_000,
-    ...dailySeries.map((d) => Math.max(Number(d.revenue || 0), Math.abs(Number(d.profit || 0))))
+    ...dailySeries.map((d) =>
+      Math.max(Number(d.omzet ?? d.revenue ?? 0), Math.abs(Number(d.laba ?? d.profit ?? 0)))
+    )
   );
-  const minVal = Math.min(0, ...dailySeries.map((d) => Number(d.profit || 0)));
+  const minVal = Math.min(0, ...dailySeries.map((d) => Number(d.laba ?? d.profit ?? 0)));
   const range = Math.max(1, maxVal - minVal);
   const yFor = (val) => padTop + ((maxVal - val) / range) * plotH;
   const zeroY = yFor(0);
@@ -101,8 +104,8 @@ function renderRevenueProfitChart(dailySeries = []) {
   const bars = dailySeries
     .map((day, i) => {
       const cx = padLeft + i * groupW + groupW / 2;
-      const rev = Number(day.revenue || 0);
-      const profit = Number(day.profit || 0);
+      const rev = Number(day.omzet ?? day.revenue ?? 0);
+      const profit = Number(day.laba ?? day.profit ?? 0);
 
       const revY = yFor(rev);
       const revH = Math.max(2, Math.abs(zeroY - revY));
@@ -113,7 +116,11 @@ function renderRevenueProfitChart(dailySeries = []) {
       const profitX = cx + gap / 2;
       const profitFill = profit >= 0 ? '#efbd58' : '#b74932';
 
-      const tooltip = `${day.label}: Omzet ${formatCurrency(rev)}, Laba ${formatCurrency(profit)}`;
+      const label = day.label || new Date(`${day.tanggal || day.date}T12:00:00Z`).toLocaleDateString('id-ID', {
+        weekday: 'short',
+        timeZone: 'UTC',
+      });
+      const tooltip = `${label}: Omzet ${formatCurrency(rev)}, Laba ${formatCurrency(profit)}`;
 
       return `
         <g>
@@ -123,7 +130,7 @@ function renderRevenueProfitChart(dailySeries = []) {
           <rect x="${profitX.toFixed(1)}" y="${profitTop.toFixed(1)}" width="${barW}" height="${profitH.toFixed(1)}"
                 rx="2" fill="${profitFill}" stroke="#28251f" stroke-width="1" />
           <text x="${cx.toFixed(1)}" y="${height - 10}" text-anchor="middle"
-                font-size="10.5" font-weight="600" fill="#28251f" font-family="DM Sans, sans-serif">${escapeHtml(day.label)}</text>
+                font-size="10.5" font-weight="600" fill="#28251f" font-family="DM Sans, sans-serif">${escapeHtml(label)}</text>
         </g>
       `;
     })
@@ -214,7 +221,9 @@ function renderSectorBreakdown(sectors = [], scopeLabel = 'Ekosistem') {
             </span>
             <span><strong>${pct}%</strong> · ${escapeHtml(formatCompactIdr(sec.revenue))}</span>
           </div>
-          <div class="sector-item__meta">${sec.umkmCount} UMKM · ${sec.productCount} produk</div>
+          ${sec.umkmCount !== undefined && sec.productCount !== undefined
+            ? `<div class="sector-item__meta">${sec.umkmCount} UMKM · ${sec.productCount} produk</div>`
+            : ''}
           <div class="sector-bar">
             <div class="sector-bar__fill" style="width:${pct}%;background:${color}"></div>
           </div>
@@ -285,6 +294,8 @@ function applyScopeView() {
 
   if (!isMerchant || currentScope === 'ecosystem') {
     const impact = cachedImpact || {};
+    document.getElementById('r-expense').classList.remove('report-card__value--green');
+    document.getElementById('r-expense').classList.add('report-card__value--red');
     document.getElementById('r-label-1').textContent = 'Total Omzet Ekosistem';
     document.getElementById('r-label-2').textContent = 'UMKM Aktif';
     document.getElementById('r-label-3').textContent = 'Total Pesanan';
@@ -301,21 +312,28 @@ function applyScopeView() {
     return;
   }
 
-  const summary = cachedSummary || {};
-  document.getElementById('r-label-1').textContent = 'Total Pendapatan';
-  document.getElementById('r-label-2').textContent = 'Total Pengeluaran';
-  document.getElementById('r-label-3').textContent = 'Saldo Bersih';
-  document.getElementById('r-label-4').textContent = 'Transaksi Aktif';
+  const report = cachedMerchantImpact || {};
+  const summary = report.summary || {};
+  document.getElementById('r-label-1').textContent = 'Omzet 7 Hari';
+  document.getElementById('r-label-2').textContent = 'Laba Kotor';
+  document.getElementById('r-label-3').textContent = 'Transaksi';
+  document.getElementById('r-label-4').textContent = 'Margin Laba';
 
-  document.getElementById('r-income').textContent = formatCurrency(summary.income || 0);
-  document.getElementById('r-expense').textContent = formatCurrency(summary.expense || 0);
-  document.getElementById('r-balance').textContent = formatCurrency(summary.balance || 0);
-  document.getElementById('r-count').textContent = String(summary.totalTransactions || 0);
+  document.getElementById('r-income').textContent = formatCurrency(summary.omzet || 0);
+  document.getElementById('r-expense').textContent = formatCurrency(summary.laba || 0);
+  document.getElementById('r-expense').classList.remove('report-card__value--red');
+  document.getElementById('r-expense').classList.add('report-card__value--green');
+  document.getElementById('r-balance').textContent = String(summary.transaksi || 0);
+  document.getElementById('r-count').textContent = `${summary.omzet ? Math.round((summary.laba / summary.omzet) * 100) : 0}%`;
 
-  renderPaymentStrip(summary.paymentBreakdown);
-  renderRevenueProfitChart(summary.dailySeries || []);
+  renderPaymentStrip(cachedSummary?.paymentBreakdown);
+  renderRevenueProfitChart(report.chart7Hari || []);
   renderSectorBreakdown(
-    summary.sectorBreakdown?.length ? summary.sectorBreakdown : cachedImpact?.sectorBreakdown || [],
+    (report.sebaranSektor || []).map((sector) => ({
+      sector: sector.sektor,
+      revenue: sector.omzet,
+      sharePct: sector.persen,
+    })),
     'mine'
   );
 }
@@ -350,8 +368,13 @@ async function loadReports() {
   });
 
   try {
-    const [summaryRes, listRes] = await Promise.all([cashflowApi.summary(), cashflowApi.list()]);
+    const [summaryRes, listRes, merchantImpactRes] = await Promise.all([
+      cashflowApi.summary(),
+      cashflowApi.list(),
+      reportsApi.impact(),
+    ]);
     cachedSummary = summaryRes.data;
+    cachedMerchantImpact = merchantImpactRes.data;
     cachedCashflows = listRes.data || [];
     applyScopeView();
     renderCashflowTable(cachedCashflows);

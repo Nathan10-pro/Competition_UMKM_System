@@ -107,6 +107,10 @@ export const cashflowApi = {
   remove: (id) => api(`/cashflow/${id}`, { method: 'DELETE' }),
 };
 
+export const reportsApi = {
+  impact: () => api('/reports/impact'),
+};
+
 export const collabApi = {
   list: (params = {}) => {
     const qs = new URLSearchParams(params).toString();

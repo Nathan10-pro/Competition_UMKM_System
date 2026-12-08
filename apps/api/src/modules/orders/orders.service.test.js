@@ -30,6 +30,7 @@ async function createMerchantWithProduct({ stock = 5, merchantId = `pos-${nanoid
     id: `product-${nanoid(8)}`,
     merchantId,
     name: 'Produk Tes',
+    category: 'Kuliner',
     price: 12_500,
     stock,
   });
@@ -59,6 +60,7 @@ test('POS payment atomically creates a paid order, decrements stock and records 
   assert.equal(order.items.length, 1);
   assert.equal(order.items[0].quantity, 3);
   assert.equal(order.total, 37_500);
+  assert.equal(order.items[0].category, 'Kuliner');
   assert.equal(updatedProduct.stock, 2);
   assert.equal(cashflows.length, 1);
   assert.equal(cashflows[0].category, 'penjualan_pos');
@@ -137,6 +139,7 @@ test('unpaid online checkout does not reduce inventory or add income', async () 
   assert.equal((await store.products().getById(product.id)).reservedStock, 2);
   assert.equal((await store.cashflows().getAll()).length, beforeCashflows);
   assert.equal(order.merchantId, merchantId);
+  assert.equal(order.items[0].category, 'Kuliner');
 });
 
 test('checkout snapshots one configured seller payment profile and rejects mixed sellers', async () => {

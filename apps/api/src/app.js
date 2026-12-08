@@ -15,6 +15,7 @@ import collaborationRoute from './modules/collaboration/collaboration.route.js';
 import curationRoute from './modules/curation/curation.route.js';
 import merchantsRoute from './modules/merchants/merchants.route.js';
 import adminRoute from './modules/admin/admin.route.js';
+import reportsRoute from './modules/reports/reports.route.js';
 
 const app = express();
 const webRoot = fileURLToPath(new URL('../../web/', import.meta.url));
@@ -74,6 +75,7 @@ app.use('/api/collaboration', collaborationRoute);
 app.use('/api/curation', curationRoute);
 app.use('/api/merchants', merchantsRoute);
 app.use('/api/admin', adminRoute);
+app.use('/api/reports', reportsRoute);
 
 app.get('/js/lib/firebase-config.js', (req, res, next) => {
   const firebaseConfig = {
