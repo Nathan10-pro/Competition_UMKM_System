@@ -1,6 +1,7 @@
 import { store } from '../../lib/store.js';
 import { AppError } from '../../middleware/error.js';
 import { listPublicProducts } from '../products/products.service.js';
+import { normalizeSector } from '../cashflow/cashflow.service.js';
 
 export function toPublicMerchant(merchant, products = []) {
   const stocks = products.map((p) => Math.max(0, Number(p.stock || 0)));
@@ -37,10 +38,16 @@ export async function listPublicMerchants(query = {}) {
   const q = String(query.q || '').trim().toLowerCase();
 
   if (category && category !== 'semua') {
+    const targetSector = normalizeSector(category);
     filtered = filtered.filter((m) => {
       const own = String(m.category || '').toLowerCase();
       const productCats = (byMerchant[m.id] || []).map((p) => String(p.category || '').toLowerCase());
-      return own === category || productCats.includes(category);
+      return (
+        own === category ||
+        normalizeSector(m.category) === targetSector ||
+        productCats.includes(category) ||
+        (byMerchant[m.id] || []).some((p) => normalizeSector(p.category) === targetSector)
+      );
     });
   }
   if (city) {

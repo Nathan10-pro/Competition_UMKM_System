@@ -1,29 +1,12 @@
 import { renderNavbar } from '../../components/navbar.js';
 import { productsApi } from '../../lib/api.js';
-import { formatCurrency } from '../../lib/auth.js';
-import { icon } from '../../components/icons.js';
-import { formatStockPill } from '../../lib/stock-ui.js';
-import { getSampleImageForCategory, resolveProductImageUrl } from '../../lib/sample-images.js';
+import { getSampleImageForCategory } from '../../lib/sample-images.js';
+import { normalizeCategory } from '../../lib/categories.js';
+import { renderProductCard, attachCardImageFallbacks } from '../../components/product-card.js';
 
 const WEB_BASE = new URL('../../../', import.meta.url);
-const productPagePath = new URL('product.html', WEB_BASE).pathname;
-const storePagePath = new URL('store.html', WEB_BASE).pathname;
 
 renderNavbar('index');
-
-const CATEGORY_ICONS = {
-  Kuliner: 'store',
-  Kriya: 'layers',
-  Fesyen: 'package',
-  Agro: 'leaf',
-};
-
-const CATEGORY_CLASSES = {
-  Kuliner: 'home-product-thumb--food',
-  Kriya: 'home-product-thumb--craft',
-  Fesyen: 'home-product-thumb--fashion',
-  Agro: 'home-product-thumb--farm',
-};
 
 const DEMO_PRODUCTS = [
   {
@@ -88,14 +71,8 @@ const DEMO_PRODUCTS = [
   },
 ];
 
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+let allHomeProducts = [];
+let usingPreview = false;
 
 function renderSkeletons(count = 6) {
   const grid = document.getElementById('featured-products');
@@ -115,48 +92,6 @@ function renderSkeletons(count = 6) {
     .join('');
 }
 
-function stockBadgeHtml(product) {
-  return formatStockPill(product);
-}
-
-function renderProductMedia(product) {
-  const catIcon = CATEGORY_ICONS[product.category] || 'package';
-  const categoryClass = CATEGORY_CLASSES[product.category] || '';
-  const fallbackHtml = `
-    <div class="home-product-thumb__fallback">
-      ${icon(catIcon)}
-      <span class="text-xs text-muted">${escapeHtml(product.category || 'Produk')}</span>
-    </div>
-  `;
-
-  const resolvedImg = resolveProductImageUrl(product.imageUrl, WEB_BASE);
-  if (!resolvedImg) {
-    return `<div class="home-product-thumb ${categoryClass}">${fallbackHtml}</div>`;
-  }
-
-  return `
-    <div class="home-product-thumb ${categoryClass}">
-      <img src="${escapeHtml(resolvedImg)}" alt="${escapeHtml(product.name)}" loading="lazy" data-fallback-cat="${escapeHtml(catIcon)}" />
-    </div>
-  `;
-}
-
-function attachImageFallbacks(container) {
-  container.querySelectorAll('img[data-fallback-cat]').forEach((img) => {
-    img.addEventListener('error', () => {
-      const catIcon = img.dataset.fallbackCat || 'package';
-      const parent = img.parentElement;
-      if (parent) {
-        parent.innerHTML = `
-          <div class="home-product-thumb__fallback">
-            ${icon(catIcon)}
-          </div>
-        `;
-      }
-    });
-  });
-}
-
 function renderProducts(products, { preview = false } = {}) {
   const grid = document.getElementById('featured-products');
   if (!grid) return;
@@ -165,7 +100,7 @@ function renderProducts(products, { preview = false } = {}) {
     grid.innerHTML = `
       <div class="catalog-empty">
         <strong>Belum ada produk di kategori ini.</strong>
-        <span>Coba kategori lain dulu.</span>
+        <span>Coba kategori lain dulu atau lihat semua produk di etalase.</span>
       </div>
     `;
     return;
@@ -173,89 +108,27 @@ function renderProducts(products, { preview = false } = {}) {
 
   grid.innerHTML = products
     .slice(0, 6)
-    .map((p) => {
-      const storeName = p.merchant?.businessName || 'UMKM Mitra';
-      const city = p.merchant?.city || 'Indonesia';
-      const verifiedBadge = !preview && p.merchant?.verified
-        ? `<span class="badge badge--primary">${icon('shieldCheck')} Terverifikasi</span>`
-        : '';
-      const previewBadge = preview
-        ? '<span class="badge badge--preview">Contoh</span>'
-        : '';
-      const productUrl = `${productPagePath}?id=${encodeURIComponent(p.id)}`;
-      const productAction = preview
-        ? '<span class="home-product-action">Pratinjau katalog</span>'
-        : `<a href="${productUrl}" class="btn btn--outline btn--sm">Lihat produk</a>`;
-      const storeLabel = `${escapeHtml(storeName)} &middot; ${escapeHtml(city)}`;
-      const storeHtml = !preview && p.merchant?.id
-        ? `<a href="${storePagePath}?id=${encodeURIComponent(p.merchant.id)}" class="home-product-store-link">${storeLabel}</a>`
-        : storeLabel;
-      const mediaHtml = preview
-        ? renderProductMedia(p)
-        : `<a href="${productUrl}" class="home-product-link">${renderProductMedia(p)}</a>`;
-      const titleHtml = preview
-        ? escapeHtml(p.name)
-        : `<a href="${productUrl}" class="home-product-link">${escapeHtml(p.name)}</a>`;
-
-      return `
-        <article class="home-product-card">
-          ${mediaHtml}
-
-          <div class="home-product-meta">
-            <span class="badge badge--neutral">${escapeHtml(p.category || 'Umum')}</span>
-            ${previewBadge}
-            ${verifiedBadge}
-          </div>
-
-          <h3 class="home-product-title">${titleHtml}</h3>
-
-          <div class="home-product-store">
-            ${icon('mapPin')}
-            <span>${storeHtml}</span>
-          </div>
-
-          <div class="home-product-footer">
-            <div class="home-product-price-row">
-              <div class="home-product-price mono-num">${formatCurrency(p.price)}</div>
-              ${stockBadgeHtml(p)}
-            </div>
-            ${productAction}
-          </div>
-        </article>
-      `;
-    })
+    .map((p) =>
+      renderProductCard(p, {
+        webBase: WEB_BASE,
+        mode: 'home',
+        showMerchant: true,
+        preview,
+      })
+    )
     .join('');
 
-  attachImageFallbacks(grid);
+  attachCardImageFallbacks(grid);
 }
 
-function showCatalogPreview(category) {
-  const note = document.getElementById('catalog-note');
-  if (note) {
-    note.textContent = 'Layanan katalog belum aktif. Produk di bawah ini hanya contoh, bukan stok atau pesanan aktif.';
-    note.hidden = false;
-  }
-  const products = category === 'Semua'
-    ? DEMO_PRODUCTS
-    : DEMO_PRODUCTS.filter((product) => product.category === category);
-  renderProducts(products, { preview: true });
-}
+function filterCategorySync(category = 'Semua') {
+  const source = usingPreview ? DEMO_PRODUCTS : allHomeProducts;
+  const filtered =
+    category === 'Semua'
+      ? source
+      : source.filter((p) => normalizeCategory(p.category) === category);
 
-async function fetchProductsByCategory(category = 'Semua') {
-  renderSkeletons(6);
-  const params = { limit: 6 };
-  if (category && category !== 'Semua') {
-    params.category = category;
-  }
-
-  try {
-    const res = await productsApi.list(params);
-    const note = document.getElementById('catalog-note');
-    if (note) note.hidden = true;
-    renderProducts(res?.data || []);
-  } catch {
-    showCatalogPreview(category);
-  }
+  renderProducts(filtered, { preview: usingPreview });
 }
 
 function bindCategoryFilters() {
@@ -273,7 +146,7 @@ function bindCategoryFilters() {
     });
 
     const category = btn.dataset.category || 'Semua';
-    fetchProductsByCategory(category);
+    filterCategorySync(category);
   });
 }
 
@@ -282,12 +155,20 @@ async function initHome() {
   renderSkeletons(6);
 
   try {
-    const res = await productsApi.list({ limit: 6 });
+    const res = await productsApi.list({ limit: 50 });
+    allHomeProducts = res?.data || [];
+    usingPreview = false;
     const note = document.getElementById('catalog-note');
     if (note) note.hidden = true;
-    renderProducts(res?.data || []);
+    renderProducts(allHomeProducts, { preview: false });
   } catch {
-    showCatalogPreview('Semua');
+    usingPreview = true;
+    const note = document.getElementById('catalog-note');
+    if (note) {
+      note.textContent = 'Layanan katalog belum aktif. Produk di bawah ini hanya contoh, bukan stok atau pesanan aktif.';
+      note.hidden = false;
+    }
+    renderProducts(DEMO_PRODUCTS, { preview: true });
   }
 }
 

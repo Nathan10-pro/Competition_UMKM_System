@@ -17,6 +17,23 @@ const SECTOR_ALIASES = {
   umum: 'Umum',
 };
 
+export const COGS_EXPENSE_CATEGORIES = new Set([
+  'bahan baku',
+  'hpp',
+  'persediaan',
+  'stok',
+  'kemasan',
+  'produksi',
+]);
+
+export function classifyExpenseCostType(entry) {
+  if (entry?.costType === 'cogs' || entry?.costType === 'operating') {
+    return entry.costType;
+  }
+  const cat = String(entry?.category || '').trim().toLowerCase();
+  return COGS_EXPENSE_CATEGORIES.has(cat) ? 'cogs' : 'operating';
+}
+
 export function toWibDateKey(dateInput = Date.now()) {
   const ts = typeof dateInput === 'number' ? dateInput : new Date(dateInput).getTime();
   if (!Number.isFinite(ts)) return null;
@@ -71,54 +88,80 @@ function resolveCashflowCogs(entry, productsMap, ordersMap) {
   return 0;
 }
 
-export function buildDailySeries(cashflows, productsMap = {}, ordersMap = {}, days = 7) {
-  const buckets = [];
-  const bucketMap = new Map();
-  const nowMs = Date.now();
+export function computeProfitMetrics(entries, productsMap = {}, ordersMap = {}) {
+  let rawRevenue = 0;
+  let rawCogs = 0;
+  let rawOperatingExpense = 0;
+  let rawCogsExpense = 0;
 
-  for (let offset = days - 1; offset >= 0; offset--) {
-    const dateKey = toWibDateKey(nowMs - offset * 24 * 60 * 60 * 1000);
-    const bucket = {
-      date: dateKey,
-      label: formatShortDateId(dateKey),
-      revenue: 0,
-      expense: 0,
-      cogs: 0,
-      profit: 0,
-    };
-    buckets.push(bucket);
-    bucketMap.set(dateKey, bucket);
-  }
-
-  for (const entry of cashflows) {
-    if (entry.voided === true) continue;
-    const key = toWibDateKey(entry.createdAt);
-    const bucket = key ? bucketMap.get(key) : null;
-    if (!bucket) continue;
-
+  for (const entry of entries || []) {
+    if (!entry || entry.voided === true) continue;
     const amount = Number(entry.amount || 0);
     if (!Number.isFinite(amount)) continue;
 
     if (entry.type === 'income') {
-      bucket.revenue += amount;
-      bucket.cogs += resolveCashflowCogs(entry, productsMap, ordersMap);
+      rawRevenue += amount;
+      rawCogs += resolveCashflowCogs(entry, productsMap, ordersMap);
     } else if (entry.type === 'expense') {
-      bucket.expense += amount;
+      if (classifyExpenseCostType(entry) === 'cogs') {
+        rawCogsExpense += amount;
+      } else {
+        rawOperatingExpense += amount;
+      }
     }
   }
 
-  for (const bucket of buckets) {
-    const revenue = Math.round(bucket.revenue);
-    const expense = Math.round(bucket.expense);
-    const cogs = Math.round(bucket.cogs);
-    const cost = Math.max(expense, cogs);
-    bucket.revenue = revenue;
-    bucket.expense = expense;
-    bucket.cogs = cogs;
-    bucket.profit = Math.round(revenue - cost);
+  const revenue = Math.round(rawRevenue);
+  const cogs = Math.round(rawCogs);
+  const grossProfit = revenue - cogs;
+  const operatingExpense = Math.round(rawOperatingExpense);
+  const cogsExpense = Math.round(rawCogsExpense);
+  const expense = operatingExpense + cogsExpense;
+  const netProfit = grossProfit - operatingExpense;
+  const balance = revenue - expense;
+
+  return {
+    revenue,
+    cogs,
+    grossProfit,
+    operatingExpense,
+    cogsExpense,
+    expense,
+    netProfit,
+    profit: netProfit,
+    balance,
+  };
+}
+
+export function buildDailySeries(cashflows, productsMap = {}, ordersMap = {}, days = 7) {
+  const dayBuckets = [];
+  const entriesByDate = new Map();
+  const nowMs = Date.now();
+
+  for (let offset = days - 1; offset >= 0; offset--) {
+    const dateKey = toWibDateKey(nowMs - offset * 24 * 60 * 60 * 1000);
+    dayBuckets.push({
+      date: dateKey,
+      label: formatShortDateId(dateKey),
+    });
+    entriesByDate.set(dateKey, []);
   }
 
-  return buckets;
+  for (const entry of cashflows || []) {
+    if (!entry || entry.voided === true) continue;
+    const key = toWibDateKey(entry.createdAt);
+    const list = key ? entriesByDate.get(key) : null;
+    if (list) list.push(entry);
+  }
+
+  return dayBuckets.map((bucket) => {
+    const metrics = computeProfitMetrics(entriesByDate.get(bucket.date) || [], productsMap, ordersMap);
+    return {
+      date: bucket.date,
+      label: bucket.label,
+      ...metrics,
+    };
+  });
 }
 
 export function buildSectorBreakdown(merchants, products, orders, cashflows) {
@@ -218,26 +261,49 @@ export async function getImpactSummary() {
   const productsMap = Object.fromEntries(products.map((p) => [p.id, p]));
   const ordersMap = Object.fromEntries(orders.map((o) => [o.id, o]));
 
-  const incomeFromCashflow = activeCashflows
-    .filter((c) => c.type === 'income')
-    .reduce((sum, c) => sum + Number(c.amount || 0), 0);
+  const recordedOrderIds = new Set(
+    activeCashflows
+      .filter((c) => c.type === 'income' && c.orderId)
+      .map((c) => c.orderId)
+  );
 
-  const totalExpense = activeCashflows
-    .filter((c) => c.type === 'expense')
-    .reduce((sum, c) => sum + Number(c.amount || 0), 0);
+  const syntheticOrderIncomes = [];
+  for (const order of activeOrders) {
+    if (recordedOrderIds.has(order.id)) continue;
+    const orderHpp = (order.items || []).reduce((sum, item) => {
+      const unitHpp =
+        Number(item.hpp) ||
+        Number(productsMap[item.productId]?.hpp ?? productsMap[item.productId]?.hppCost ?? 0);
+      return sum + unitHpp * Number(item.quantity || 1);
+    }, 0);
+    syntheticOrderIncomes.push({
+      type: 'income',
+      amount: Number(order.total || 0),
+      hppTotal: orderHpp,
+      orderId: order.id,
+      voided: false,
+      createdAt: order.createdAt,
+    });
+  }
 
-  const revenueFromOrders = activeOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
-  const totalRevenue = Math.round(Math.max(incomeFromCashflow, revenueFromOrders));
-
-  const dailySeries = buildDailySeries(activeCashflows, productsMap, ordersMap, 7);
+  const unifiedCashflows = [...activeCashflows, ...syntheticOrderIncomes];
+  const metrics = computeProfitMetrics(unifiedCashflows, productsMap, ordersMap);
+  const dailySeries = buildDailySeries(unifiedCashflows, productsMap, ordersMap, 7);
   const sectorBreakdown = buildSectorBreakdown(merchants, products, activeOrders, activeCashflows);
-  const totalProfit = dailySeries.reduce((sum, day) => sum + day.profit, 0);
+  const sevenDayRevenue = dailySeries.reduce((sum, day) => sum + day.revenue, 0);
+  const sevenDayNetProfit = dailySeries.reduce((sum, day) => sum + day.netProfit, 0);
 
   const productMargins = products
-    .filter((p) => Number(p.price) > 0)
-    .map((p) => {
+    .filter((p) => {
+      const price = Number(p.price);
       const cost = Number(p.hpp ?? p.hppCost ?? 0);
-      return ((Number(p.price) - cost) / Number(p.price)) * 100;
+      return Number.isFinite(price) && price > 0 && Number.isFinite(cost) && cost > 0;
+    })
+    .map((p) => {
+      const price = Number(p.price);
+      const cost = Number(p.hpp ?? p.hppCost ?? 0);
+      const pct = ((price - cost) / price) * 100;
+      return Math.min(100, Math.max(0, pct));
     });
 
   const avgMarginPct = productMargins.length
@@ -245,12 +311,21 @@ export async function getImpactSummary() {
     : 0;
 
   return {
-    totalRevenue,
-    totalExpense: Math.round(totalExpense),
-    totalProfit: Math.round(totalProfit),
+    totalRevenue: metrics.revenue,
+    totalCogs: metrics.cogs,
+    totalGrossProfit: metrics.grossProfit,
+    totalOperatingExpense: metrics.operatingExpense,
+    totalCogsExpense: metrics.cogsExpense,
+    totalExpense: metrics.expense,
+    totalNetProfit: metrics.netProfit,
+    totalProfit: metrics.netProfit,
+    sevenDayRevenue,
+    sevenDayNetProfit,
+    profitFormula: 'revenue - cogs - operatingExpense',
     activeUmkms: merchants.length,
     totalOrders: activeOrders.length,
     avgMarginPct,
+    marginProductCount: productMargins.length,
     totalProducts: products.length,
     dailySeries,
     sectorBreakdown,
@@ -275,12 +350,16 @@ export async function listCashflows(merchantId, query = {}) {
 }
 
 export async function createCashflow(merchantId, data) {
-  return store.cashflows().create({
+  const payload = {
     ...data,
     voided: false,
     merchantId,
     createdAt: data.date || new Date().toISOString(),
-  });
+  };
+  if (data.type === 'expense') {
+    payload.costType = classifyExpenseCostType(data);
+  }
+  return store.cashflows().create(payload);
 }
 
 export async function getSummary(merchantId) {
@@ -293,13 +372,6 @@ export async function getSummary(merchantId) {
 
   const activeItems = items.filter((c) => !c.voided);
   const voidedCount = items.length - activeItems.length;
-
-  const income = Math.round(
-    activeItems.filter((c) => c.type === 'income').reduce((s, c) => s + Number(c.amount || 0), 0)
-  );
-  const expense = Math.round(
-    activeItems.filter((c) => c.type === 'expense').reduce((s, c) => s + Number(c.amount || 0), 0)
-  );
 
   const byCategory = {};
   for (const c of activeItems) {
@@ -327,6 +399,7 @@ export async function getSummary(merchantId) {
     paymentBreakdown[target].amount += Math.round(Number(c.amount || 0));
   }
 
+  const metrics = computeProfitMetrics(activeItems, productsMap, ordersMap);
   const dailySeries = buildDailySeries(activeItems, productsMap, ordersMap, 7);
   const activeOrders = orders.filter((o) => o.status !== 'cancelled').map((o) => ({
     ...o,
@@ -340,9 +413,15 @@ export async function getSummary(merchantId) {
   );
 
   return {
-    income,
-    expense,
-    balance: income - expense,
+    income: metrics.revenue,
+    cogs: metrics.cogs,
+    grossProfit: metrics.grossProfit,
+    operatingExpense: metrics.operatingExpense,
+    cogsExpense: metrics.cogsExpense,
+    expense: metrics.expense,
+    netProfit: metrics.netProfit,
+    balance: metrics.balance,
+    profitFormula: 'revenue - cogs - operatingExpense',
     byCategory,
     totalTransactions: activeItems.length,
     voidedCount,

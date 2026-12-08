@@ -18,12 +18,14 @@ if (isLoggedIn()) {
 const roleInput = document.getElementById('role');
 const merchantFields = document.getElementById('merchant-fields');
 
-document.querySelectorAll('.role-option').forEach((opt) => {
-  opt.addEventListener('click', () => {
-    document.querySelectorAll('.role-option').forEach((o) => o.classList.remove('is-selected'));
-    opt.classList.add('is-selected');
-    roleInput.value = opt.dataset.role;
-    merchantFields.style.display = opt.dataset.role === 'merchant' ? 'block' : 'none';
+document.querySelectorAll('input[name="role"]').forEach((radio) => {
+  radio.addEventListener('change', () => {
+    document.querySelectorAll('.role-option').forEach((o) => {
+      const checked = o.querySelector('input[name="role"]')?.checked;
+      o.classList.toggle('is-selected', Boolean(checked));
+    });
+    roleInput.value = radio.value;
+    merchantFields.style.display = radio.value === 'merchant' ? 'block' : 'none';
   });
 });
 

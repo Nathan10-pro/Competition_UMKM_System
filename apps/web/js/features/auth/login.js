@@ -10,7 +10,7 @@ import {
 renderNavbar();
 
 if (isLoggedIn()) {
-  window.location.href = '/';
+  window.location.href = './index.html';
 }
 
 const form = document.getElementById('login-form');
@@ -63,7 +63,13 @@ form.addEventListener('submit', async (e) => {
     saveSession(user);
     showToast('Berhasil masuk!', 'success');
     setTimeout(() => {
-      window.location.href = user.role === 'merchant' ? '/umkm.html' : '/';
+      if (user.role === 'merchant') {
+        window.location.href = './umkm.html';
+      } else if (user.role === 'curator') {
+        window.location.href = './reports.html';
+      } else {
+        window.location.href = './index.html';
+      }
     }, 400);
   } catch (err) {
     errorEl.textContent = authErrorMessage(err);

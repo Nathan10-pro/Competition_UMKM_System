@@ -30,14 +30,52 @@ function formatCompactIdr(value) {
   const num = Number(value || 0);
   const abs = Math.abs(num);
   const sign = num < 0 ? '-' : '';
-  if (abs >= 1_000_000) {
-    const jt = (abs / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1).replace('.', ',');
-    return `${sign}Rp ${jt}jt`;
-  }
-  if (abs >= 1_000) {
-    return `${sign}Rp ${Math.round(abs / 1_000)}rb`;
-  }
+  const fmt = (div) => {
+    const val = abs / div;
+    return (val >= 100 ? Math.round(val).toString() : val.toFixed(1).replace(/\.0$/, '')).replace('.', ',');
+  };
+  if (abs >= 1_000_000_000_000) return `${sign}Rp ${fmt(1_000_000_000_000)} T`;
+  if (abs >= 1_000_000_000) return `${sign}Rp ${fmt(1_000_000_000)} M`;
+  if (abs >= 1_000_000) return `${sign}Rp ${fmt(1_000_000)} jt`;
+  if (abs >= 1_000) return `${sign}Rp ${Math.round(abs / 1_000)} rb`;
   return `${sign}Rp ${Math.round(abs)}`;
+}
+
+function setKpiMoney(elId, value) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const num = Number(value || 0);
+  const full = formatCurrency(num);
+  el.textContent = Math.abs(num) >= 100_000_000 ? formatCompactIdr(num) : full;
+  el.title = full;
+}
+
+const COGS_EXPENSE_CATEGORIES = new Set([
+  'bahan baku',
+  'hpp',
+  'persediaan',
+  'stok',
+  'kemasan',
+  'produksi',
+]);
+
+function isCogsExpense(entry) {
+  if (entry?.costType === 'cogs') return true;
+  if (entry?.costType === 'operating') return false;
+  return COGS_EXPENSE_CATEGORIES.has(String(entry?.category || '').trim().toLowerCase());
+}
+
+function setCardSub(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text || '';
+}
+
+function setProfitTone(elId, value) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.classList.remove('report-card__value--green', 'report-card__value--red');
+  if (value === null || value === undefined) return;
+  el.classList.add(Number(value) >= 0 ? 'report-card__value--green' : 'report-card__value--red');
 }
 
 function renderRevenueProfitChart(dailySeries = []) {
@@ -52,14 +90,14 @@ function renderRevenueProfitChart(dailySeries = []) {
   }
 
   const totalRev = dailySeries.reduce((s, d) => s + Number(d.revenue || 0), 0);
-  const totalProfit = dailySeries.reduce((s, d) => s + Number(d.profit || 0), 0);
+  const totalProfit = dailySeries.reduce((s, d) => s + Number(d.netProfit ?? d.profit ?? 0), 0);
   if (sub) {
-    sub.textContent = `Total 7 hari: Omzet ${formatCurrency(totalRev)} · Laba ${formatCurrency(totalProfit)}`;
+    sub.textContent = `Total 7 hari: Omzet ${formatCurrency(totalRev)} · Laba Bersih ${formatCurrency(totalProfit)} (Omzet − HPP − Operasional)`;
   }
 
   const width = 560;
   const height = 230;
-  const padLeft = 64;
+  const padLeft = 74;
   const padRight = 16;
   const padTop = 18;
   const padBottom = 34;
@@ -68,9 +106,11 @@ function renderRevenueProfitChart(dailySeries = []) {
 
   const maxVal = Math.max(
     100_000,
-    ...dailySeries.map((d) => Math.max(Number(d.revenue || 0), Math.abs(Number(d.profit || 0))))
+    ...dailySeries.map((d) =>
+      Math.max(Number(d.revenue || 0), Math.abs(Number(d.netProfit ?? d.profit ?? 0)))
+    )
   );
-  const minVal = Math.min(0, ...dailySeries.map((d) => Number(d.profit || 0)));
+  const minVal = Math.min(0, ...dailySeries.map((d) => Number(d.netProfit ?? d.profit ?? 0)));
   const range = Math.max(1, maxVal - minVal);
   const yFor = (val) => padTop + ((maxVal - val) / range) * plotH;
   const zeroY = yFor(0);
@@ -101,7 +141,9 @@ function renderRevenueProfitChart(dailySeries = []) {
     .map((day, i) => {
       const cx = padLeft + i * groupW + groupW / 2;
       const rev = Number(day.revenue || 0);
-      const profit = Number(day.profit || 0);
+      const cogs = Number(day.cogs || 0);
+      const ops = Number(day.operatingExpense || 0);
+      const profit = Number(day.netProfit ?? day.profit ?? 0);
 
       const revY = yFor(rev);
       const revH = Math.max(2, Math.abs(zeroY - revY));
@@ -112,7 +154,7 @@ function renderRevenueProfitChart(dailySeries = []) {
       const profitX = cx + gap / 2;
       const profitFill = profit >= 0 ? '#efbd58' : '#b74932';
 
-      const tooltip = `${day.label}: Omzet ${formatCurrency(rev)}, Laba ${formatCurrency(profit)}`;
+      const tooltip = `${day.label}: Omzet ${formatCurrency(rev)}, HPP ${formatCurrency(cogs)}, Ops ${formatCurrency(ops)}, Laba Bersih ${formatCurrency(profit)}`;
 
       return `
         <g>
@@ -260,6 +302,10 @@ function renderCashflowTable(items) {
       const payBadge = c.paymentMethod
         ? ` <span class="badge badge--info">${escapeHtml(PAYMENT_LABELS[c.paymentMethod] || c.paymentMethod)}</span>`
         : '';
+      const costTypeBadge =
+        c.type === 'expense'
+          ? ` <span class="badge badge--neutral">${isCogsExpense(c) ? 'HPP/Bahan' : 'Operasional'}</span>`
+          : '';
       const statusBadge = isVoided
         ? '<span class="badge badge--danger">Dibatalkan</span>'
         : `<span class="badge ${c.type === 'income' ? 'badge--success' : 'badge--danger'}">${c.type === 'income' ? 'Masuk' : 'Keluar'}</span>`;
@@ -267,7 +313,7 @@ function renderCashflowTable(items) {
       return `
         <tr class="${isVoided ? 'cashflow-row--voided' : ''}">
           <td>${new Date(c.createdAt).toLocaleDateString('id-ID')}</td>
-          <td>${statusBadge}${payBadge}</td>
+          <td>${statusBadge}${payBadge}${costTypeBadge}</td>
           <td>${escapeHtml(c.category)}</td>
           <td>${escapeHtml(c.description)}${isVoided && c.voidReason ? ` <small class="text-muted">(${escapeHtml(c.voidReason)})</small>` : ''}</td>
           <td class="font-medium ${isVoided ? 'cashflow-amount--voided' : ''}" style="${isVoided ? '' : `color:${c.type === 'income' ? 'var(--color-success)' : 'var(--color-danger)'}`}">
@@ -284,15 +330,40 @@ function applyScopeView() {
 
   if (!isMerchant || currentScope === 'ecosystem') {
     const impact = cachedImpact || {};
+    const ecoNetProfit = impact.totalNetProfit ?? impact.totalProfit ?? 0;
+
     document.getElementById('r-label-1').textContent = 'Total Omzet Ekosistem';
-    document.getElementById('r-label-2').textContent = 'UMKM Aktif';
+    document.getElementById('r-label-2').textContent = 'Laba Bersih Ekosistem';
     document.getElementById('r-label-3').textContent = 'Total Pesanan';
     document.getElementById('r-label-4').textContent = 'Rata-rata Margin';
 
-    document.getElementById('r-income').textContent = formatCurrency(impact.totalRevenue || 0);
-    document.getElementById('r-expense').textContent = `${impact.activeUmkms || 0} UMKM`;
+    setKpiMoney('r-income', impact.totalRevenue || 0);
+    setCardSub(
+      'r-sub-1',
+      `HPP ${formatCompactIdr(impact.totalCogs || 0)} · Ops ${formatCompactIdr(impact.totalOperatingExpense || 0)}`
+    );
+
+    setKpiMoney('r-expense', ecoNetProfit);
+    setProfitTone('r-expense', ecoNetProfit);
+    setCardSub(
+      'r-sub-2',
+      `Laba kotor ${formatCompactIdr(impact.totalGrossProfit || 0)} · ${impact.activeUmkms || 0} UMKM`
+    );
+
+    setProfitTone('r-balance', null);
     document.getElementById('r-balance').textContent = `${impact.totalOrders || 0} Order`;
-    document.getElementById('r-count').textContent = `${impact.avgMarginPct || 0}%`;
+    setCardSub('r-sub-3', `${impact.totalProducts || 0} produk terdaftar`);
+
+    const marginEl = document.getElementById('r-count');
+    if (impact.marginProductCount === 0) {
+      marginEl.textContent = '–';
+      marginEl.title = 'Isi HPP produk di Hub UMKM untuk menghitung margin';
+      setCardSub('r-sub-4', 'Belum ada produk ber-HPP');
+    } else {
+      marginEl.textContent = `${impact.avgMarginPct ?? 0}%`;
+      marginEl.title = `Rata-rata margin dari ${impact.marginProductCount || 0} produk`;
+      setCardSub('r-sub-4', `${impact.marginProductCount || 0} produk ber-HPP`);
+    }
 
     renderRevenueProfitChart(impact.dailySeries || []);
     renderSectorBreakdown(impact.sectorBreakdown || [], 'ecosystem');
@@ -301,15 +372,32 @@ function applyScopeView() {
   }
 
   const summary = cachedSummary || {};
-  document.getElementById('r-label-1').textContent = 'Total Pendapatan';
-  document.getElementById('r-label-2').textContent = 'Total Pengeluaran';
-  document.getElementById('r-label-3').textContent = 'Saldo Bersih';
+  const totalEconomicCost = (summary.cogs || 0) + (summary.operatingExpense || 0);
+  const myNetProfit = summary.netProfit ?? 0;
+
+  document.getElementById('r-label-1').textContent = 'Total Omzet';
+  document.getElementById('r-label-2').textContent = 'HPP & Operasional';
+  document.getElementById('r-label-3').textContent = 'Laba Bersih';
   document.getElementById('r-label-4').textContent = 'Transaksi Aktif';
 
-  document.getElementById('r-income').textContent = formatCurrency(summary.income || 0);
-  document.getElementById('r-expense').textContent = formatCurrency(summary.expense || 0);
-  document.getElementById('r-balance').textContent = formatCurrency(summary.balance || 0);
+  setKpiMoney('r-income', summary.income || 0);
+  setCardSub('r-sub-1', `Laba kotor ${formatCompactIdr(summary.grossProfit || 0)}`);
+
+  const expEl = document.getElementById('r-expense');
+  expEl.classList.remove('report-card__value--green');
+  expEl.classList.add('report-card__value--red');
+  setKpiMoney('r-expense', totalEconomicCost);
+  setCardSub(
+    'r-sub-2',
+    `HPP ${formatCompactIdr(summary.cogs || 0)} · Ops ${formatCompactIdr(summary.operatingExpense || 0)}`
+  );
+
+  setKpiMoney('r-balance', myNetProfit);
+  setProfitTone('r-balance', myNetProfit);
+  setCardSub('r-sub-3', `Saldo kas ${formatCompactIdr(summary.balance || 0)}`);
+
   document.getElementById('r-count').textContent = String(summary.totalTransactions || 0);
+  setCardSub('r-sub-4', `Kas keluar ${formatCompactIdr(summary.expense || 0)}`);
 
   renderPaymentStrip(summary.paymentBreakdown);
   renderRevenueProfitChart(summary.dailySeries || []);

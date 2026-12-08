@@ -1,13 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
-  <rect width="400" height="300" fill="#f7f1e6"/>
-  <rect x="16" y="16" width="368" height="268" rx="6" fill="#ecdfca" stroke="#28251f" stroke-width="2"/>
-  <circle cx="322" cy="76" r="36" fill="#efbd58" stroke="#28251f" stroke-width="2"/>
-  <path d="M96 172c0 54 46 92 104 92s104-38 104-92H96Z" fill="#b74932" stroke="#28251f" stroke-width="2.5"/>
-  <ellipse cx="200" cy="172" rx="104" ry="18" fill="#f7f1e6" stroke="#28251f" stroke-width="2.5"/>
-  <circle cx="164" cy="168" r="14" fill="#efbd58" stroke="#28251f" stroke-width="2"/>
-  <circle cx="202" cy="162" r="16" fill="#244b3d" stroke="#28251f" stroke-width="2"/>
-  <circle cx="238" cy="169" r="13" fill="#efbd58" stroke="#28251f" stroke-width="2"/>
-  <path d="M168 122c-8-14 8-22 2-36M202 116c-8-14 8-22 2-36M236 122c-8-14 8-22 2-36" stroke="#28251f" stroke-width="2.5" stroke-linecap="round"/>
-  <rect x="34" y="34" width="104" height="24" rx="3" fill="#28251f"/>
-  <text x="86" y="50" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#f7f1e6" letter-spacing="1">KULINER</text>
+  <rect width="400" height="300" fill="#ecdfca"/>
+  <circle cx="290" cy="108" r="40" fill="#efbd58" stroke="#28251f" stroke-width="2"/>
+  <path d="M108 164c0 46 42 78 92 78s92-32 92-78H108Z" fill="#b74932" stroke="#28251f" stroke-width="2.5"/>
+  <ellipse cx="200" cy="164" rx="92" ry="16" fill="#f7f1e6" stroke="#28251f" stroke-width="2.5"/>
+  <circle cx="168" cy="160" r="13" fill="#efbd58" stroke="#28251f" stroke-width="2"/>
+  <circle cx="202" cy="154" r="15" fill="#244b3d" stroke="#28251f" stroke-width="2"/>
+  <circle cx="234" cy="161" r="12" fill="#efbd58" stroke="#28251f" stroke-width="2"/>
+  <path d="M172 120c-7-12 7-20 2-32M202 114c-7-12 7-20 2-32M232 120c-7-12 7-20 2-32" stroke="#28251f" stroke-width="2.5" stroke-linecap="round"/>
 </svg>

@@ -1,9 +1,13 @@
 /* ─── Navbar Editorial Hangat (Selaras index.html) ────────────────── */
+.mobile-topbar {
+  display: none;
+}
+
 .navbar {
   position: fixed;
   top: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
   z-index: 50;
   width: 100%;
   min-height: 70px;
@@ -103,43 +107,90 @@
 }
 
 @media (max-width: 768px) {
+  .mobile-topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    height: 58px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg);
+    border-bottom: 1px solid rgba(40, 37, 31, 0.3);
+  }
+
+  .mobile-topbar__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-display);
+    font-weight: var(--font-bold);
+    font-size: 1.08rem;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .mobile-topbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mobile-topbar__actions .navbar__user {
+    display: inline-block;
+    max-width: 120px;
+    padding: 4px 8px;
+    font-size: 0.7rem;
+  }
+
+  .mobile-topbar__actions .btn--sm {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 0.78rem;
+  }
+
   .navbar {
     top: auto;
-    bottom: 12px;
-    left: 12px;
-    right: 12px;
-    transform: none;
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
     width: auto;
-    padding: 6px 8px;
-    min-height: 52px;
-    border: 1px solid rgba(40, 37, 31, 0.35);
+    padding: 4px 6px;
+    min-height: 56px;
+    border: 1px solid rgba(40, 37, 31, 0.45);
     border-radius: 6px;
     box-shadow: 4px 4px 0 var(--ink);
   }
 
   .navbar__inner {
-    gap: 6px;
+    gap: 4px;
   }
 
   .navbar__brand,
-  .navbar__user {
+  .navbar__actions {
     display: none;
   }
 
   .navbar__links {
     flex: 1 1 auto;
     min-width: 0;
-    justify-content: space-between;
-    gap: 2px;
+    justify-content: space-around;
+    gap: 4px;
   }
 
   .navbar__link {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: 48px;
+    min-height: 48px;
     flex-direction: column;
-    gap: 2px;
-    padding: 5px 3px;
-    font-size: 0.625rem;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px 4px;
+    font-size: 0.7rem;
     line-height: 1.1;
   }
 
@@ -148,23 +199,8 @@
   }
 
   .navbar__link svg {
-    width: 15px;
-    height: 15px;
-  }
-
-  .navbar__actions {
-    gap: 4px;
-    flex-shrink: 0;
-  }
-
-  .navbar__actions .btn--sm {
-    height: 30px;
-    padding: 0 8px;
-    font-size: 0.7rem;
-  }
-
-  .navbar__actions .btn--sm svg {
-    display: none;
+    width: 16px;
+    height: 16px;
   }
 }
 
@@ -568,6 +604,8 @@
 
 /* ─── Empty State ───────────────────────────────────────────────── */
 .empty {
+  grid-column: 1 / -1;
+  width: 100%;
   text-align: center;
   padding: var(--space-10) var(--space-5);
   border-radius: var(--radius-card);
@@ -611,4 +649,51 @@
   background: var(--primary);
   border-color: var(--primary);
   color: #fffaf0;
+}
+
+/* ─── Global Footer ─────────────────────────────────────────────── */
+.site-footer {
+  margin-top: auto;
+  padding-block: 34px 40px;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.site-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.site-footer__brand {
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.site-footer__sub {
+  margin-top: 4px;
+  color: rgba(247, 241, 230, 0.72);
+  font-size: 0.85rem;
+}
+
+.site-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  color: rgba(247, 241, 230, 0.85);
+  font-size: 0.875rem;
+}
+
+.site-footer__links a:hover {
+  color: var(--accent);
+}
+
+@media (max-width: 768px) {
+  .site-footer {
+    padding-bottom: 108px;
+  }
 }

@@ -35,6 +35,47 @@ function escapeHtml(text) {
     .replace(/>/g, '&gt;');
 }
 
+function renderAuthActions({ loggedIn, user, role, logoutId }) {
+  if (loggedIn) {
+    return `
+      <span class="navbar__user">${escapeHtml(user?.name || '')} &middot; ${escapeHtml(ROLE_LABELS[role] || role)}</span>
+      <button type="button" class="btn btn--outline btn--sm" id="${logoutId}">
+        ${icon('logout')} <span>Keluar</span>
+      </button>
+    `;
+  }
+  return `
+    <a href="${pageUrl('login.html')}" class="btn btn--outline btn--sm">${icon('login')} <span>Masuk</span></a>
+    <a href="${pageUrl('register.html')}" class="btn btn--primary btn--sm"><span>Daftar</span></a>
+  `;
+}
+
+function ensureGlobalFooter() {
+  if (typeof document === 'undefined') return;
+  if (document.querySelector('footer.site-footer, footer.home-footer')) return;
+
+  const footer = document.createElement('footer');
+  footer.className = 'site-footer';
+  footer.innerHTML = `
+    <div class="container site-footer__inner">
+      <div>
+        <div class="site-footer__brand">KaryaLoka</div>
+        <p class="site-footer__sub">Dibuat lokal. Tumbuh bareng.</p>
+      </div>
+      <nav class="site-footer__links" aria-label="Tautan Footer">
+        <a href="${pageUrl('index.html')}">Beranda</a>
+        <a href="${pageUrl('market.html')}">Etalase</a>
+        <a href="${pageUrl('store.html')}">Daftar Toko</a>
+        <a href="${pageUrl('reports.html')}">Laporan Dampak</a>
+        <a href="${pageUrl('collab.html')}">Kolaborasi</a>
+        <a href="${pageUrl('login.html')}">Masuk</a>
+        <a href="${pageUrl('register.html')}">Daftar</a>
+      </nav>
+    </div>
+  `;
+  document.body.appendChild(footer);
+}
+
 export function renderNavbar(activePage = '') {
   const el = document.getElementById('navbar');
   if (!el) return;
@@ -48,6 +89,15 @@ export function renderNavbar(activePage = '') {
   });
 
   el.innerHTML = `
+    <header class="mobile-topbar">
+      <a href="${pageUrl('index.html')}" class="mobile-topbar__brand">
+        <span class="navbar__brand-mark">${icon('layers')}</span>
+        <span>KaryaLoka</span>
+      </a>
+      <div class="mobile-topbar__actions">
+        ${renderAuthActions({ loggedIn, user, role, logoutId: 'btn-mobile-logout' })}
+      </div>
+    </header>
     <nav class="navbar" id="nav" aria-label="Navigasi Utama KaryaLoka">
       <div class="navbar__inner">
         <a href="${pageUrl('index.html')}" class="navbar__brand">
@@ -67,19 +117,7 @@ export function renderNavbar(activePage = '') {
             .join('')}
         </div>
         <div class="navbar__actions">
-          ${
-            loggedIn
-              ? `
-            <span class="navbar__user">${escapeHtml(user?.name || '')} &middot; ${escapeHtml(ROLE_LABELS[role] || role)}</span>
-            <button type="button" class="btn btn--outline btn--sm" id="btn-logout">
-              ${icon('logout')} <span>Keluar</span>
-            </button>
-          `
-              : `
-            <a href="${pageUrl('login.html')}" class="btn btn--outline btn--sm">${icon('login')} <span>Masuk</span></a>
-            <a href="${pageUrl('register.html')}" class="btn btn--primary btn--sm"><span>Daftar</span></a>
-          `
-          }
+          ${renderAuthActions({ loggedIn, user, role, logoutId: 'btn-logout' })}
         </div>
       </div>
     </nav>
@@ -95,4 +133,7 @@ export function renderNavbar(activePage = '') {
   );
 
   document.getElementById('btn-logout')?.addEventListener('click', logout);
+  document.getElementById('btn-mobile-logout')?.addEventListener('click', logout);
+
+  ensureGlobalFooter();
 }

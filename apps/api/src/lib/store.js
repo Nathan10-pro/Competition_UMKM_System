@@ -7,7 +7,7 @@
 import bcrypt from 'bcryptjs';
 import { nanoid } from 'nanoid';
 import { initFirebase, getDb, isFirebaseReady } from './firebase.js';
-import { firestoreRestCollection } from './firestore-rest.js';
+import { firestoreRestCollection, runFirestoreRestTransaction } from './firestore-rest.js';
 
 // ─── In-memory store ───────────────────────────────────────────────
 const memory = {
@@ -452,10 +452,10 @@ function seedMemoryDefaults() {
   });
 
   const expenses = [
-    { id: 'cf_exp_1', merchantId: 'user_merchant_01', type: 'expense', category: 'bahan baku', amount: 180000, voided: false, description: 'Pengadaan singkong dan bumbu segar', createdAt: daysAgo(5, 1) },
-    { id: 'cf_exp_2', merchantId: 'mrc_02', type: 'expense', category: 'bahan baku', amount: 680000, voided: false, description: 'Benang katun & pasta pewarna indigo', createdAt: daysAgo(4, 2) },
-    { id: 'cf_exp_3', merchantId: 'user_merchant_01', type: 'expense', category: 'kemasan', amount: 95000, voided: false, description: 'Standing pouch & stiker merek', createdAt: daysAgo(2, 2) },
-    { id: 'cf_exp_4', merchantId: 'user_merchant_01', type: 'expense', category: 'operasional', amount: 65000, voided: false, description: 'Minyak goreng & gas produksi', createdAt: daysAgo(0, 2) },
+    { id: 'cf_exp_1', merchantId: 'user_merchant_01', type: 'expense', category: 'bahan baku', costType: 'cogs', amount: 180000, voided: false, description: 'Pengadaan singkong dan bumbu segar', createdAt: daysAgo(5, 1) },
+    { id: 'cf_exp_2', merchantId: 'mrc_02', type: 'expense', category: 'bahan baku', costType: 'cogs', amount: 680000, voided: false, description: 'Benang katun & pasta pewarna indigo', createdAt: daysAgo(4, 2) },
+    { id: 'cf_exp_3', merchantId: 'user_merchant_01', type: 'expense', category: 'kemasan', costType: 'cogs', amount: 95000, voided: false, description: 'Standing pouch & stiker merek', createdAt: daysAgo(2, 2) },
+    { id: 'cf_exp_4', merchantId: 'user_merchant_01', type: 'expense', category: 'operasional', costType: 'operating', amount: 65000, voided: false, description: 'Minyak goreng & gas produksi', createdAt: daysAgo(0, 2) },
   ];
   for (const e of expenses) {
     memory.cashflows.set(e.id, { ...e, updatedAt: now });
@@ -520,6 +520,145 @@ function seedMemoryDefaults() {
 
 // ─── Public API ─────────────────────────────────────────────────────
 let mode = 'memory';
+let memoryTxQueue = Promise.resolve();
+
+function runMemoryTransaction(fn) {
+  const execute = async () => {
+    const readCache = new Map();
+    const staged = new Map();
+
+    const tx = {
+      async get(colName, id) {
+        const key = `${colName}/${id}`;
+        if (readCache.has(key)) {
+          const cached = readCache.get(key);
+          return cached ? structuredClone(cached) : null;
+        }
+        const doc = memory[colName]?.get(id) || null;
+        readCache.set(key, doc ? structuredClone(doc) : null);
+        return doc ? structuredClone(doc) : null;
+      },
+      create(colName, data) {
+        const id = data.id || nanoid(12);
+        const key = `${colName}/${id}`;
+        if (staged.has(key) || memory[colName]?.has(id)) {
+          throw new Error(`Dokumen ${key} sudah ada`);
+        }
+        const nowIso = new Date().toISOString();
+        const doc = {
+          ...data,
+          id,
+          createdAt: data.createdAt || nowIso,
+          updatedAt: nowIso,
+        };
+        staged.set(key, { type: 'create', col: colName, id, doc: structuredClone(doc) });
+        return structuredClone(doc);
+      },
+      update(colName, id, patch) {
+        const key = `${colName}/${id}`;
+        const stagedEntry = staged.get(key);
+        const existing = stagedEntry
+          ? stagedEntry.doc
+          : readCache.has(key)
+            ? readCache.get(key)
+            : memory[colName]?.get(id) || null;
+        if (!existing) {
+          throw new Error(`Dokumen ${key} tidak ditemukan`);
+        }
+        const prevType = stagedEntry?.type || 'update';
+        const nowIso = new Date().toISOString();
+        const updated = {
+          ...existing,
+          ...patch,
+          id,
+          updatedAt: nowIso,
+        };
+        staged.set(key, { type: prevType, col: colName, id, doc: structuredClone(updated) });
+        return structuredClone(updated);
+      },
+    };
+
+    const result = await fn(tx);
+    for (const w of staged.values()) {
+      memory[w.col].set(w.id, structuredClone(w.doc));
+    }
+    return result;
+  };
+
+  const next = memoryTxQueue.then(execute);
+  memoryTxQueue = next.then(
+    () => undefined,
+    () => undefined
+  );
+  return next;
+}
+
+async function runFirestoreTransaction(fn) {
+  const db = getDb();
+  return db.runTransaction(async (fbTx) => {
+    const readCache = new Map();
+    const staged = new Map();
+
+    const tx = {
+      async get(colName, id) {
+        if (staged.size > 0) {
+          throw new Error('Semua tx.get() harus dipanggil sebelum tx.create()/tx.update()');
+        }
+        const key = `${colName}/${id}`;
+        if (readCache.has(key)) {
+          const cached = readCache.get(key);
+          return cached ? structuredClone(cached) : null;
+        }
+        const snap = await fbTx.get(db.collection(colName).doc(id));
+        const decoded = snap.exists ? { id: snap.id, ...snap.data() } : null;
+        readCache.set(key, decoded ? structuredClone(decoded) : null);
+        return decoded ? structuredClone(decoded) : null;
+      },
+      create(colName, data) {
+        const id = data.id || nanoid(12);
+        const nowIso = new Date().toISOString();
+        const doc = {
+          ...data,
+          id,
+          createdAt: data.createdAt || nowIso,
+          updatedAt: nowIso,
+        };
+        const key = `${colName}/${id}`;
+        staged.set(key, { type: 'create', col: colName, id, doc: structuredClone(doc) });
+        return structuredClone(doc);
+      },
+      update(colName, id, patch) {
+        const key = `${colName}/${id}`;
+        const stagedEntry = staged.get(key);
+        const existing = stagedEntry ? stagedEntry.doc : readCache.get(key);
+        if (!existing) {
+          throw new Error(`Dokumen ${key} harus dibaca dengan tx.get() sebelum tx.update()`);
+        }
+        const prevType = stagedEntry?.type || 'update';
+        const nowIso = new Date().toISOString();
+        const updated = {
+          ...existing,
+          ...patch,
+          id,
+          updatedAt: nowIso,
+        };
+        staged.set(key, { type: prevType, col: colName, id, doc: structuredClone(updated) });
+        return structuredClone(updated);
+      },
+    };
+
+    const result = await fn(tx);
+    for (const w of staged.values()) {
+      const ref = db.collection(w.col).doc(w.id);
+      if (w.type === 'create') {
+        fbTx.create(ref, w.doc);
+      } else {
+        fbTx.set(ref, w.doc);
+      }
+    }
+    return result;
+  });
+}
 
 export async function initStore() {
   const fb = await initFirebase();
@@ -548,6 +687,11 @@ export const store = {
   cashflows: () => col('cashflows'),
   collaborations: () => col('collaborations'),
   merchants: () => col('merchants'),
+  runTransaction: (fn) => {
+    if (mode === 'firestore-rest') return runFirestoreRestTransaction(fn);
+    if (mode === 'firestore') return runFirestoreTransaction(fn);
+    return runMemoryTransaction(fn);
+  },
   getMode: () => mode,
   isFirebaseReady,
 };

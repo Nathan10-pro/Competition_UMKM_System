@@ -1,8 +1,8 @@
 /* ─── Page Shell (Selaras Tema Editorial Hangat index.html) ──────── */
 .page {
+  flex: 1 0 auto;
   padding-top: 98px;
   padding-bottom: var(--space-16);
-  min-height: 100vh;
 }
 
 .page__header {
@@ -36,8 +36,8 @@
 
 @media (max-width: 768px) {
   .page {
-    padding-top: 24px;
-    padding-bottom: 96px;
+    padding-top: 76px;
+    padding-bottom: 36px;
   }
 }
 
@@ -89,6 +89,13 @@
   flex-direction: column;
   flex: 1;
   gap: 8px;
+}
+
+.product-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 .product-card__name {
@@ -265,6 +272,8 @@
 }
 
 .report-card {
+  min-width: 0;
+  overflow: hidden;
   background: var(--bg);
   border: 1px solid var(--ink);
   border-radius: 4px;
@@ -282,10 +291,19 @@
 
 .report-card__value {
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
   font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
   margin-top: 6px;
   color: var(--ink);
+}
+
+.report-card__sub {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: var(--muted);
 }
 
 .report-card__value--green { color: var(--forest); }
@@ -342,14 +360,24 @@
 }
 
 /* Role selector */
+.role-fieldset {
+  border: 0;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+}
+
+.role-fieldset legend {
+  margin-bottom: var(--space-2);
+}
+
 .role-selector {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
-  margin-bottom: var(--space-4);
 }
 
 .role-option {
+  display: block;
   border: 1px solid var(--ink);
   border-radius: 4px;
   padding: var(--space-3);
@@ -363,6 +391,11 @@
 .role-option:hover {
   transform: translate(-1px, -1px);
   box-shadow: 4px 4px 0 var(--ink);
+}
+
+.role-option:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .role-option.is-selected {
@@ -423,7 +456,8 @@ tr:hover td {
 
 @media (max-width: 768px) {
   .auth-page {
-    padding: 32px var(--space-4) 96px;
+    min-height: auto;
+    padding: 84px var(--space-4) 36px;
   }
 }
 
@@ -1106,6 +1140,131 @@ tr:hover td {
 
 @media (max-width: 800px) {
   .store-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ─── Hub UMKM Low-Stock Alert & Form Row ───────────────────────── */
+.hub-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hub-tab__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--ink);
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.hub-tab.is-active .hub-tab__badge {
+  border-color: var(--bg);
+}
+
+.stock-alert-banner {
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface-sand);
+  border: 1.5px solid var(--ink);
+  border-left: 6px solid var(--accent);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.stock-alert-banner--danger {
+  border-left-color: var(--primary);
+}
+
+.stock-alert-banner__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stock-alert-banner__title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.stock-alert-banner__sub {
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.stock-alert-banner__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.stock-alert-chip {
+  padding: 5px 10px;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.stock-alert-chip:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.stock-alert-chip--empty {
+  background: var(--primary);
+  color: #fffaf0;
+}
+
+.stock-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.stock-cell__threshold {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.stock-row--low td {
+  background: rgba(239, 189, 88, 0.14);
+}
+
+.stock-row--empty td {
+  background: rgba(183, 73, 50, 0.1);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+@media (max-width: 520px) {
+  .form-row {
     grid-template-columns: 1fr;
   }
 }

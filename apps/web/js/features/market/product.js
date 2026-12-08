@@ -4,7 +4,9 @@ import { formatCurrency } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
 import { showToast, openModal } from '../../components/ui.js';
 import { resolveProductImageUrl } from '../../lib/sample-images.js';
+import { normalizeCategory } from '../../lib/categories.js';
 import { escapeHtml, formatStockPill } from '../../lib/stock-ui.js';
+import { renderProductCard, attachCardImageFallbacks } from '../../components/product-card.js';
 import { addToCart } from './cart.js';
 import { setupCartModal } from './cart-modal.js';
 
@@ -76,7 +78,7 @@ function renderProduct(product) {
       ${renderImage(product)}
       <div class="showcase-info">
         <div class="flex gap-2" style="flex-wrap:wrap">
-          <span class="badge badge--neutral">${escapeHtml(product.category || 'Umum')}</span>
+          <span class="badge badge--neutral">${escapeHtml(normalizeCategory(product.category))}</span>
           ${merchant?.verified ? `<span class="badge badge--primary">${icon('shieldCheck')} Terverifikasi</span>` : ''}
         </div>
         <h1 class="showcase-title">${escapeHtml(product.name)}</h1>
@@ -86,7 +88,6 @@ function renderProduct(product) {
         </div>
         <p class="showcase-desc">${escapeHtml(product.description || 'Belum ada deskripsi produk.')}</p>
         <div class="showcase-chips">
-          <span class="badge badge--info">Kategori: ${escapeHtml(product.category || 'Umum')}</span>
           <span class="badge badge--info">Satuan: ${escapeHtml(product.unit || 'pcs')}</span>
           <span class="badge badge--info">Status: ${stockStatus}</span>
         </div>
@@ -94,9 +95,9 @@ function renderProduct(product) {
         <div class="showcase-qty">
           <label class="form-label" for="qty-input">Jumlah</label>
           <div class="flex items-center gap-2">
-            <button type="button" class="btn btn--outline btn--sm" id="qty-minus" ${stock <= 0 ? 'disabled' : ''}>${icon('minus')}</button>
+            <button type="button" class="btn btn--outline btn--sm" id="qty-minus" aria-label="Kurangi jumlah" ${stock <= 0 ? 'disabled' : ''}>${icon('minus')}</button>
             <input type="number" class="form-input" id="qty-input" value="1" min="1" max="${stock}" style="width:84px;text-align:center" ${stock <= 0 ? 'disabled' : ''} />
-            <button type="button" class="btn btn--outline btn--sm" id="qty-plus" ${stock <= 0 ? 'disabled' : ''}>${icon('plus')}</button>
+            <button type="button" class="btn btn--outline btn--sm" id="qty-plus" aria-label="Tambah jumlah" ${stock <= 0 ? 'disabled' : ''}>${icon('plus')}</button>
             <span class="text-muted" style="font-size:0.8rem">maks. ${stock} ${escapeHtml(product.unit || 'pcs')}</span>
           </div>
         </div>
@@ -174,33 +175,17 @@ function renderStoreMore(products) {
   document.getElementById('store-more-name').textContent = currentProduct.merchant?.businessName || 'Toko Ini';
   section.style.display = 'block';
   grid.innerHTML = others
-    .map((p) => {
-      const url = `./product.html?id=${encodeURIComponent(p.id)}`;
-      const resolved = resolveProductImageUrl(p.imageUrl, WEB_BASE);
-      const media = resolved
-        ? `<div class="product-card__image"><img src="${escapeHtml(resolved)}" alt="${escapeHtml(p.name)}" loading="lazy" data-fallback-icon="package" /></div>`
-        : `<div class="product-card__image">${icon('package')}</div>`;
-      return `
-      <div class="card product-card">
-        <a href="${url}" class="product-card__link">${media}</a>
-        <div class="product-card__body">
-          <a href="${url}" class="product-card__link"><div class="product-card__name">${escapeHtml(p.name)}</div></a>
-          <div class="product-card__price-row">
-            <div class="product-card__price">${formatCurrency(p.price)}</div>
-            ${formatStockPill(p)}
-          </div>
-          <div class="product-card__footer">
-            <a href="${url}" class="btn btn--outline btn--sm">Detail</a>
-            <button class="btn btn--primary btn--sm" data-add-more="${escapeHtml(p.id)}" ${p.stock <= 0 ? 'disabled' : ''}>
-              ${p.stock <= 0 ? 'Habis' : '+ Keranjang'}
-            </button>
-          </div>
-        </div>
-      </div>`;
-    })
+    .map((p) =>
+      renderProductCard(p, {
+        webBase: WEB_BASE,
+        mode: 'market',
+        showMerchant: false,
+        addAttr: 'data-add-more',
+      })
+    )
     .join('');
 
-  attachImageFallbacks(grid);
+  attachCardImageFallbacks(grid);
   grid.querySelectorAll('[data-add-more]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const p = others.find((x) => x.id === btn.dataset.addMore);

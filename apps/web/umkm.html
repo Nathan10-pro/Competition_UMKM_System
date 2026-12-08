@@ -29,7 +29,7 @@
     </div>
 
     <div class="hub-tabs" id="hub-tabs">
-      <button class="hub-tab is-active" data-tab="products">Katalog &amp; Stok</button>
+      <button class="hub-tab is-active" data-tab="products">Katalog &amp; Stok <span class="hub-tab__badge" id="low-stock-tab-badge" style="display:none"></span></button>
       <button class="hub-tab" data-tab="pos">Kasir Mini</button>
       <button class="hub-tab" data-tab="hpp">Kalkulator HPP</button>
       <button class="hub-tab" data-tab="orders">Pesanan Masuk</button>
@@ -41,6 +41,7 @@
         <h2 class="font-semibold">Produk Saya</h2>
         <button class="btn btn--primary btn--sm" id="btn-add-product">+ Tambah Produk</button>
       </div>
+      <div id="low-stock-alert" class="stock-alert-banner" role="status" aria-live="polite" style="display:none"></div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -213,10 +214,10 @@
 
   <!-- Add/Edit Product Modal -->
   <div class="modal-backdrop" id="product-modal">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
       <div class="modal__header">
         <h3 class="modal__title" id="product-modal-title">Tambah Produk</h3>
-        <button class="btn btn--ghost btn--icon" data-close-modal="product-modal">✕</button>
+        <button type="button" class="btn btn--ghost btn--icon" data-close-modal="product-modal" aria-label="Tutup dialog">✕</button>
       </div>
       <div class="modal__body">
         <form id="product-form">
@@ -229,9 +230,20 @@
             <label class="form-label" for="pf-price">Harga Jual (Rp)</label>
             <input type="number" class="form-input" id="pf-price" required min="0" />
           </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="pf-stock">Stok</label>
+              <input type="number" class="form-input" id="pf-stock" value="0" min="0" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="pf-unit">Satuan</label>
+              <input type="text" class="form-input" id="pf-unit" value="pcs" maxlength="20" placeholder="pcs / pack / botol" />
+            </div>
+          </div>
           <div class="form-group">
-            <label class="form-label" for="pf-stock">Stok</label>
-            <input type="number" class="form-input" id="pf-stock" value="0" min="0" />
+            <label class="form-label" for="pf-min-stock">Batas Peringatan Stok Menipis</label>
+            <input type="number" class="form-input" id="pf-min-stock" value="5" min="0" />
+            <small class="form-hint">Peringatan muncul jika stok berada pada atau di bawah angka ini.</small>
           </div>
           <div class="form-group">
             <label class="form-label" for="pf-hpp">HPP (Rp)</label>
@@ -244,10 +256,6 @@
               <option>Kriya</option>
               <option>Fesyen</option>
               <option>Agro</option>
-              <option>Makanan</option>
-              <option>Minuman</option>
-              <option>Fashion</option>
-              <option>Kerajinan</option>
               <option>Kecantikan</option>
               <option>Umum</option>
             </select>

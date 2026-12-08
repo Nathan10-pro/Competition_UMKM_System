@@ -35,20 +35,24 @@
 
     <div class="report-cards" id="report-cards">
       <div class="report-card">
-        <div class="report-card__label" id="r-label-1">Total Pendapatan</div>
+        <div class="report-card__label" id="r-label-1">Total Omzet</div>
         <div class="report-card__value report-card__value--green" id="r-income">–</div>
+        <div class="report-card__sub" id="r-sub-1"></div>
       </div>
       <div class="report-card">
-        <div class="report-card__label" id="r-label-2">Total Pengeluaran</div>
+        <div class="report-card__label" id="r-label-2">HPP &amp; Operasional</div>
         <div class="report-card__value report-card__value--red" id="r-expense">–</div>
+        <div class="report-card__sub" id="r-sub-2"></div>
       </div>
       <div class="report-card">
-        <div class="report-card__label" id="r-label-3">Saldo Bersih</div>
+        <div class="report-card__label" id="r-label-3">Laba Bersih</div>
         <div class="report-card__value" id="r-balance">–</div>
+        <div class="report-card__sub" id="r-sub-3"></div>
       </div>
       <div class="report-card">
         <div class="report-card__label" id="r-label-4">Jumlah Transaksi</div>
         <div class="report-card__value" id="r-count">–</div>
+        <div class="report-card__sub" id="r-sub-4"></div>
       </div>
     </div>
 
@@ -58,7 +62,7 @@
       <article class="chart-card">
         <div class="chart-card__header">
           <div>
-            <h2 class="chart-card__title">Omzet vs Laba (7 Hari Terakhir)</h2>
+            <h2 class="chart-card__title">Omzet vs Laba Bersih (7 Hari Terakhir)</h2>
             <p class="chart-card__sub" id="chart-revenue-sub">Memuat data harian…</p>
           </div>
           <div class="chart-legend" aria-hidden="true">
@@ -66,7 +70,7 @@
               <span class="chart-swatch" style="background:var(--forest)"></span> Omzet
             </span>
             <span class="chart-legend__item">
-              <span class="chart-swatch" style="background:var(--accent)"></span> Laba
+              <span class="chart-swatch" style="background:var(--accent)"></span> Laba Bersih
             </span>
             <span class="chart-legend__item">
               <span class="chart-swatch" style="background:var(--primary)"></span> Rugi
@@ -118,9 +122,9 @@
       </table>
     </div>
 
-    <!-- Kurasi Daerah (P1) -->
+    <!-- Kurasi Daerah -->
     <section class="mt-8" id="curation-section" style="display:none">
-      <h2 class="font-semibold mb-4">Kurasi Daerah (P1)</h2>
+      <h2 class="font-semibold mb-4">Kurasi Daerah</h2>
       <div class="table-wrap">
         <table>
           <thead>

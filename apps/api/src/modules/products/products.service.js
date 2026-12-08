@@ -1,5 +1,6 @@
 import { store } from '../../lib/store.js';
 import { AppError } from '../../middleware/error.js';
+import { normalizeSector } from '../cashflow/cashflow.service.js';
 
 function toPublicProduct(product, merchant, includePrivateHpp = false) {
   const { hpp, hppCost, costPrice, ownerEmail, ownerPhone, ...safeFields } = product;
@@ -33,7 +34,12 @@ export async function listPublicProducts(query, viewer = null) {
     products = products.filter((p) => p.merchantId === query.merchantId);
   }
   if (query.category && query.category.toLowerCase() !== 'semua') {
-    products = products.filter((p) => p.category?.toLowerCase() === query.category.toLowerCase());
+    const targetSector = normalizeSector(query.category);
+    products = products.filter(
+      (p) =>
+        p.category?.toLowerCase() === query.category.toLowerCase() ||
+        normalizeSector(p.category) === targetSector
+    );
   }
   if (query.q) {
     const q = query.q.toLowerCase();
@@ -102,12 +108,14 @@ export async function deleteProduct(id, merchantId) {
 }
 
 export async function adjustStock(id, merchantId, delta) {
-  const product = await store.products().getById(id);
-  if (!product) throw new AppError('Produk tidak ditemukan', 404);
-  if (product.merchantId !== merchantId) {
-    throw new AppError('Anda tidak memiliki akses ke produk ini', 403);
-  }
+  return store.runTransaction(async (tx) => {
+    const product = await tx.get('products', id);
+    if (!product) throw new AppError('Produk tidak ditemukan', 404);
+    if (product.merchantId !== merchantId) {
+      throw new AppError('Anda tidak memiliki akses ke produk ini', 403);
+    }
 
-  const newStock = Math.max(0, (product.stock || 0) + delta);
-  return store.products().update(id, { stock: newStock });
+    const newStock = Math.max(0, Number(product.stock || 0) + delta);
+    return tx.update('products', id, { stock: newStock });
+  });
 }

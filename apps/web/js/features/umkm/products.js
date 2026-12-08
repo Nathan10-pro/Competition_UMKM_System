@@ -4,6 +4,7 @@ import { requireAuth, formatCurrency, getUser } from '../../lib/auth.js';
 import { showToast, openModal, closeModal, setupModalClose } from '../../components/ui.js';
 import { icon } from '../../components/icons.js';
 import { getSampleImageForCategory, resolveProductImageUrl } from '../../lib/sample-images.js';
+import { escapeHtml, formatStockPill } from '../../lib/stock-ui.js';
 
 if (!requireAuth(['merchant'])) throw new Error('auth required');
 
@@ -21,6 +22,7 @@ let myProducts = [];
 let myOrders = [];
 let posCart = [];
 let posPaymentMethod = 'cash';
+let showLowStockOnly = false;
 let lastHppCalc = { hpp: 0, sell: 0, margin: 30 };
 
 const ORDER_STATUS_LABEL = {
@@ -47,13 +49,12 @@ const PAYMENT_LABEL = {
   transfer: 'Transfer',
 };
 
-function escapeHtml(s) {
-  return String(s ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+function getStockState(product) {
+  const stock = Math.max(0, Number(product.stock || 0));
+  const minAlert = Number(product.minStockAlert ?? 5);
+  if (stock <= 0) return 'empty';
+  if (stock <= minAlert) return 'low';
+  return 'ok';
 }
 
 // Tabs
@@ -87,22 +88,111 @@ async function loadProducts() {
   }
 }
 
+function renderLowStockAlert() {
+  const banner = document.getElementById('low-stock-alert');
+  const tabBadge = document.getElementById('low-stock-tab-badge');
+
+  const emptyItems = myProducts.filter((p) => getStockState(p) === 'empty');
+  const lowItems = myProducts.filter((p) => getStockState(p) === 'low');
+  const alertItems = [...emptyItems, ...lowItems];
+
+  if (tabBadge) {
+    if (alertItems.length > 0) {
+      tabBadge.textContent = String(alertItems.length);
+      tabBadge.style.display = 'inline-flex';
+    } else {
+      tabBadge.style.display = 'none';
+    }
+  }
+
+  if (!banner) return;
+  if (!alertItems.length) {
+    showLowStockOnly = false;
+    banner.style.display = 'none';
+    banner.innerHTML = '';
+    return;
+  }
+
+  banner.style.display = 'block';
+  banner.classList.toggle('stock-alert-banner--danger', emptyItems.length > 0);
+
+  const summaryParts = [];
+  if (emptyItems.length) summaryParts.push(`${emptyItems.length} produk habis`);
+  if (lowItems.length) summaryParts.push(`${lowItems.length} produk stok menipis`);
+
+  const chips = alertItems
+    .slice(0, 6)
+    .map((p) => {
+      const state = getStockState(p);
+      const minAlert = Number(p.minStockAlert ?? 5);
+      const unit = escapeHtml(p.unit || 'pcs');
+      const label =
+        state === 'empty'
+          ? `${escapeHtml(p.name)} · Habis`
+          : `${escapeHtml(p.name)} · Sisa ${p.stock} ${unit} (min ${minAlert})`;
+      return `<button type="button" class="stock-alert-chip ${state === 'empty' ? 'stock-alert-chip--empty' : ''}" data-restock-id="${escapeHtml(p.id)}">${label}</button>`;
+    })
+    .join('');
+  const extraCount = alertItems.length > 6 ? `<span class="text-muted" style="font-size:0.75rem">+${alertItems.length - 6} lainnya</span>` : '';
+
+  banner.innerHTML = `
+    <div class="stock-alert-banner__header">
+      <div>
+        <div class="stock-alert-banner__title">Peringatan Stok Menipis (${alertItems.length} produk)</div>
+        <div class="stock-alert-banner__sub">${summaryParts.join(' · ')}. Klik produk untuk tambah stok.</div>
+      </div>
+      <button type="button" class="btn btn--outline btn--sm" id="btn-toggle-low-stock">
+        ${showLowStockOnly ? 'Tampilkan semua produk' : 'Tampilkan stok menipis saja'}
+      </button>
+    </div>
+    <div class="stock-alert-banner__chips">
+      ${chips}
+      ${extraCount}
+    </div>
+  `;
+
+  document.getElementById('btn-toggle-low-stock')?.addEventListener('click', () => {
+    showLowStockOnly = !showLowStockOnly;
+    renderTable();
+  });
+
+  banner.querySelectorAll('[data-restock-id]').forEach((btn) => {
+    btn.addEventListener('click', () => openEdit(btn.dataset.restockId, { focusStock: true }));
+  });
+}
+
 function renderTable() {
+  renderLowStockAlert();
+
   const tbody = document.getElementById('product-table-body');
   if (!myProducts.length) {
     tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Belum ada produk. Tambah produk pertama Anda!</td></tr>';
     return;
   }
 
-  tbody.innerHTML = myProducts
+  const displayed = showLowStockOnly
+    ? myProducts.filter((p) => getStockState(p) !== 'ok')
+    : myProducts;
+
+  if (!displayed.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Semua produk memiliki stok aman.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = displayed
     .map((p) => {
       const thumbUrl = resolveProductImageUrl(p.imageUrl, WEB_BASE);
       const thumbHtml = thumbUrl
         ? `<img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(p.name)}" class="product-thumb-mini" />`
         : '';
+      const state = getStockState(p);
+      const minAlert = Number(p.minStockAlert ?? 5);
+      const unit = escapeHtml(p.unit || 'pcs');
+      const rowClass =
+        state === 'empty' ? 'stock-row--empty' : state === 'low' ? 'stock-row--low' : '';
 
       return `
-    <tr>
+    <tr class="${rowClass}">
       <td class="font-medium">
         <div class="product-name-cell">
           ${thumbHtml}
@@ -110,7 +200,12 @@ function renderTable() {
         </div>
       </td>
       <td>${formatCurrency(p.price)}</td>
-      <td>${p.stock}</td>
+      <td>
+        <div class="stock-cell">
+          ${formatStockPill(p)}
+          <span class="stock-cell__threshold">Batas min: ${minAlert} ${unit}</span>
+        </div>
+      </td>
       <td>${formatCurrency(p.hpp || 0)}</td>
       <td><span class="badge badge--neutral">${escapeHtml(p.category)}</span></td>
       <td>
@@ -167,11 +262,13 @@ document.getElementById('btn-add-product').addEventListener('click', () => {
   document.getElementById('product-modal-title').textContent = 'Tambah Produk';
   document.getElementById('product-id').value = '';
   document.getElementById('product-form').reset();
+  document.getElementById('pf-min-stock').value = '5';
+  document.getElementById('pf-unit').value = 'pcs';
   renderImagePreview('');
   openModal('product-modal');
 });
 
-function openEdit(id) {
+function openEdit(id, { focusStock = false } = {}) {
   const p = myProducts.find((x) => x.id === id);
   if (!p) return;
   document.getElementById('product-modal-title').textContent = 'Edit Produk';
@@ -179,20 +276,33 @@ function openEdit(id) {
   document.getElementById('pf-name').value = p.name;
   document.getElementById('pf-price').value = p.price;
   document.getElementById('pf-stock').value = p.stock;
+  document.getElementById('pf-unit').value = p.unit || 'pcs';
+  document.getElementById('pf-min-stock').value = p.minStockAlert ?? 5;
   document.getElementById('pf-hpp').value = p.hpp || 0;
   document.getElementById('pf-category').value = p.category || 'Umum';
   document.getElementById('pf-image-url').value = p.imageUrl || '';
   document.getElementById('pf-desc').value = p.description || '';
   renderImagePreview(p.imageUrl || '');
   openModal('product-modal');
+  if (focusStock) {
+    const stockInput = document.getElementById('pf-stock');
+    stockInput?.focus();
+    stockInput?.select();
+  }
 }
 
 document.getElementById('btn-save-product').addEventListener('click', async () => {
   const id = document.getElementById('product-id').value;
+  const rawMinStock = document.getElementById('pf-min-stock').value.trim();
+  const minStockAlert = rawMinStock === '' ? 5 : Math.max(0, Math.round(Number(rawMinStock)));
+  const unit = document.getElementById('pf-unit').value.trim() || 'pcs';
+
   const body = {
     name: document.getElementById('pf-name').value.trim(),
     price: Number(document.getElementById('pf-price').value),
     stock: Number(document.getElementById('pf-stock').value),
+    unit,
+    minStockAlert,
     hpp: Number(document.getElementById('pf-hpp').value),
     category: document.getElementById('pf-category').value,
     imageUrl: document.getElementById('pf-image-url').value.trim(),
@@ -236,7 +346,10 @@ function renderPosProducts() {
     <div class="pos-product" data-pos-add="${escapeHtml(p.id)}">
       <div>
         <div class="font-medium" style="font-size:0.875rem">${escapeHtml(p.name)}</div>
-        <div class="text-muted" style="font-size:0.75rem">${formatCurrency(p.price)} · stok ${p.stock}</div>
+        <div class="text-muted flex items-center gap-2" style="font-size:0.75rem;flex-wrap:wrap">
+          <span>${formatCurrency(p.price)}</span>
+          ${getStockState(p) === 'low' ? formatStockPill(p) : `<span>· stok ${p.stock}</span>`}
+        </div>
       </div>
       <button type="button" class="btn btn--primary btn--sm">${icon('plus')}</button>
     </div>
@@ -309,9 +422,9 @@ function renderPosCart() {
         <div class="cart-item__meta">${formatCurrency(i.price)} × ${i.quantity}</div>
       </div>
       <div class="cart-item__qty">
-        <button type="button" class="btn btn--ghost btn--sm" data-pos-qty="${escapeHtml(i.productId)}" data-delta="-1">${icon('minus')}</button>
+        <button type="button" class="btn btn--ghost btn--sm" data-pos-qty="${escapeHtml(i.productId)}" data-delta="-1" aria-label="Kurangi jumlah">${icon('minus')}</button>
         <span>${i.quantity}</span>
-        <button type="button" class="btn btn--ghost btn--sm" data-pos-qty="${escapeHtml(i.productId)}" data-delta="1">${icon('plus')}</button>
+        <button type="button" class="btn btn--ghost btn--sm" data-pos-qty="${escapeHtml(i.productId)}" data-delta="1" aria-label="Tambah jumlah">${icon('plus')}</button>
       </div>
       <strong style="font-size:0.875rem;min-width:74px;text-align:right">${formatCurrency(i.price * i.quantity)}</strong>
     </div>

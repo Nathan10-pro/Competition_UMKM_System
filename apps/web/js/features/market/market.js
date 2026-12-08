@@ -3,15 +3,9 @@ import { productsApi, ordersApi } from '../../lib/api.js';
 import { formatCurrency, isLoggedIn } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
 import { showToast, openModal, closeModal, setupModalClose } from '../../components/ui.js';
-import { resolveProductImageUrl } from '../../lib/sample-images.js';
-import { escapeHtml, formatStockPill } from '../../lib/stock-ui.js';
-
-const legacyProductId = new URLSearchParams(window.location.search).get('product');
-if (legacyProductId) {
-  window.location.replace(`./product.html?id=${encodeURIComponent(legacyProductId)}`);
-}
-
-const WEB_BASE = new URL('../../../', import.meta.url);
+import { normalizeCategory } from '../../lib/categories.js';
+import { escapeHtml } from '../../lib/stock-ui.js';
+import { renderProductCard, attachCardImageFallbacks } from '../../components/product-card.js';
 import {
   getCart,
   addToCart,
@@ -20,6 +14,13 @@ import {
   cartCount,
   cartTotal,
 } from './cart.js';
+
+const WEB_BASE = new URL('../../../', import.meta.url);
+
+const legacyProductId = new URLSearchParams(window.location.search).get('product');
+if (legacyProductId) {
+  window.location.replace(`./product.html?id=${encodeURIComponent(legacyProductId)}`);
+}
 
 renderNavbar('market');
 setupModalClose();
@@ -54,9 +55,9 @@ function renderCart() {
         <div class="cart-item__meta">${formatCurrency(item.price)} × ${item.quantity}</div>
       </div>
       <div class="cart-item__qty">
-        <button class="btn btn--ghost btn--sm" data-qty="${item.productId}" data-delta="-1">${icon('minus')}</button>
+        <button type="button" class="btn btn--ghost btn--sm" data-qty="${escapeHtml(item.productId)}" data-delta="-1" aria-label="Kurangi jumlah">${icon('minus')}</button>
         <span>${item.quantity}</span>
-        <button class="btn btn--ghost btn--sm" data-qty="${item.productId}" data-delta="1">${icon('plus')}</button>
+        <button type="button" class="btn btn--ghost btn--sm" data-qty="${escapeHtml(item.productId)}" data-delta="1" aria-label="Tambah jumlah">${icon('plus')}</button>
       </div>
       <strong style="font-size:0.875rem;min-width:80px;text-align:right">${formatCurrency(item.price * item.quantity)}</strong>
     </div>
@@ -81,29 +82,6 @@ function renderCart() {
   });
 }
 
-function renderProductImage(p) {
-  const resolved = resolveProductImageUrl(p.imageUrl, WEB_BASE);
-  if (!resolved) {
-    return `<div class="product-card__image">${icon('package')}</div>`;
-  }
-  return `
-    <div class="product-card__image">
-      <img src="${escapeHtml(resolved)}" alt="${escapeHtml(p.name)}" loading="lazy" data-fallback-icon="package" />
-    </div>
-  `;
-}
-
-function attachImageFallbacks(container) {
-  container.querySelectorAll('img[data-fallback-icon]').forEach((img) => {
-    img.addEventListener('error', () => {
-      const parent = img.parentElement;
-      if (parent) {
-        parent.innerHTML = icon(img.dataset.fallbackIcon || 'package');
-      }
-    });
-  });
-}
-
 function renderProducts(products) {
   const grid = document.getElementById('product-list');
   if (!products.length) {
@@ -112,35 +90,17 @@ function renderProducts(products) {
   }
 
   grid.innerHTML = products
-    .map((p) => {
-      const detailUrl = `./product.html?id=${encodeURIComponent(p.id)}`;
-      const merchantLabel = `${escapeHtml(p.merchant?.businessName || '')} · ${escapeHtml(p.merchant?.city || '')}`;
-      const merchantHtml = p.merchant?.id
-        ? `<a href="./store.html?id=${encodeURIComponent(p.merchant.id)}" class="product-card__store-link">${merchantLabel}</a>`
-        : merchantLabel;
-      return `
-    <div class="card product-card">
-      <a href="${detailUrl}" class="product-card__link">${renderProductImage(p)}</a>
-      <div class="product-card__body">
-        <a href="${detailUrl}" class="product-card__link"><div class="product-card__name">${escapeHtml(p.name)}</div></a>
-        <div class="product-card__merchant">${merchantHtml}</div>
-        <div class="product-card__price-row">
-          <div class="product-card__price">${formatCurrency(p.price)}</div>
-          ${formatStockPill(p)}
-        </div>
-        <div class="product-card__footer">
-          <a href="${detailUrl}" class="btn btn--outline btn--sm">Detail</a>
-          <button class="btn btn--primary btn--sm" data-add="${escapeHtml(p.id)}" ${p.stock <= 0 ? 'disabled' : ''}>
-            ${p.stock <= 0 ? 'Habis' : '+ Keranjang'}
-          </button>
-        </div>
-      </div>
-    </div>
-  `;
-    })
+    .map((p) =>
+      renderProductCard(p, {
+        webBase: WEB_BASE,
+        mode: 'market',
+        showMerchant: true,
+        addAttr: 'data-add',
+      })
+    )
     .join('');
 
-  attachImageFallbacks(grid);
+  attachCardImageFallbacks(grid);
 
   grid.querySelectorAll('[data-add]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -166,7 +126,7 @@ function filterProducts() {
     );
   }
   if (cat) {
-    filtered = filtered.filter((p) => p.category === cat);
+    filtered = filtered.filter((p) => normalizeCategory(p.category) === cat);
   }
   renderProducts(filtered);
 }
@@ -178,7 +138,7 @@ async function load() {
     renderProducts(allProducts);
   } catch (err) {
     document.getElementById('product-list').innerHTML =
-      `<div class="empty">Gagal memuat: ${err.message}</div>`;
+      `<div class="empty">Gagal memuat: ${escapeHtml(err.message)}</div>`;
   }
   updateCartBadge();
 }
@@ -194,7 +154,7 @@ document.getElementById('filter-category').addEventListener('change', filterProd
 document.getElementById('btn-checkout').addEventListener('click', async () => {
   if (!isLoggedIn()) {
     showToast('Silakan masuk terlebih dahulu', 'error');
-    setTimeout(() => (window.location.href = '/login.html'), 800);
+    setTimeout(() => (window.location.href = './login.html'), 800);
     return;
   }
 
