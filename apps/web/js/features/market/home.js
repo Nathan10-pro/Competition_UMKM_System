@@ -2,10 +2,12 @@ import { renderNavbar } from '../../components/navbar.js';
 import { productsApi } from '../../lib/api.js';
 import { formatCurrency } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
+import { formatStockPill } from '../../lib/stock-ui.js';
 import { getSampleImageForCategory, resolveProductImageUrl } from '../../lib/sample-images.js';
 
 const WEB_BASE = new URL('../../../', import.meta.url);
-const marketPagePath = new URL('market.html', WEB_BASE).pathname;
+const productPagePath = new URL('product.html', WEB_BASE).pathname;
+const storePagePath = new URL('store.html', WEB_BASE).pathname;
 
 renderNavbar('index');
 
@@ -29,6 +31,8 @@ const DEMO_PRODUCTS = [
     name: 'Keripik Singkong Rempah Nusantara',
     category: 'Kuliner',
     price: 22000,
+    stock: 42,
+    unit: 'pack',
     imageUrl: getSampleImageForCategory('Kuliner'),
     merchant: { businessName: 'Dapur Singkong Bu Siti', city: 'Yogyakarta' },
   },
@@ -37,6 +41,8 @@ const DEMO_PRODUCTS = [
     name: 'Nampan Anyaman Bambu Tali Natural',
     category: 'Kriya',
     price: 135000,
+    stock: 18,
+    unit: 'pcs',
     imageUrl: getSampleImageForCategory('Kriya'),
     merchant: { businessName: 'Anyaman Bambu Asri', city: 'Tasikmalaya' },
   },
@@ -45,6 +51,8 @@ const DEMO_PRODUCTS = [
     name: 'Syal Batik Tulis Pewarna Indigo',
     category: 'Fesyen',
     price: 185000,
+    stock: 4,
+    unit: 'pcs',
     imageUrl: getSampleImageForCategory('Fesyen'),
     merchant: { businessName: 'Batik Tulis Lestari', city: 'Solo' },
   },
@@ -53,6 +61,8 @@ const DEMO_PRODUCTS = [
     name: 'Madu Hutan Multiflora Panen Lestari',
     category: 'Agro',
     price: 98000,
+    stock: 28,
+    unit: 'botol',
     imageUrl: getSampleImageForCategory('Agro'),
     merchant: { businessName: 'Madu Hutan Nusantara', city: 'Lampung' },
   },
@@ -61,6 +71,8 @@ const DEMO_PRODUCTS = [
     name: 'Kopi Arabika Gayo Sangrai Medium',
     category: 'Kuliner',
     price: 88000,
+    stock: 34,
+    unit: 'pack',
     imageUrl: getSampleImageForCategory('Kuliner'),
     merchant: { businessName: 'Kopi Lereng Gayo', city: 'Aceh Tengah' },
   },
@@ -69,6 +81,8 @@ const DEMO_PRODUCTS = [
     name: 'Cangkir Terakota Kasongan Glasir Matte',
     category: 'Kriya',
     price: 145000,
+    stock: 3,
+    unit: 'set',
     imageUrl: getSampleImageForCategory('Kriya'),
     merchant: { businessName: 'Gerabah Kasongan Jaya', city: 'Bantul' },
   },
@@ -102,16 +116,7 @@ function renderSkeletons(count = 6) {
 }
 
 function stockBadgeHtml(product) {
-  const stock = Number(product.stock || 0);
-  const minAlert = Number(product.minStockAlert ?? 5);
-
-  if (stock <= 0) {
-    return '<span class="badge badge--danger">Habis</span>';
-  }
-  if (stock <= minAlert) {
-    return `<span class="badge badge--accent">Stok Menipis (${stock})</span>`;
-  }
-  return `<span class="badge badge--primary">Stok ${stock} ${escapeHtml(product.unit || 'pcs')}</span>`;
+  return formatStockPill(product);
 }
 
 function renderProductMedia(product) {
@@ -177,13 +182,24 @@ function renderProducts(products, { preview = false } = {}) {
       const previewBadge = preview
         ? '<span class="badge badge--preview">Contoh</span>'
         : '';
+      const productUrl = `${productPagePath}?id=${encodeURIComponent(p.id)}`;
       const productAction = preview
         ? '<span class="home-product-action">Pratinjau katalog</span>'
-        : `<a href="${marketPagePath}?product=${encodeURIComponent(p.id)}" class="btn btn--outline btn--sm">Lihat etalase</a>`;
+        : `<a href="${productUrl}" class="btn btn--outline btn--sm">Lihat produk</a>`;
+      const storeLabel = `${escapeHtml(storeName)} &middot; ${escapeHtml(city)}`;
+      const storeHtml = !preview && p.merchant?.id
+        ? `<a href="${storePagePath}?id=${encodeURIComponent(p.merchant.id)}" class="home-product-store-link">${storeLabel}</a>`
+        : storeLabel;
+      const mediaHtml = preview
+        ? renderProductMedia(p)
+        : `<a href="${productUrl}" class="home-product-link">${renderProductMedia(p)}</a>`;
+      const titleHtml = preview
+        ? escapeHtml(p.name)
+        : `<a href="${productUrl}" class="home-product-link">${escapeHtml(p.name)}</a>`;
 
       return `
         <article class="home-product-card">
-          ${renderProductMedia(p)}
+          ${mediaHtml}
 
           <div class="home-product-meta">
             <span class="badge badge--neutral">${escapeHtml(p.category || 'Umum')}</span>
@@ -191,17 +207,17 @@ function renderProducts(products, { preview = false } = {}) {
             ${verifiedBadge}
           </div>
 
-          <h3 class="home-product-title">${escapeHtml(p.name)}</h3>
+          <h3 class="home-product-title">${titleHtml}</h3>
 
           <div class="home-product-store">
             ${icon('mapPin')}
-            <span>${escapeHtml(storeName)} &middot; ${escapeHtml(city)}</span>
+            <span>${storeHtml}</span>
           </div>
 
           <div class="home-product-footer">
-            <div>
+            <div class="home-product-price-row">
               <div class="home-product-price mono-num">${formatCurrency(p.price)}</div>
-              <div class="home-product-stock">${preview ? 'Contoh produk' : stockBadgeHtml(p)}</div>
+              ${stockBadgeHtml(p)}
             </div>
             ${productAction}
           </div>

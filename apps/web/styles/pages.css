@@ -865,3 +865,247 @@ tr:hover td {
   padding-top: 12px;
   border-top: 1px solid rgba(40, 37, 31, 0.25);
 }
+
+/* ─── Stock Pill (Sisa Stok di samping harga) ───────────────────── */
+.product-card__price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.product-card__link {
+  display: block;
+  color: inherit;
+}
+
+.product-card__link:hover .product-card__name {
+  color: var(--primary);
+}
+
+.product-card__store-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(40, 37, 31, 0.35);
+}
+
+.product-card__store-link:hover {
+  color: var(--primary);
+}
+
+/* ─── Breadcrumb ────────────────────────────────────────────────── */
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.breadcrumb a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(40, 37, 31, 0.3);
+}
+
+.breadcrumb a:hover {
+  color: var(--primary);
+}
+
+.breadcrumb strong {
+  color: var(--ink);
+}
+
+/* ─── Product Showcase ──────────────────────────────────────────── */
+.showcase-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.showcase-media {
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--surface-sand);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 8px 8px 0 var(--ink);
+  color: var(--ink);
+}
+
+.showcase-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.showcase-media svg {
+  width: 56px;
+  height: 56px;
+}
+
+.showcase-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.showcase-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.showcase-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.showcase-price {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.showcase-desc {
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.showcase-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.showcase-qty {
+  margin-top: var(--space-2);
+}
+
+.showcase-store-card {
+  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface-sand);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+@media (max-width: 800px) {
+  .showcase-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ─── Merchant Storefront ───────────────────────────────────────── */
+.store-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: stretch;
+  padding: clamp(20px, 4vw, 36px);
+  margin-bottom: var(--space-6);
+  background: var(--accent);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 8px 8px 0 var(--ink);
+}
+
+.store-hero__title {
+  margin-top: 10px;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.store-hero__desc {
+  margin-top: 10px;
+  max-width: 56ch;
+  color: var(--ink);
+  line-height: 1.6;
+}
+
+.store-hero__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  align-self: end;
+}
+
+.store-stat {
+  padding: 12px;
+  text-align: center;
+  background: var(--bg);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.store-stat__value {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+}
+
+.store-stat__label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.store-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.store-dir-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.store-dir-card__thumb {
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--surface-sand);
+  border-bottom: 1px solid var(--ink);
+}
+
+.store-dir-card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.store-dir-card__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+@media (max-width: 800px) {
+  .store-hero {
+    grid-template-columns: 1fr;
+  }
+}

@@ -58,9 +58,11 @@ apps/
 │           ├── orders/             # Checkout Etalase & Kasir Mini, metode bayar, batal/retur
 │           ├── cashflow/           # Ringkasan merchant, analitik 7 hari, sebaran sektor, impact
 │           ├── collaboration/      # Daftar, ajukan kolaborasi (POST), mitra, ubah status (P1)
+│           ├── merchants/          # Direktori toko & etalase toko publik (tanpa data privat)
 │           └── curation/           # Daftar & verifikasi UMKM oleh kurator daerah (P1)
 └── web/
     ├── assets/samples/             # Ilustrasi SVG contoh produk per kategori (kuliner, kriya, dll.)
+    ├── product.html / store.html   # Halaman showcase produk & etalase toko (direktori + per toko)
     ├── js/
     │   ├── components/             # navbar.js, icons.js, ui.js (toast & modal)
     │   ├── features/               # auth/, market/, umkm/, reports/, collaboration/
@@ -118,6 +120,10 @@ apps/
 - `GET /api/collaboration/:id` — Detail kolaborasi.
 - `POST /api/collaboration` — Buat ajakan kolaborasi baru dengan status awal `proposed` (role `merchant`).
 - `PATCH /api/collaboration/:id/status` — Ubah status kolaborasi (`proposed`, `active`, `completed`, `cancelled`) oleh inisiator, partner terkait, atau kurator.
+
+### Toko & Etalase Publik (`/api/merchants`)
+- `GET /api/merchants` — Direktori toko publik dengan statistik (`productCount`, `inStockCount`, `totalStock`, `categories`); filter `q`, `category`, `city`.
+- `GET /api/merchants/:id` — Etalase satu toko: profil publik, daftar produk (stok tampil, `hpp` disaring), dan kolaborasi aktif toko tersebut.
 
 ### Kurasi Daerah P1 (`/api/curation`)
 - `GET /api/curation/merchants` — Daftar seluruh UMKM untuk kurator (`curator`).

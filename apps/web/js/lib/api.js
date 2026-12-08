@@ -92,6 +92,14 @@ export const collabApi = {
     }),
 };
 
+export const merchantsApi = {
+  list: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return api(`/merchants${qs ? '?' + qs : ''}`);
+  },
+  get: (id) => api(`/merchants/${encodeURIComponent(id)}`),
+};
+
 export const curationApi = {
   merchants: () => api('/curation/merchants'),
   verify: (id, verified) =>

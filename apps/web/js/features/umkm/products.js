@@ -12,6 +12,11 @@ const WEB_BASE = new URL('../../../', import.meta.url);
 renderNavbar('umkm');
 setupModalClose();
 
+const myStorefrontLink = document.getElementById('btn-my-storefront');
+if (myStorefrontLink) {
+  myStorefrontLink.href = `./store.html?id=${encodeURIComponent(getUser().id)}`;
+}
+
 let myProducts = [];
 let myOrders = [];
 let posCart = [];

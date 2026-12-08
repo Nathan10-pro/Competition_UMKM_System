@@ -4,6 +4,12 @@ import { formatCurrency, isLoggedIn } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
 import { showToast, openModal, closeModal, setupModalClose } from '../../components/ui.js';
 import { resolveProductImageUrl } from '../../lib/sample-images.js';
+import { escapeHtml, formatStockPill } from '../../lib/stock-ui.js';
+
+const legacyProductId = new URLSearchParams(window.location.search).get('product');
+if (legacyProductId) {
+  window.location.replace(`./product.html?id=${encodeURIComponent(legacyProductId)}`);
+}
 
 const WEB_BASE = new URL('../../../', import.meta.url);
 import {
@@ -106,23 +112,32 @@ function renderProducts(products) {
   }
 
   grid.innerHTML = products
-    .map(
-      (p) => `
+    .map((p) => {
+      const detailUrl = `./product.html?id=${encodeURIComponent(p.id)}`;
+      const merchantLabel = `${escapeHtml(p.merchant?.businessName || '')} · ${escapeHtml(p.merchant?.city || '')}`;
+      const merchantHtml = p.merchant?.id
+        ? `<a href="./store.html?id=${encodeURIComponent(p.merchant.id)}" class="product-card__store-link">${merchantLabel}</a>`
+        : merchantLabel;
+      return `
     <div class="card product-card">
-      ${renderProductImage(p)}
+      <a href="${detailUrl}" class="product-card__link">${renderProductImage(p)}</a>
       <div class="product-card__body">
-        <div class="product-card__name">${escapeHtml(p.name)}</div>
-        <div class="product-card__merchant">${escapeHtml(p.merchant?.businessName || '')} · ${escapeHtml(p.merchant?.city || '')}</div>
-        <div class="product-card__footer">
+        <a href="${detailUrl}" class="product-card__link"><div class="product-card__name">${escapeHtml(p.name)}</div></a>
+        <div class="product-card__merchant">${merchantHtml}</div>
+        <div class="product-card__price-row">
           <div class="product-card__price">${formatCurrency(p.price)}</div>
+          ${formatStockPill(p)}
+        </div>
+        <div class="product-card__footer">
+          <a href="${detailUrl}" class="btn btn--outline btn--sm">Detail</a>
           <button class="btn btn--primary btn--sm" data-add="${escapeHtml(p.id)}" ${p.stock <= 0 ? 'disabled' : ''}>
             ${p.stock <= 0 ? 'Habis' : '+ Keranjang'}
           </button>
         </div>
       </div>
     </div>
-  `
-    )
+  `;
+    })
     .join('');
 
   attachImageFallbacks(grid);
@@ -195,16 +210,10 @@ document.getElementById('btn-checkout').addEventListener('click', async () => {
     updateCartBadge();
     closeModal('cart-modal');
     showToast('Pesanan berhasil dibuat!', 'success');
+    await load();
   } catch (err) {
     showToast(err.message || 'Gagal checkout', 'error');
   }
 });
-
-function escapeHtml(s) {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
 
 load();

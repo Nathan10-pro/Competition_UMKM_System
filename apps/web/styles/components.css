@@ -582,3 +582,33 @@
   margin: 0 auto var(--space-3);
   opacity: 0.6;
 }
+
+/* ─── Stock Pill (Sisa Stok di samping harga) ───────────────────── */
+.stock-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.stock-pill--ok {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: #fffaf0;
+}
+
+.stock-pill--low {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.stock-pill--empty {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fffaf0;
+}
