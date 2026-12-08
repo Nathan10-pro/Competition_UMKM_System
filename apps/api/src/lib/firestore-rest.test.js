@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import test from 'node:test';
-import { commitFirestoreRestPosSale, firestoreRestCollection } from './firestore-rest.js';
+import {
+  commitFirestoreRestMarketplacePayment,
+  commitFirestoreRestMarketplaceRelease,
+  commitFirestoreRestMarketplaceReservation,
+  commitFirestoreRestPosSale,
+  commitFirestoreRestProductDelete,
+  commitFirestoreRestProductUpdate,
+  firestoreRestCollection,
+} from './firestore-rest.js';
 
 test('Firestore REST collection encodes documents and reads Firestore values', async () => {
   const { privateKey } = generateKeyPairSync('rsa', {
@@ -102,6 +110,79 @@ test('Firestore REST collection encodes documents and reads Firestore values', a
     assert.equal(writes[0].currentDocument.updateTime, snapshot.updateTime);
     assert.equal(writes[0].update.fields.stock.integerValue, '3');
     assert.deepEqual(writes[1].currentDocument, { exists: false });
+
+    await commitFirestoreRestMarketplaceReservation({
+      reservations: [{
+        id: 'product-1',
+        quantity: 2,
+        expectedReservedStock: 1,
+        updatedAt: '2026-12-08T03:02:00.000Z',
+        expectedUpdateTime: snapshot.updateTime,
+      }],
+      order: { collection: 'orders', data: { id: 'online_order', paymentStatus: 'pending' } },
+    });
+    const reservationWrites = JSON.parse(
+      calls.filter(({ url }) => url.endsWith(':commit')).at(-1).init.body
+    ).writes;
+    assert.equal(reservationWrites[0].update.fields.reservedStock.integerValue, '3');
+    assert.equal(reservationWrites[0].currentDocument.updateTime, snapshot.updateTime);
+
+    await commitFirestoreRestMarketplacePayment({
+      order: {
+        id: 'online_order',
+        expectedUpdateTime: snapshot.updateTime,
+        data: { paymentStatus: 'paid', updatedAt: '2026-12-08T03:03:00.000Z' },
+      },
+      stockUpdates: [{
+        id: 'product-1',
+        quantity: 2,
+        expectedStock: 9,
+        expectedReservedStock: 3,
+        expectedUpdateTime: snapshot.updateTime,
+      }],
+      cashflows: [{ collection: 'cashflows', data: { id: 'online_cashflow', amount: 5000 } }],
+    });
+    const paymentWrites = JSON.parse(
+      calls.filter(({ url }) => url.endsWith(':commit')).at(-1).init.body
+    ).writes;
+    assert.equal(paymentWrites.length, 3);
+    assert.equal(paymentWrites[0].update.fields.stock.integerValue, '7');
+    assert.equal(paymentWrites[0].update.fields.reservedStock.integerValue, '1');
+    assert.equal(paymentWrites[1].currentDocument.updateTime, snapshot.updateTime);
+    assert.deepEqual(paymentWrites[2].currentDocument, { exists: false });
+
+    await commitFirestoreRestMarketplaceRelease({
+      order: {
+        id: 'online_order',
+        expectedUpdateTime: snapshot.updateTime,
+        data: { paymentStatus: 'cancelled', updatedAt: '2026-12-08T03:04:00.000Z' },
+      },
+      reservations: [{
+        id: 'product-1',
+        quantity: 2,
+        expectedReservedStock: 3,
+        expectedUpdateTime: snapshot.updateTime,
+      }],
+    });
+    const releaseWrites = JSON.parse(
+      calls.filter(({ url }) => url.endsWith(':commit')).at(-1).init.body
+    ).writes;
+    assert.equal(releaseWrites[0].update.fields.reservedStock.integerValue, '1');
+
+    await commitFirestoreRestProductUpdate({
+      id: 'product-1',
+      patch: { stock: 5, updatedAt: '2026-12-08T03:05:00.000Z' },
+      expectedUpdateTime: snapshot.updateTime,
+    });
+    await commitFirestoreRestProductDelete({
+      id: 'product-1',
+      expectedUpdateTime: snapshot.updateTime,
+    });
+    const finalWrites = JSON.parse(
+      calls.filter(({ url }) => url.endsWith(':commit')).at(-1).init.body
+    ).writes;
+    assert.equal(finalWrites[0].delete.endsWith('/products/product-1'), true);
+    assert.equal(finalWrites[0].currentDocument.updateTime, snapshot.updateTime);
   } finally {
     globalThis.fetch = originalFetch;
     if (oldEnv.projectId === undefined) delete process.env.FIREBASE_PROJECT_ID;

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { initStore } from '../../lib/store.js';
-import { getPublicMerchantStore, listPublicMerchants } from './merchants.service.js';
+import { initStore, store } from '../../lib/store.js';
+import {
+  getPublicMerchantStore,
+  listPublicMerchants,
+  toPublicMerchant,
+  updatePaymentProfile,
+} from './merchants.service.js';
 
 await initStore();
 
@@ -37,4 +42,24 @@ test('getPublicMerchantStore throws 404 for unknown store', async () => {
     () => getPublicMerchantStore('toko_tidak_ada'),
     (err) => err.status === 404
   );
+});
+
+test('seller payment profile normalizes WhatsApp numbers and stays out of public storefront data', async () => {
+  const merchantId = 'merchant-private-payment-test';
+  await store.merchants().create({
+    id: merchantId,
+    userId: merchantId,
+    businessName: 'Toko Privat',
+    city: 'Bandung',
+  });
+
+  const updated = await updatePaymentProfile(merchantId, {
+    bankName: 'Bank Uji',
+    accountName: 'Pemilik Toko',
+    accountNumber: '1234567890',
+    whatsappNumber: '+6281234567890',
+  });
+
+  assert.equal(updated.paymentProfile.whatsappNumber, '6281234567890');
+  assert.equal('paymentProfile' in toPublicMerchant(updated), false);
 });

@@ -60,6 +60,7 @@ function renderProduct(product) {
 
   const merchant = product.merchant;
   const stock = Math.max(0, Number(product.stock || 0));
+  const purchasable = product.purchasable !== false;
   const storeUrl = merchant?.id ? `./store.html?id=${encodeURIComponent(merchant.id)}` : './store.html';
 
   breadcrumbEl.innerHTML = `
@@ -69,7 +70,13 @@ function renderProduct(product) {
     <strong>${escapeHtml(product.name)}</strong>
   `;
 
-  const stockStatus = stock <= 0 ? 'Habis' : stock <= Number(product.minStockAlert ?? 5) ? 'Hampir habis' : 'Tersedia';
+  const stockStatus = !purchasable
+    ? 'Toko sedang disuspend'
+    : stock <= 0
+      ? 'Habis'
+      : stock <= Number(product.minStockAlert ?? 5)
+        ? 'Hampir habis'
+        : 'Tersedia';
 
   showcaseEl.innerHTML = `
     <div class="showcase-grid">
@@ -94,18 +101,18 @@ function renderProduct(product) {
         <div class="showcase-qty">
           <label class="form-label" for="qty-input">Jumlah</label>
           <div class="flex items-center gap-2">
-            <button type="button" class="btn btn--outline btn--sm" id="qty-minus" ${stock <= 0 ? 'disabled' : ''}>${icon('minus')}</button>
-            <input type="number" class="form-input" id="qty-input" value="1" min="1" max="${stock}" style="width:84px;text-align:center" ${stock <= 0 ? 'disabled' : ''} />
-            <button type="button" class="btn btn--outline btn--sm" id="qty-plus" ${stock <= 0 ? 'disabled' : ''}>${icon('plus')}</button>
+            <button type="button" class="btn btn--outline btn--sm" id="qty-minus" ${stock <= 0 || !purchasable ? 'disabled' : ''}>${icon('minus')}</button>
+            <input type="number" class="form-input" id="qty-input" value="1" min="1" max="${stock}" style="width:84px;text-align:center" ${stock <= 0 || !purchasable ? 'disabled' : ''} />
+            <button type="button" class="btn btn--outline btn--sm" id="qty-plus" ${stock <= 0 || !purchasable ? 'disabled' : ''}>${icon('plus')}</button>
             <span class="text-muted" style="font-size:0.8rem">maks. ${stock} ${escapeHtml(product.unit || 'pcs')}</span>
           </div>
         </div>
 
         <div class="flex gap-3" style="flex-wrap:wrap;margin-top:var(--space-4)">
-          <button type="button" class="btn btn--primary" id="btn-add-cart" ${stock <= 0 ? 'disabled' : ''}>
-            ${stock <= 0 ? 'Stok Habis' : '+ Tambah ke Keranjang'}
+          <button type="button" class="btn btn--primary" id="btn-add-cart" ${stock <= 0 || !purchasable ? 'disabled' : ''}>
+            ${!purchasable ? 'Tidak tersedia' : stock <= 0 ? 'Stok Habis' : '+ Tambah ke Keranjang'}
           </button>
-          <button type="button" class="btn btn--secondary" id="btn-buy-now" ${stock <= 0 ? 'disabled' : ''}>Beli Sekarang</button>
+          <button type="button" class="btn btn--secondary" id="btn-buy-now" ${stock <= 0 || !purchasable ? 'disabled' : ''}>Beli Sekarang</button>
         </div>
 
         ${
@@ -124,7 +131,7 @@ function renderProduct(product) {
   `;
 
   attachImageFallbacks(showcaseEl);
-  wireQuantityAndCart(stock);
+  wireQuantityAndCart(stock, purchasable);
 }
 
 function clampQty(stock) {
@@ -134,8 +141,8 @@ function clampQty(stock) {
   return val;
 }
 
-function wireQuantityAndCart(stock) {
-  if (stock <= 0) return;
+function wireQuantityAndCart(stock, purchasable) {
+  if (stock <= 0 || !purchasable) return;
   const input = document.getElementById('qty-input');
 
   document.getElementById('qty-minus').addEventListener('click', () => {
@@ -191,8 +198,8 @@ function renderStoreMore(products) {
           </div>
           <div class="product-card__footer">
             <a href="${url}" class="btn btn--outline btn--sm">Detail</a>
-            <button class="btn btn--primary btn--sm" data-add-more="${escapeHtml(p.id)}" ${p.stock <= 0 ? 'disabled' : ''}>
-              ${p.stock <= 0 ? 'Habis' : '+ Keranjang'}
+            <button class="btn btn--primary btn--sm" data-add-more="${escapeHtml(p.id)}" ${p.stock <= 0 || !p.purchasable ? 'disabled' : ''}>
+              ${!p.purchasable ? 'Tidak tersedia' : p.stock <= 0 ? 'Habis' : '+ Keranjang'}
             </button>
           </div>
         </div>

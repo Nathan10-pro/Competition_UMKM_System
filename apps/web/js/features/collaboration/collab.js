@@ -143,7 +143,7 @@ async function handleCreateCollab() {
 function getActionButtonsHtml(collab, currentUser, currentRole) {
   if (!currentUser) return '';
   const isParticipant =
-    currentRole === 'curator' ||
+    currentRole === 'admin' ||
     collab.initiatorId === currentUser.id ||
     Boolean(collab.partnerIds?.includes(currentUser.id));
 

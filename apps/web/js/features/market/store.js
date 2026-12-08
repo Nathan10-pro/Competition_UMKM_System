@@ -1,6 +1,6 @@
 import { renderNavbar } from '../../components/navbar.js';
 import { merchantsApi } from '../../lib/api.js';
-import { formatCurrency } from '../../lib/auth.js';
+import { formatCurrency, getRole, getUser } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
 import { showToast } from '../../components/ui.js';
 import { resolveProductImageUrl } from '../../lib/sample-images.js';
@@ -13,6 +13,7 @@ const WEB_BASE = new URL('../../../', import.meta.url);
 renderNavbar('market');
 
 const storeId = new URLSearchParams(window.location.search).get('id');
+const sellerDirectoryRedirect = getRole() === 'merchant' && !storeId;
 const viewEl = document.getElementById('store-view');
 const breadcrumbEl = document.getElementById('store-breadcrumb');
 
@@ -155,8 +156,8 @@ function renderStoreProducts() {
           </div>
           <div class="product-card__footer">
             <a href="${url}" class="btn btn--outline btn--sm">Detail</a>
-            <button class="btn btn--primary btn--sm" data-add="${escapeHtml(p.id)}" ${p.stock <= 0 ? 'disabled' : ''}>
-              ${p.stock <= 0 ? 'Habis' : '+ Keranjang'}
+            <button class="btn btn--primary btn--sm" data-add="${escapeHtml(p.id)}" ${p.stock <= 0 || !p.purchasable ? 'disabled' : ''}>
+              ${!p.purchasable ? 'Tidak tersedia' : p.stock <= 0 ? 'Habis' : '+ Keranjang'}
             </button>
           </div>
         </div>
@@ -215,12 +216,13 @@ function renderStore() {
           <span class="badge badge--neutral">${escapeHtml(merchant.category)}</span>
           ${merchant.verified ? `<span class="badge badge--primary">${icon('shieldCheck')} Terverifikasi</span>` : ''}
         </div>
+          ${merchant.purchasable === false ? '<p class="badge badge--warning mt-2">Toko sedang disuspend; pesanan baru tidak tersedia.</p>' : ''}
         <h1 class="store-hero__title">${escapeHtml(merchant.businessName)}</h1>
         <div class="card__meta">${icon('mapPin')} ${escapeHtml(merchant.city)}</div>
         ${merchant.description ? `<p class="store-hero__desc">${escapeHtml(merchant.description)}</p>` : ''}
         <div class="flex gap-3" style="flex-wrap:wrap;margin-top:var(--space-4)">
           <button type="button" class="btn btn--outline btn--sm" id="btn-copy-store">Salin Tautan Toko</button>
-          <a href="./store.html" class="btn btn--ghost btn--sm">Semua Toko</a>
+          ${getRole() === 'merchant' ? '' : '<a href="./store.html" class="btn btn--ghost btn--sm">Semua Toko</a>'}
         </div>
       </div>
       <div class="store-hero__stats">
@@ -284,7 +286,10 @@ async function loadStore() {
   }
 }
 
-if (storeId) {
+if (sellerDirectoryRedirect) {
+  const user = getUser();
+  window.location.replace(`./store.html?id=${encodeURIComponent(user.id)}`);
+} else if (storeId) {
   loadStore();
 } else {
   loadDirectory();

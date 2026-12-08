@@ -1,5 +1,5 @@
 import { renderNavbar } from '../../components/navbar.js';
-import { productsApi, ordersApi } from '../../lib/api.js';
+import { productsApi, ordersApi, merchantsApi } from '../../lib/api.js';
 import { requireAuth, formatCurrency, getUser } from '../../lib/auth.js';
 import { showToast, openModal, closeModal, setupModalClose } from '../../components/ui.js';
 import { icon } from '../../components/icons.js';
@@ -67,8 +67,11 @@ document.querySelectorAll('.hub-tab').forEach((tab) => {
     if (tab.dataset.tab === 'pos') renderPosProducts();
     if (tab.dataset.tab === 'hpp') calculateHpp();
     if (tab.dataset.tab === 'orders') loadOrders();
+    if (tab.dataset.tab === 'payment') loadPaymentProfile();
   });
 });
+
+document.getElementById('seller-payment-form').addEventListener('submit', savePaymentProfile);
 
 // ─── Katalog ───────────────────────────────────────────────────────
 async function loadProducts() {
@@ -609,19 +612,14 @@ function renderOrders() {
       const badgeClass = ORDER_STATUS_BADGE[o.status] || 'badge--neutral';
       const nextAct = getNextOrderAction(o.status);
 
-      const actionButtons =
-        o.status === 'cancelled'
-          ? '<span class="text-muted" style="font-size:0.75rem">Stok dipulihkan</span>'
-          : `
-            <div class="flex gap-1" style="flex-wrap:wrap">
-              ${
-                nextAct
-                  ? `<button type="button" class="btn btn--primary btn--sm" data-order-status="${escapeHtml(o.id)}" data-next="${nextAct.status}">${nextAct.label}</button>`
-                  : ''
-              }
-              <button type="button" class="btn btn--outline btn--sm" data-order-cancel="${escapeHtml(o.id)}" style="color:var(--color-danger)">Batalkan</button>
-            </div>
-          `;
+      const awaitingPayment = o.source === 'online' && o.paymentStatus === 'pending';
+      const actionButtons = awaitingPayment
+        ? `<button type="button" class="btn btn--primary btn--sm" data-confirm-payment="${escapeHtml(o.id)}">Konfirmasi pembayaran</button>`
+        : o.status === 'cancelled' || o.status === 'expired'
+          ? '<span class="text-muted" style="font-size:0.75rem">Pesanan berakhir</span>'
+          : nextAct
+            ? `<button type="button" class="btn btn--primary btn--sm" data-order-status="${escapeHtml(o.id)}" data-next="${nextAct.status}">${nextAct.label}</button>`
+            : '<span class="text-muted" style="font-size:0.75rem">Tidak ada aksi</span>';
 
       return `
         <tr>
@@ -631,7 +629,7 @@ function renderOrders() {
             <div class="text-muted" style="font-size:0.74rem">${channelLabel}</div>
           </td>
           <td>${itemsText}</td>
-          <td><span class="badge badge--info">${escapeHtml(payLabel)}</span></td>
+          <td><span class="badge ${o.paymentStatus === 'paid' ? 'badge--success' : o.paymentStatus === 'pending' ? 'badge--warning' : 'badge--neutral'}">${escapeHtml(o.paymentStatus === 'pending' ? 'Menunggu pembayaran' : o.paymentStatus === 'paid' ? 'Lunas' : payLabel)}</span></td>
           <td class="font-medium">${formatCurrency(o.total)}</td>
           <td><span class="badge ${badgeClass}">${escapeHtml(statusLabel)}</span></td>
           <td>${actionButtons}</td>
@@ -652,28 +650,49 @@ function renderOrders() {
     });
   });
 
-  tbody.querySelectorAll('[data-order-cancel]').forEach((btn) => {
+  tbody.querySelectorAll('[data-confirm-payment]').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      if (
-        !confirm(
-          'Batalkan pesanan ini? Stok produk akan dikembalikan otomatis dan catatan pemasukan cashflow dibatalkan.'
-        )
-      ) {
-        return;
-      }
+      if (!confirm('Pastikan dana sudah benar-benar masuk ke rekening Anda. Konfirmasi akan mengurangi stok dan mencatat cashflow.')) return;
+      btn.disabled = true;
       try {
-        await ordersApi.updateStatus(
-          btn.dataset.orderCancel,
-          'cancelled',
-          'Dibatalkan oleh merchant'
-        );
-        showToast('Pesanan dibatalkan, stok & cashflow dipulihkan', 'success');
+        await ordersApi.confirmPayment(btn.dataset.confirmPayment);
+        showToast('Pembayaran dikonfirmasi; stok dan cashflow diperbarui.', 'success');
         await Promise.all([loadOrders(), loadProducts()]);
       } catch (err) {
-        showToast(err.message || 'Gagal membatalkan pesanan', 'error');
+        showToast(err.message || 'Gagal mengonfirmasi pembayaran', 'error');
+        btn.disabled = false;
       }
     });
   });
+}
+
+async function loadPaymentProfile() {
+  const form = document.getElementById('seller-payment-form');
+  try {
+    const { data } = await merchantsApi.paymentProfile();
+    for (const [key, value] of Object.entries(data || {})) {
+      const field = form.elements.namedItem(key);
+      if (field) field.value = value || '';
+    }
+  } catch (err) {
+    showToast(err.message || 'Gagal memuat detail pembayaran', 'error');
+  }
+}
+
+async function savePaymentProfile(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('[type="submit"]');
+  const data = Object.fromEntries(new FormData(form).entries());
+  button.disabled = true;
+  try {
+    await merchantsApi.updatePaymentProfile(data);
+    showToast('Rekening dan kontak WhatsApp berhasil disimpan.', 'success');
+  } catch (err) {
+    showToast(err.message || 'Gagal menyimpan detail pembayaran', 'error');
+  } finally {
+    button.disabled = false;
+  }
 }
 
 document.getElementById('btn-refresh-orders').addEventListener('click', loadOrders);
@@ -681,3 +700,4 @@ document.getElementById('btn-refresh-orders').addEventListener('click', loadOrde
 await loadProducts();
 calculateHpp();
 loadOrders();
+loadPaymentProfile();

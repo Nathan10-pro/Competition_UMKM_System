@@ -49,6 +49,11 @@ export function clearCart() {
   localStorage.removeItem(KEY);
 }
 
+export function removeCartItems(productIds) {
+  const removed = new Set(productIds);
+  saveCart(getCart().filter((item) => !removed.has(item.productId)));
+}
+
 export function cartCount() {
   return getCart().reduce((s, i) => s + i.quantity, 0);
 }

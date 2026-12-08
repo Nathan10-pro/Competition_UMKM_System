@@ -3,7 +3,9 @@ import { AppError } from '../../middleware/error.js';
 import { listPublicProducts } from '../products/products.service.js';
 
 export function toPublicMerchant(merchant, products = []) {
-  const stocks = products.map((p) => Math.max(0, Number(p.stock || 0)));
+  const stocks = products.map((p) =>
+    Math.max(0, Number(p.stock || 0) - Number(p.reservedStock || 0))
+  );
   return {
     id: merchant.id,
     businessName: merchant.businessName,
@@ -20,7 +22,28 @@ export function toPublicMerchant(merchant, products = []) {
   };
 }
 
-export async function listPublicMerchants(query = {}) {
+export async function getPaymentProfile(merchantId) {
+  const merchant = await store.merchants().getById(merchantId);
+  if (!merchant) throw new AppError('Profil merchant tidak ditemukan', 404);
+  return merchant.paymentProfile || null;
+}
+
+export async function updatePaymentProfile(merchantId, paymentProfile) {
+  const merchant = await store.merchants().getById(merchantId);
+  if (!merchant) throw new AppError('Profil merchant tidak ditemukan', 404);
+  const digits = paymentProfile.whatsappNumber.replace(/\D/g, '');
+  const normalized = {
+    ...paymentProfile,
+    whatsappNumber: digits.startsWith('0') ? `62${digits.slice(1)}` : digits,
+  };
+  return store.merchants().update(merchantId, { paymentProfile: normalized });
+}
+
+export async function listPublicMerchants(query = {}, viewer = null) {
+  if (viewer?.role === 'merchant') {
+    throw new AppError('Penjual tidak dapat menjelajah katalog penjual lain', 403);
+  }
+
   const [merchants, products] = await Promise.all([
     store.merchants().getAll(),
     store.products().getAll(),
@@ -62,17 +85,24 @@ export async function listPublicMerchants(query = {}) {
     );
 }
 
-export async function getPublicMerchantStore(id) {
+export async function getPublicMerchantStore(id, viewer = null) {
+  if (viewer?.role === 'merchant' && viewer.id !== id) {
+    throw new AppError('Penjual hanya dapat melihat etalase tokonya sendiri', 403);
+  }
   const merchant = await store.merchants().getById(id);
   if (!merchant) throw new AppError('Toko tidak ditemukan', 404);
 
   const products = await listPublicProducts({ merchantId: id, limit: 100 }, null);
+  const owner = await store.users().getById(id);
   const collaborations = await store
     .collaborations()
     .find((c) => c.status !== 'cancelled' && (c.initiatorId === id || c.partnerIds?.includes(id)));
 
   return {
-    merchant: toPublicMerchant(merchant, products),
+    merchant: {
+      ...toPublicMerchant(merchant, products),
+      purchasable: (owner?.status || 'active') !== 'suspended',
+    },
     products,
     collaborations: collaborations.map((c) => ({
       id: c.id,

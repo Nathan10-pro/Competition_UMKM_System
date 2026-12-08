@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administrasi — KaryaLoka</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/pages.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+  <main class="page container">
+    <div class="page__header">
+      <p class="page__kicker">Pengelolaan KaryaLoka</p>
+      <h1 class="page__title">Administrasi</h1>
+      <p class="page__subtitle">Kelola akun, moderasi, dan verifikasi toko.</p>
+    </div>
+
+    <section class="mt-8">
+      <div class="flex items-center justify-between mb-4" style="gap:12px;flex-wrap:wrap">
+        <h2 class="font-semibold">Pengguna</h2>
+        <button class="btn btn--outline btn--sm" id="btn-refresh-users">Muat ulang</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Pengguna</th><th>Role</th><th>Status</th><th>Peringatan</th><th>Moderasi</th></tr>
+          </thead>
+          <tbody id="admin-users"><tr><td colspan="5" class="text-center text-muted">Memuat…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="mt-8">
+      <div class="flex items-center justify-between mb-4" style="gap:12px;flex-wrap:wrap">
+        <h2 class="font-semibold">Verifikasi toko penjual</h2>
+        <button class="btn btn--outline btn--sm" id="btn-refresh-merchants">Muat ulang</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Toko</th><th>Kota</th><th>Kategori</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="admin-merchants"><tr><td colspan="5" class="text-center text-muted">Memuat…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/features/admin/admin.js"></script>
+</body>
+</html>

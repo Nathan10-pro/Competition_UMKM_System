@@ -5,7 +5,7 @@ import { store } from '../../lib/store.js';
 const router = Router();
 
 // Stub P1 — daftar merchant untuk kurasi
-router.get('/merchants', authenticate, requireRole('curator'), async (req, res, next) => {
+router.get('/merchants', authenticate, requireRole('admin'), async (req, res, next) => {
   try {
     const merchants = await store.merchants().getAll();
     res.json({ data: merchants, meta: { stage: 'P1' } });
@@ -14,7 +14,7 @@ router.get('/merchants', authenticate, requireRole('curator'), async (req, res, 
   }
 });
 
-router.patch('/merchants/:id/verify', authenticate, requireRole('curator'), async (req, res, next) => {
+router.patch('/merchants/:id/verify', authenticate, requireRole('admin'), async (req, res, next) => {
   try {
     const merchant = await store.merchants().update(req.params.id, {
       verified: Boolean(req.body.verified),

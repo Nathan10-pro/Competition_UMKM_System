@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { createProductSchema, updateProductSchema, listQuerySchema } from './products.schema.js';
 import * as service from './products.service.js';
-import { authenticate, requireRole, optionalAuth } from '../../middleware/auth.js';
+import { authenticate, requireActive, requireRole, optionalAuth } from '../../middleware/auth.js';
 
 const router = Router();
 
@@ -26,7 +26,7 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
 });
 
 // Merchant only
-router.post('/', authenticate, requireRole('merchant'), async (req, res, next) => {
+router.post('/', authenticate, requireRole('merchant'), requireActive, async (req, res, next) => {
   try {
     const data = createProductSchema.parse(req.body);
     const product = await service.createProduct(req.user.id, data);
@@ -36,7 +36,7 @@ router.post('/', authenticate, requireRole('merchant'), async (req, res, next) =
   }
 });
 
-router.patch('/:id', authenticate, requireRole('merchant'), async (req, res, next) => {
+router.patch('/:id', authenticate, requireRole('merchant'), requireActive, async (req, res, next) => {
   try {
     const data = updateProductSchema.parse(req.body);
     const product = await service.updateProduct(req.params.id, req.user.id, data);
@@ -46,7 +46,7 @@ router.patch('/:id', authenticate, requireRole('merchant'), async (req, res, nex
   }
 });
 
-router.delete('/:id', authenticate, requireRole('merchant'), async (req, res, next) => {
+router.delete('/:id', authenticate, requireRole('merchant'), requireActive, async (req, res, next) => {
   try {
     const result = await service.deleteProduct(req.params.id, req.user.id);
     res.json(result);
@@ -55,7 +55,7 @@ router.delete('/:id', authenticate, requireRole('merchant'), async (req, res, ne
   }
 });
 
-router.post('/:id/stock', authenticate, requireRole('merchant'), async (req, res, next) => {
+router.post('/:id/stock', authenticate, requireRole('merchant'), requireActive, async (req, res, next) => {
   try {
     const delta = Number(req.body.delta);
     if (Number.isNaN(delta)) {

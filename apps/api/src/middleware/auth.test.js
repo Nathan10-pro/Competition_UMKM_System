@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { initStore, store } from '../lib/store.js';
-import { createAuthenticate, createOptionalAuth, requireRole } from './auth.js';
+import { createAuthenticate, createOptionalAuth, requireActive, requireRole } from './auth.js';
 
 function runRoleGuard(role, allowedRoles) {
   const req = role ? { user: { role } } : {};
@@ -25,16 +25,16 @@ function runRoleGuard(role, allowedRoles) {
 }
 
 test('role guard authorizes each intended role and rejects other roles', () => {
-  for (const role of ['buyer', 'merchant', 'curator']) {
+  for (const role of ['buyer', 'merchant', 'admin']) {
     const result = runRoleGuard(role, [role]);
     assert.equal(result.nextCalled, true);
   }
 
-  const denied = runRoleGuard('buyer', ['curator']);
+  const denied = runRoleGuard('buyer', ['admin']);
   assert.equal(denied.nextCalled, false);
   assert.equal(denied.res.statusCode, 403);
 
-  const unauthenticated = runRoleGuard(null, ['curator']);
+  const unauthenticated = runRoleGuard(null, ['admin']);
   assert.equal(unauthenticated.nextCalled, false);
   assert.equal(unauthenticated.res.statusCode, 401);
 });
@@ -94,4 +94,45 @@ test('optionalAuth attaches user profile even when emailVerified is false', asyn
   assert.equal(nextErr, null);
   assert.equal(req.user.id, uid);
   assert.equal(req.user.role, 'merchant');
+});
+
+test('active guard blocks suspended activity and auto-reactivates after seven days', async () => {
+  const uid = 'auth_suspended_user_1';
+  const endsAt = new Date(Date.now() + 60_000).toISOString();
+  await store.users().create({
+    id: uid,
+    name: 'Pengguna Suspend',
+    email: 'suspend@karyaloka.test',
+    role: 'buyer',
+    status: 'suspended',
+    suspensionEndsAt: endsAt,
+  });
+  const req = { user: { id: uid, role: 'buyer', status: 'suspended', suspensionEndsAt: endsAt } };
+  const res = {
+    statusCode: 200,
+    status(statusCode) {
+      this.statusCode = statusCode;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    },
+  };
+  let nextCalled = false;
+  await requireActive(req, res, () => {
+    nextCalled = true;
+  });
+  assert.equal(nextCalled, false);
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.body.code, 'ACCOUNT_SUSPENDED');
+
+  const expiredAt = new Date(Date.now() - 1000).toISOString();
+  await store.users().update(uid, { suspensionEndsAt: expiredAt });
+  req.user.suspensionEndsAt = expiredAt;
+  await requireActive(req, res, () => {
+    nextCalled = true;
+  });
+  assert.equal(nextCalled, true);
+  assert.equal((await store.users().getById(uid)).status, 'active');
 });

@@ -247,4 +247,13 @@ export default {
 
     return env.ASSETS.fetch(request);
   },
+  async scheduled(controller, env) {
+    loadEnvironment(env);
+    if (!storeInitialized) {
+      await initStore();
+      storeInitialized = true;
+    }
+    const { expirePendingOrders } = await import('../apps/api/src/modules/orders/orders.service.js');
+    await expirePendingOrders();
+  },
 };

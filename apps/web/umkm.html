@@ -33,6 +33,24 @@
       <button class="hub-tab" data-tab="pos">Kasir Mini</button>
       <button class="hub-tab" data-tab="hpp">Kalkulator HPP</button>
       <button class="hub-tab" data-tab="orders">Pesanan Masuk</button>
+      <button class="hub-tab" data-tab="payment">Pembayaran</button>
+    </div>
+
+    <div class="hub-panel" id="panel-payment">
+      <div class="card" style="padding:20px;max-width:680px">
+        <h2 class="font-semibold">Rekening dan kontak pembayaran</h2>
+        <p class="text-muted mt-2 mb-4">Pembeli transfer langsung ke rekening ini dan mengirim bukti melalui WhatsApp. Pastikan dana masuk sebelum mengonfirmasi pesanan.</p>
+        <form id="seller-payment-form" class="flex flex-col gap-3">
+          <label class="form-label">Nama bank<input class="form-input" name="bankName" required minlength="2" maxlength="80" /></label>
+          <label class="form-label">Nama pemilik rekening<input class="form-input" name="accountName" required minlength="2" maxlength="100" /></label>
+          <label class="form-label">Nomor rekening<input class="form-input" name="accountNumber" required minlength="4" maxlength="40" /></label>
+          <label class="form-label">Nomor WhatsApp
+            <input class="form-input" name="whatsappNumber" type="tel" required minlength="8" maxlength="16" pattern="(\+?[1-9][0-9]{7,14}|0[1-9][0-9]{7,12})" placeholder="081234567890" />
+          </label>
+          <span class="text-muted" style="font-size:0.82rem">Nomor lokal 08… otomatis diubah ke format WhatsApp internasional.</span>
+          <div><button class="btn btn--primary" type="submit">Simpan detail pembayaran</button></div>
+        </form>
+      </div>
     </div>
 
     <!-- Katalog -->
@@ -202,7 +220,7 @@
       <div class="flex justify-between items-center mb-4" style="flex-wrap:wrap;gap:10px">
         <div>
           <h2 class="font-semibold">Pesanan Masuk</h2>
-          <p class="text-muted" style="font-size:0.82rem">Membatalkan pesanan otomatis mengembalikan stok produk dan membatalkan cashflow terkait.</p>
+          <p class="text-muted" style="font-size:0.82rem">Periksa dana masuk ke rekening Anda sebelum mengonfirmasi pembayaran.</p>
         </div>
         <button type="button" class="btn btn--outline btn--sm" id="btn-refresh-orders">Muat Ulang</button>
       </div>

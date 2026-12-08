@@ -1,5 +1,5 @@
 import { renderNavbar } from '../../components/navbar.js';
-import { cashflowApi, curationApi } from '../../lib/api.js';
+import { cashflowApi } from '../../lib/api.js';
 import { isLoggedIn, getRole, formatCurrency } from '../../lib/auth.js';
 import { showToast } from '../../components/ui.js';
 
@@ -333,7 +333,7 @@ async function loadReports() {
   if (!isMerchant) {
     document.getElementById('merchant-only-note').style.display = 'block';
     document.getElementById('cashflow-body').innerHTML =
-      '<tr><td colspan="5" class="text-center text-muted">Login sebagai merchant untuk melihat rincian cashflow pribadi</td></tr>';
+      '<tr><td colspan="5" class="text-center text-muted">Login sebagai penjual untuk melihat rincian cashflow pribadi</td></tr>';
     applyScopeView();
     return;
   }
@@ -360,50 +360,4 @@ async function loadReports() {
   }
 }
 
-async function loadCuration() {
-  if (getRole() !== 'curator') return;
-
-  document.getElementById('curation-section').style.display = 'block';
-  try {
-    const { data } = await curationApi.merchants();
-    const tbody = document.getElementById('curation-body');
-    tbody.innerHTML = data
-      .map(
-        (m) => `
-      <tr>
-        <td class="font-medium">${escapeHtml(m.businessName)}</td>
-        <td>${escapeHtml(m.city)}</td>
-        <td>${escapeHtml(m.category)}</td>
-        <td>
-          <span class="badge ${m.verified ? 'badge--success' : 'badge--warning'}">
-            ${m.verified ? 'Terverifikasi' : 'Belum'}
-          </span>
-        </td>
-        <td>
-          <button class="btn btn--sm ${m.verified ? 'btn--outline' : 'btn--primary'}" data-verify="${escapeHtml(m.id)}" data-val="${!m.verified}">
-            ${m.verified ? 'Cabut' : 'Verifikasi'}
-          </button>
-        </td>
-      </tr>
-    `
-      )
-      .join('');
-
-    tbody.querySelectorAll('[data-verify]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        try {
-          await curationApi.verify(btn.dataset.verify, btn.dataset.val === 'true');
-          showToast('Status diperbarui', 'success');
-          loadCuration();
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      });
-    });
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
-}
-
 loadReports();
-loadCuration();

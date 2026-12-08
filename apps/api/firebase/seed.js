@@ -20,12 +20,13 @@ async function seed() {
   console.log('Clearing existing data...');
   await clearAll();
 
-  // ─── 3 Akun Uji ──────────────────────────────────────────────────
+  // ─── 2 Akun Uji ──────────────────────────────────────────────────
   const buyer = await store.users().create({
     id: 'user_buyer_01',
     name: 'Budi Santoso',
     email: 'buyer@karyaloka.test',
     role: 'buyer',
+    status: 'active',
   });
 
   const merchantUser = await store.users().create({
@@ -33,13 +34,7 @@ async function seed() {
     name: 'Siti Aminah',
     email: 'merchant@karyaloka.test',
     role: 'merchant',
-  });
-
-  const curator = await store.users().create({
-    id: 'user_curator_01',
-    name: 'Andi Wijaya',
-    email: 'curator@karyaloka.test',
-    role: 'curator',
+    status: 'active',
   });
 
   // ─── 6 UMKM ──────────────────────────────────────────────────────
@@ -150,6 +145,7 @@ async function seed() {
     await store.products().create({
       ...p,
       imageUrl: sampleImageByCategory[p.category] || '/assets/samples/umum.svg',
+      reservedStock: 0,
     });
   }
 
@@ -255,6 +251,9 @@ async function seed() {
     o.createdAt = createdAt;
     await store.orders().create({
       ...o,
+      source: o.channel === 'pos' ? 'pos' : 'online',
+      paymentStatus: 'paid',
+      paidAt: createdAt,
       stockRestored: false,
       cashflowReversed: false,
       createdAt,

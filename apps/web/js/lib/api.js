@@ -26,6 +26,8 @@ export async function api(path, options = {}) {
     const error = new Error(data.error || `HTTP ${res.status}`);
     error.status = res.status;
     error.details = data.details;
+    error.code = data.code;
+    error.suspensionEndsAt = data.suspensionEndsAt;
     throw error;
   }
 
@@ -61,9 +63,36 @@ export const ordersApi = {
   create: (body) => api('/orders', { method: 'POST', body: JSON.stringify(body) }),
   createPos: (body) => api('/orders/pos', { method: 'POST', body: JSON.stringify(body) }),
   updateStatus: (id, status, reason = '') =>
-    api(`/orders/${id}/status`, {
+    api(`/orders/${encodeURIComponent(id)}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status, ...(reason ? { reason } : {}) }),
+    }),
+  confirmPayment: (id) =>
+    api(`/orders/${encodeURIComponent(id)}/confirm-payment`, { method: 'POST' }),
+};
+
+export const adminApi = {
+  users: () => api('/admin/users'),
+  warn: (id, reason) =>
+    api(`/admin/users/${encodeURIComponent(id)}/warning`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  suspend: (id, reason) =>
+    api(`/admin/users/${encodeURIComponent(id)}/suspend`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  reactivate: (id, reason) =>
+    api(`/admin/users/${encodeURIComponent(id)}/reactivate`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  merchants: () => api('/curation/merchants'),
+  verifyMerchant: (id, verified) =>
+    api(`/curation/merchants/${encodeURIComponent(id)}/verify`, {
+      method: 'PATCH',
+      body: JSON.stringify({ verified }),
     }),
 };
 
@@ -99,6 +128,9 @@ export const merchantsApi = {
     return api(`/merchants${qs ? '?' + qs : ''}`);
   },
   get: (id) => api(`/merchants/${encodeURIComponent(id)}`),
+  paymentProfile: () => api('/merchants/me/payment-profile'),
+  updatePaymentProfile: (body) =>
+    api('/merchants/me/payment-profile', { method: 'PUT', body: JSON.stringify(body) }),
 };
 
 export const curationApi = {

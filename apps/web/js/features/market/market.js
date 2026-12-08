@@ -130,8 +130,8 @@ function renderProducts(products) {
         </div>
         <div class="product-card__footer">
           <a href="${detailUrl}" class="btn btn--outline btn--sm">Detail</a>
-          <button class="btn btn--primary btn--sm" data-add="${escapeHtml(p.id)}" ${p.stock <= 0 ? 'disabled' : ''}>
-            ${p.stock <= 0 ? 'Habis' : '+ Keranjang'}
+          <button class="btn btn--primary btn--sm" data-add="${escapeHtml(p.id)}" ${p.stock <= 0 || !p.purchasable ? 'disabled' : ''}>
+            ${!p.purchasable ? 'Tidak tersedia' : p.stock <= 0 ? 'Habis' : '+ Keranjang'}
           </button>
         </div>
       </div>

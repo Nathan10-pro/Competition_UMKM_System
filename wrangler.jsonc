@@ -8,6 +8,9 @@
     "CLOUDFLARE_WORKERS": "true",
     "NODE_ENV": "production"
   },
+  "triggers": {
+    "crons": ["0 * * * *"]
+  },
   "alias": {
     "iconv-lite": "./cloudflare/iconv-lite-shim.cjs"
   },

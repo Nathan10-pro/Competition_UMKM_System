@@ -8,7 +8,7 @@ Platform UMKM Lokal — Marketplace + Tools Operasional Merchant + Laporan Dampa
 - **Hub UMKM** — Katalog & stok, Kasir Mini (POS tunai/QRIS simulasi), Kalkulator HPP
 - **Laporan Dampak** — Ringkasan transaksi & dampak ekonomi lokal
 - **Kolaborasi Rantai Pasok** (P1) — Kolaborasi antar UMKM
-- **Kurasi Daerah** (P1) — Kurator daerah
+- **Admin** — Pengelolaan akun, moderasi, verifikasi toko, dan pembayaran transfer
 
 ## Stack
 
@@ -49,21 +49,24 @@ Firebase Auth mengelola hashing password dan refresh token. Password baru minima
 
 API menerima Firebase ID token dan memeriksa pencabutan token. Profil/role disimpan di `users` pada Firestore; role `buyer` dan `merchant` dapat dipilih saat daftar. Backend memakai role dari profil Firestore untuk otorisasi—role di `localStorage` hanya untuk tampilan dan tidak memberi akses API.
 
-#### Membuat akun curator
+#### Membuat akun admin
 
-Pendaftaran publik hanya menyediakan role `buyer` dan `merchant`. Buat curator secara manual agar pengguna tidak bisa menaikkan role sendiri:
+Pendaftaran publik hanya menyediakan role `buyer` dan `merchant` (ditampilkan sebagai Pembeli dan Penjual). Admin tidak bisa dipilih saat mendaftar; promosikan akun tepercaya secara manual:
 
-1. Tambahkan akun melalui **Firebase Console → Authentication → Users → Add user**. Tandai email sebagai terverifikasi setelah identitas curator dipastikan.
+1. Buat akun melalui halaman Daftar sebagai pembeli, lalu pastikan identitasnya di **Firebase Console → Authentication → Users**.
 2. Salin UID akun tersebut, lalu di **Firestore Database** buat dokumen `users/{UID}` dengan field:
 
 ```text
 id: "{UID}"                 (string)
-name: "Nama Curator"        (string)
-email: "curator@contoh.id"  (string, huruf kecil)
-role: "curator"             (string)
+name: "Nama Admin"          (string)
+email: "admin@contoh.id"    (string, huruf kecil)
+role: "admin"               (string)
+status: "active"            (string)
 ```
 
-Jangan menyimpan password di dokumen Firestore. Pastikan dokumen dibuat di project Firebase yang sama dengan konfigurasi Web dan API. Curator kemudian masuk melalui halaman login biasa; fitur kurasi tetap diperiksa lagi oleh API berdasarkan role di Firestore.
+Ubah role di dokumen profil `users/{UID}` menjadi `admin` secara manual hanya untuk akun tepercaya. Jangan menyimpan password di Firestore atau memberi fitur perubahan role di aplikasi. Pastikan project Firebase sama dengan konfigurasi Web dan API. Akun admin kemudian masuk melalui halaman login biasa; semua endpoint admin tetap memeriksa role dari Firestore.
+
+Jika masih ada profil lama dengan role `curator`, ubah role profil tepercaya tersebut menjadi `admin` secara manual setelah memverifikasi pemilik akun.
 
 `npm run seed` hanya mengisi data contoh Firestore, bukan membuat akun Firebase Authentication yang bisa dipakai untuk login. Buat akun Auth secara terpisah dan gunakan UID yang sama pada dokumen profil.
 
@@ -73,11 +76,25 @@ Keluar memanggil Firebase Admin untuk mencabut refresh token pengguna, sehingga 
 >
 > Backend auth memerlukan ketiga kredensial Firebase Admin di atas. Tanpa kredensial, data API dapat memakai in-memory untuk development, tetapi endpoint auth tidak aktif. Jika API tidak berjalan di `localhost:4000`, sesuaikan `API_BASE` di `apps/web/js/lib/api.js`.
 
+### Role dan moderasi
+
+- Role akun tunggal adalah `admin`, `merchant` (label UI: Penjual), atau `buyer` (Pembeli).
+- Penjual mengelola toko, produk, stok, kasir, pesanan masuk, rekening, dan kontak WhatsApp. Penjual tidak dapat checkout marketplace atau melihat katalog toko lain saat login.
+- Pembeli dapat menjelajah, checkout, membayar, dan mengelola pesanan miliknya.
+- Admin mengelola peringatan, suspend 7 hari, aktivasi kembali, dan verifikasi toko. Perubahan role dan penghapusan akun tetap manual.
+- Akun tersuspend masih dapat login dan melihat pesanan lama, tetapi tidak dapat memulai transaksi atau aktivitas penjual baru. Pesanan yang sudah berjalan tetap dapat diproses.
+
+### Transfer marketplace
+
+Checkout satu keranjang dipecah menjadi pesanan terpisah per penjual. Penjual mengatur rekening dan nomor WhatsApp di tab **Pembayaran** pada Hub UMKM; perubahan berlaku untuk pesanan baru. Pembeli transfer langsung, lalu mengirim bukti secara manual melalui chat WhatsApp. Penjual mencocokkan dana dan mengonfirmasi pesanan di dashboard. Stok fisik berkurang dan cashflow dicatat setelah konfirmasi; kedaluwarsa atau pembatalan pembeli melepaskan stok hold 24 jam.
+
+Tidak ada gambar bukti yang diunggah atau disimpan oleh aplikasi. WhatsApp adalah kanal eksternal: pembeli harus melampirkan bukti sendiri dan penjual tetap wajib memeriksa dana masuk sebelum mengonfirmasi.
+
 ### Kasir Mini
 
 Kasir Mini hanya bisa dipakai merchant yang sudah login dan membuat transaksi melalui `POST /api/orders/pos`. Tunai langsung dikonfirmasi; QRIS saat ini hanya simulasi dengan konfirmasi manual merchant, belum terhubung ke payment gateway.
 
-Stok, Order berstatus `paid`/`completed`, dan cashflow kategori `penjualan_pos` ditulis dalam satu commit atomik. Jika stok berubah sebelum commit, transaksi ditolak agar produk tidak terjual dua kali. Checkout marketplace tetap berstatus `paymentStatus: pending` dan belum mengurangi stok atau mencatat pendapatan sampai integrasi pembayaran dibuat. Pembatalan pesanan online membatalkan cashflow dan memulihkan stok hanya untuk pesanan lama yang memang sudah memotong stok.
+Stok, Order berstatus `paid`/`completed`, dan cashflow kategori `penjualan_pos` ditulis dalam satu commit atomik. Jika stok berubah sebelum commit, transaksi ditolak agar produk tidak terjual dua kali. POS juga menghormati stok marketplace yang sedang di-hold.
 
 ### Deploy frontend dan API ke Cloudflare
 
@@ -92,7 +109,7 @@ npm run deploy:cloudflare
 ```
 
 2. Deploy awal memberi URL `https://karyaloka.<akun>.workers.dev`. Tambahkan URL itu sebagai variable `CORS_ORIGIN` lewat Cloudflare Dashboard → **Workers & Pages → karyaloka → Settings → Variables and Secrets**.
-3. Tambahkan Firebase credentials sebagai **Worker secrets** lewat dashboard yang sama. Build `npm run build:cloudflare` menyiapkan file statis dan `wrangler.jsonc` menghubungkannya dengan Worker:
+3. Tambahkan kredensial Admin sebagai **Worker secrets** dan konfigurasi Web sebagai **Worker variables** lewat dashboard yang sama. Build `npm run build:cloudflare` menyiapkan file statis dan `wrangler.jsonc` menghubungkannya dengan Worker:
 
 ```text
 FIREBASE_PROJECT_ID
@@ -122,7 +139,7 @@ Seed berisi data contoh marketplace:
 - 12 transaksi
 - 5 kolaborasi (stub)
 
-Seed bukan akun Firebase Authentication dan menghapus data Firestore sebelumnya. Jalankan hanya pada project development. Untuk menguji login, buat akun di halaman Daftar; untuk akses curator, promosikan UID akun yang dipercaya secara manual.
+Seed bukan akun Firebase Authentication dan menghapus data Firestore sebelumnya. Jalankan hanya pada project development. Seed tidak membuat akun admin. Untuk menguji login, buat akun di halaman Daftar; untuk akses admin, promosikan UID akun yang dipercaya secara manual sesuai petunjuk di atas.
 
 ### 4. Jalankan
 

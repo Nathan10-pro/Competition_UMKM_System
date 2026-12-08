@@ -1,9 +1,9 @@
 import { ordersApi } from '../../lib/api.js';
-import { formatCurrency, isLoggedIn } from '../../lib/auth.js';
+import { formatCurrency, getRole, isLoggedIn } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
 import { showToast, openModal, closeModal, setupModalClose } from '../../components/ui.js';
 import { escapeHtml } from '../../lib/stock-ui.js';
-import { getCart, updateQty, clearCart, cartCount, cartTotal } from './cart.js';
+import { getCart, updateQty, clearCart, removeCartItems, cartCount, cartTotal } from './cart.js';
 
 /**
  * Shared cart modal wiring for product.html and store.html.
@@ -76,28 +76,68 @@ export function setupCartModal({ onCheckoutSuccess } = {}) {
   });
 
   document.getElementById('btn-checkout')?.addEventListener('click', async () => {
+    const checkoutButton = document.getElementById('btn-checkout');
+    if (checkoutButton.disabled) return;
     if (!isLoggedIn()) {
       showToast('Silakan masuk terlebih dahulu', 'error');
       setTimeout(() => (window.location.href = './login.html'), 800);
+      return;
+    }
+    if (getRole() !== 'buyer') {
+      showToast('Hanya pembeli yang dapat membuat pesanan marketplace', 'error');
       return;
     }
 
     const cart = getCart();
     if (!cart.length) return;
 
-    try {
-      await ordersApi.create({
-        items: cart.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-        note: '',
-      });
-      clearCart();
-      updateCartBadge();
-      closeModal('cart-modal');
-      showToast('Pesanan berhasil dibuat!', 'success');
-      if (onCheckoutSuccess) await onCheckoutSuccess();
-    } catch (err) {
-      showToast(err.message || 'Gagal checkout', 'error');
+    checkoutButton.disabled = true;
+    if (cart.some((item) => !item.merchantId)) {
+      showToast('Keranjang lama perlu diperbarui. Hapus item lalu tambahkan kembali dari etalase.', 'error');
+      checkoutButton.disabled = false;
+      return;
     }
+
+    const groups = new Map();
+    for (const item of cart) {
+      const group = groups.get(item.merchantId) || [];
+      group.push(item);
+      groups.set(item.merchantId, group);
+    }
+
+    const createdOrders = [];
+    const completedProductIds = [];
+    for (const items of groups.values()) {
+      try {
+        const { data: order } = await ordersApi.create({
+          items: items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+          note: '',
+        });
+        createdOrders.push(order);
+        completedProductIds.push(...items.map((item) => item.productId));
+      } catch (err) {
+        if (!createdOrders.length) {
+          showToast(err.message || 'Gagal checkout', 'error');
+          checkoutButton.disabled = false;
+          return;
+        }
+
+        removeCartItems(completedProductIds);
+        updateCartBadge();
+        closeModal('cart-modal');
+        if (onCheckoutSuccess) await onCheckoutSuccess();
+        window.location.href = './orders.html?checkout=partial';
+        return;
+      }
+    }
+
+    clearCart();
+    updateCartBadge();
+    closeModal('cart-modal');
+    if (onCheckoutSuccess) await onCheckoutSuccess();
+    window.location.href = createdOrders.length === 1
+      ? `./orders.html?order=${encodeURIComponent(createdOrders[0].id)}`
+      : './orders.html?checkout=split';
   });
 
   updateCartBadge();

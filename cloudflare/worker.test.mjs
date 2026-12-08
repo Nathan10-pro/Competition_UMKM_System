@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from './worker.mjs';
+import { store } from '../apps/api/src/lib/store.js';
+import { createOrder } from '../apps/api/src/modules/orders/orders.service.js';
 
 const assets = {
   async fetch() {
@@ -46,7 +48,9 @@ test('Worker serves static assets and runtime Firebase web configuration', async
     firebaseEnv
   );
   assert.equal(configResponse.status, 200);
-  assert.match(await configResponse.text(), /"apiKey":"public-key"/);
+  const firebaseConfig = await configResponse.text();
+  assert.match(firebaseConfig, /"apiKey":"public-key"/);
+  assert.match(firebaseConfig, /"appId":"web-app"/);
 });
 
 test('Worker serves 7-day impact analytics and collaboration list', async () => {
@@ -90,4 +94,47 @@ test('Worker serves public merchant storefront endpoints without private cost da
     env
   );
   assert.equal(missing.status, 404);
+});
+
+test('scheduled Worker releases marketplace inventory holds after expiry', async () => {
+  const merchantId = 'worker-expiry-merchant';
+  await store.users().create({
+    id: merchantId,
+    name: 'Penjual Jadwal',
+    email: 'worker-expiry@karyaloka.test',
+    role: 'merchant',
+    status: 'active',
+  });
+  await store.merchants().create({
+    id: merchantId,
+    userId: merchantId,
+    businessName: 'Penjual Jadwal',
+    city: 'Bandung',
+    paymentProfile: {
+      bankName: 'Bank Uji',
+      accountName: 'Penjual Jadwal',
+      accountNumber: '1234567890',
+      whatsappNumber: '6281234567890',
+    },
+  });
+  const product = await store.products().create({
+    id: 'worker-expiry-product',
+    merchantId,
+    name: 'Produk Jadwal',
+    price: 1_000,
+    stock: 2,
+    reservedStock: 0,
+  });
+  const order = await createOrder('worker-expiry-buyer', {
+    items: [{ productId: product.id, quantity: 1 }],
+  });
+  await store.orders().update(order.id, {
+    expiresAt: new Date(Date.now() - 1000).toISOString(),
+    expiresAtEpochMs: Date.now() - 1000,
+  });
+
+  await worker.scheduled({}, env);
+
+  assert.equal((await store.orders().getById(order.id)).paymentStatus, 'expired');
+  assert.equal((await store.products().getById(product.id)).reservedStock, 0);
 });

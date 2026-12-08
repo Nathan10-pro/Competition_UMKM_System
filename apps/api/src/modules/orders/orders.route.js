@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { createOrderSchema, createPosOrderSchema, updateStatusSchema } from './orders.schema.js';
 import * as service from './orders.service.js';
-import { authenticate, requireRole } from '../../middleware/auth.js';
+import { authenticate, requireActive, requireRole } from '../../middleware/auth.js';
 
 const router = Router();
 
-router.post('/pos', authenticate, requireRole('merchant'), async (req, res, next) => {
+router.post('/pos', authenticate, requireRole('merchant'), requireActive, async (req, res, next) => {
   try {
     const data = createPosOrderSchema.parse(req.body);
     const order = await service.createPosOrder(req.user.id, data);
@@ -16,11 +16,20 @@ router.post('/pos', authenticate, requireRole('merchant'), async (req, res, next
 });
 
 // Buyer: buat pesanan
-router.post('/', authenticate, requireRole('buyer', 'merchant'), async (req, res, next) => {
+router.post('/', authenticate, requireRole('buyer'), requireActive, async (req, res, next) => {
   try {
     const data = createOrderSchema.parse(req.body);
     const order = await service.createOrder(req.user.id, data);
     res.status(201).json({ data: order });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/confirm-payment', authenticate, requireRole('merchant'), async (req, res, next) => {
+  try {
+    const order = await service.confirmMarketplacePayment(req.user.id, req.params.id);
+    res.json({ data: order });
   } catch (err) {
     next(err);
   }

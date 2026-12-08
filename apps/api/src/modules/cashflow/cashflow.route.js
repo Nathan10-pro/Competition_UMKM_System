@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { createCashflowSchema, listQuerySchema } from './cashflow.schema.js';
 import * as service from './cashflow.service.js';
-import { authenticate, requireRole } from '../../middleware/auth.js';
+import { authenticate, requireActive, requireRole } from '../../middleware/auth.js';
 
 const router = Router();
 
@@ -36,7 +36,7 @@ router.get('/summary', async (req, res, next) => {
   }
 });
 
-router.post('/', async (req, res, next) => {
+router.post('/', requireActive, async (req, res, next) => {
   try {
     const data = createCashflowSchema.parse(req.body);
     const item = await service.createCashflow(req.user.id, data);
@@ -46,7 +46,7 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', requireActive, async (req, res, next) => {
   try {
     const result = await service.deleteCashflow(req.params.id, req.user.id);
     res.json(result);

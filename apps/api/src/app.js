@@ -14,6 +14,7 @@ import cashflowRoute from './modules/cashflow/cashflow.route.js';
 import collaborationRoute from './modules/collaboration/collaboration.route.js';
 import curationRoute from './modules/curation/curation.route.js';
 import merchantsRoute from './modules/merchants/merchants.route.js';
+import adminRoute from './modules/admin/admin.route.js';
 
 const app = express();
 const webRoot = fileURLToPath(new URL('../../web/', import.meta.url));
@@ -35,7 +36,8 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         'script-src': ["'self'", 'https://www.gstatic.com'],
-        'img-src': ["'self'", 'data:', 'https:'],
+        'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+        'frame-src': ["'self'", 'blob:'],
         'connect-src': [
           "'self'",
           'https://identitytoolkit.googleapis.com',
@@ -71,6 +73,7 @@ app.use('/api/cashflow', cashflowRoute);
 app.use('/api/collaboration', collaborationRoute);
 app.use('/api/curation', curationRoute);
 app.use('/api/merchants', merchantsRoute);
+app.use('/api/admin', adminRoute);
 
 app.get('/js/lib/firebase-config.js', (req, res, next) => {
   const firebaseConfig = {

@@ -11,7 +11,7 @@ renderNavbar();
 
 function landingPageForRole(role) {
   if (role === 'merchant') return '/umkm.html';
-  if (role === 'curator') return '/reports.html';
+  if (role === 'admin') return '/admin.html';
   return '/';
 }
 

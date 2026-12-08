@@ -282,3 +282,145 @@ export async function commitFirestoreRestPosSale({ stockUpdates, order, cashflow
     throw new Error(`Firestore REST POS commit failed (${response.status})`);
   }
 }
+
+function documentWrite(documentsUrl, collection, id, data, options = {}) {
+  return {
+    update: {
+      name: `${documentsUrl}/${collection}/${encodeURIComponent(id)}`,
+      fields: encodeDocument(data).fields,
+    },
+    ...(options.updateTime
+      ? {
+          updateMask: { fieldPaths: Object.keys(data) },
+          currentDocument: { updateTime: options.updateTime },
+        }
+      : { currentDocument: { exists: false } }),
+  };
+}
+
+async function commitMarketplaceWrites(writes, label) {
+  const account = getServiceAccount();
+  const documentsUrl =
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(account.projectId)}` +
+    '/databases/(default)/documents';
+  const token = await getAccessToken(account);
+  const response = await fetch(`${documentsUrl}:commit`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ writes: writes(documentsUrl) }),
+  });
+  if (response.status === 409 || response.status === 400) {
+    const body = await response.text();
+    if (/FAILED_PRECONDITION|ABORTED|ALREADY_EXISTS|condition/i.test(body)) {
+      const error = new Error('Data order atau stok berubah. Muat ulang lalu coba lagi.');
+      error.status = 409;
+      throw error;
+    }
+  }
+  if (!response.ok) {
+    throw new Error(`Firestore REST ${label} commit failed (${response.status})`);
+  }
+}
+
+export function commitFirestoreRestMarketplaceReservation({ reservations, order }) {
+  return commitMarketplaceWrites(
+    (documentsUrl) => [
+      ...reservations.map((item) =>
+        documentWrite(
+          documentsUrl,
+          'products',
+          item.id,
+          {
+            reservedStock: item.expectedReservedStock + item.quantity,
+            updatedAt: item.updatedAt,
+          },
+          { updateTime: item.expectedUpdateTime }
+        )
+      ),
+      documentWrite(documentsUrl, order.collection, order.data.id, order.data),
+    ],
+    'marketplace reservation'
+  );
+}
+
+export function commitFirestoreRestMarketplacePayment({ order, stockUpdates, cashflows }) {
+  return commitMarketplaceWrites(
+    (documentsUrl) => [
+      ...stockUpdates.map((item) =>
+        documentWrite(
+          documentsUrl,
+          'products',
+          item.id,
+          {
+            stock: item.expectedStock - item.quantity,
+            reservedStock: item.expectedReservedStock - item.quantity,
+            updatedAt: order.data.updatedAt,
+          },
+          { updateTime: item.expectedUpdateTime }
+        )
+      ),
+      documentWrite(
+        documentsUrl,
+        'orders',
+        order.id,
+        order.data,
+        { updateTime: order.expectedUpdateTime }
+      ),
+      ...cashflows.map((cashflow) =>
+        documentWrite(documentsUrl, cashflow.collection, cashflow.data.id, cashflow.data)
+      ),
+    ],
+    'marketplace payment'
+  );
+}
+
+export function commitFirestoreRestMarketplaceRelease({ order, reservations }) {
+  return commitMarketplaceWrites(
+    (documentsUrl) => [
+      ...reservations.map((item) =>
+        documentWrite(
+          documentsUrl,
+          'products',
+          item.id,
+          {
+            reservedStock: item.expectedReservedStock - item.quantity,
+            updatedAt: order.data.updatedAt,
+          },
+          { updateTime: item.expectedUpdateTime }
+        )
+      ),
+      documentWrite(
+        documentsUrl,
+        'orders',
+        order.id,
+        order.data,
+        { updateTime: order.expectedUpdateTime }
+      ),
+    ],
+    'marketplace release'
+  );
+}
+
+export function commitFirestoreRestProductUpdate({ id, patch, expectedUpdateTime }) {
+  return commitMarketplaceWrites(
+    (documentsUrl) => [
+      documentWrite(documentsUrl, 'products', id, patch, { updateTime: expectedUpdateTime }),
+    ],
+    'product update'
+  );
+}
+
+export function commitFirestoreRestProductDelete({ id, expectedUpdateTime }) {
+  return commitMarketplaceWrites(
+    (documentsUrl) => [
+      {
+        delete: `${documentsUrl}/products/${encodeURIComponent(id)}`,
+        currentDocument: { updateTime: expectedUpdateTime },
+      },
+    ],
+    'product delete'
+  );
+}

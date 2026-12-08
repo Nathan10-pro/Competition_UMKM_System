@@ -38,6 +38,8 @@ function attachProfile(req, profile) {
     email: profile.email,
     role: profile.role,
     name: profile.name,
+    status: profile.status || 'active',
+    suspensionEndsAt: profile.suspensionEndsAt || null,
   };
 }
 
@@ -102,4 +104,32 @@ export function requireRole(...roles) {
     }
     next();
   };
+}
+
+export async function requireActive(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Belum terautentikasi' });
+  }
+  if (req.user.role === 'admin' || req.user.status !== 'suspended') return next();
+
+  const suspensionEndsAt = Date.parse(req.user.suspensionEndsAt || '');
+  if (Number.isFinite(suspensionEndsAt) && suspensionEndsAt <= Date.now()) {
+    try {
+      await store.users().update(req.user.id, {
+        status: 'active',
+        suspensionEndsAt: null,
+      });
+      req.user.status = 'active';
+      req.user.suspensionEndsAt = null;
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  }
+
+  return res.status(403).json({
+    error: 'Akun sedang disuspend dan tidak dapat melakukan aktivitas baru',
+    code: 'ACCOUNT_SUSPENDED',
+    suspensionEndsAt: req.user.suspensionEndsAt || null,
+  });
 }

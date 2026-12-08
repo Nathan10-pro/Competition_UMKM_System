@@ -2,10 +2,14 @@ import { store } from '../../lib/store.js';
 import { AppError } from '../../middleware/error.js';
 
 function toPublicProduct(product, merchant, includePrivateHpp = false) {
-  const { hpp, hppCost, costPrice, ownerEmail, ownerPhone, ...safeFields } = product;
+  const { hpp, hppCost, costPrice, ownerEmail, ownerPhone, reservedStock, ...safeFields } = product;
+  const heldStock = Number(reservedStock || 0);
 
   const base = {
     ...safeFields,
+    stock: includePrivateHpp
+      ? Number(product.stock || 0)
+      : Math.max(0, Number(product.stock || 0) - heldStock),
     minStockAlert: product.minStockAlert ?? 5,
     merchant: merchant
       ? {
@@ -21,6 +25,7 @@ function toPublicProduct(product, merchant, includePrivateHpp = false) {
 
   if (includePrivateHpp) {
     base.hpp = hpp ?? hppCost ?? 0;
+    base.reservedStock = heldStock;
   }
 
   return base;
@@ -29,6 +34,9 @@ function toPublicProduct(product, merchant, includePrivateHpp = false) {
 export async function listPublicProducts(query, viewer = null) {
   let products = await store.products().getAll();
 
+  if (viewer?.role === 'merchant') {
+    products = products.filter((product) => product.merchantId === viewer.id);
+  }
   if (query.merchantId) {
     products = products.filter((p) => p.merchantId === query.merchantId);
   }
@@ -54,8 +62,18 @@ export async function listPublicProducts(query, viewer = null) {
     Boolean(query.merchantId) &&
     query.merchantId === viewer.id;
 
+  const merchantUsers = await store.users().find((user) => user.role === 'merchant');
+  const merchantUserMap = Object.fromEntries(merchantUsers.map((user) => [user.id, user]));
+
   return products
-    .map((p) => toPublicProduct(p, merchantMap[p.merchantId], canSeeOwnHpp))
+    .map((p) => {
+      const ownerStatus = merchantUserMap[p.merchantId]?.status || 'active';
+      const purchasable = ownerStatus !== 'suspended';
+      return {
+        ...toPublicProduct(p, merchantMap[p.merchantId], canSeeOwnHpp),
+        purchasable,
+      };
+    })
     .slice(0, query.limit);
 }
 
@@ -66,48 +84,88 @@ export async function getProduct(id, viewer = null) {
   if (!product) throw new AppError('Produk tidak ditemukan', 404);
 
   const merchant = await store.merchants().getById(product.merchantId);
+  if (viewer?.role === 'merchant' && viewer.id !== product.merchantId) {
+    throw new AppError('Penjual hanya dapat melihat katalog tokonya sendiri', 403);
+  }
   const canSeeOwnHpp = Boolean(viewer) && viewer.role === 'merchant' && viewer.id === product.merchantId;
-  return toPublicProduct(product, merchant, canSeeOwnHpp);
+  const owner = await store.users().getById(product.merchantId);
+  return {
+    ...toPublicProduct(product, merchant, canSeeOwnHpp),
+    purchasable: (owner?.status || 'active') !== 'suspended',
+  };
 }
 
 export async function createProduct(merchantId, data) {
+  const user = await store.users().getById(merchantId);
+  if (user?.status === 'suspended') {
+    throw new AppError('Akun penjual sedang disuspend; produk baru tidak dapat dibuat', 403);
+  }
   const merchant = await store.merchants().getById(merchantId);
   if (!merchant) throw new AppError('Profil merchant tidak ditemukan', 404);
 
   return store.products().create({
     ...data,
     merchantId,
+    reservedStock: 0,
   });
 }
 
 export async function updateProduct(id, merchantId, data) {
-  const product = await store.products().getById(id);
+  const snapshot = await store.products().getByIdWithVersion(id);
+  const product = snapshot?.data;
   if (!product) throw new AppError('Produk tidak ditemukan', 404);
   if (product.merchantId !== merchantId) {
     throw new AppError('Anda tidak memiliki akses ke produk ini', 403);
   }
+  if (
+    Number.isSafeInteger(data.stock) &&
+    data.stock < Number(product.reservedStock || 0)
+  ) {
+    throw new AppError('Stok tidak dapat lebih rendah dari stok yang sedang direservasi', 409);
+  }
 
-  return store.products().update(id, data);
+  return store.updateProductIfUnchanged({
+    id,
+    patch: data,
+    expectedUpdateTime: snapshot.updateTime,
+    expectedReservedStock: Number(product.reservedStock || 0),
+  });
 }
 
 export async function deleteProduct(id, merchantId) {
-  const product = await store.products().getById(id);
+  const snapshot = await store.products().getByIdWithVersion(id);
+  const product = snapshot?.data;
   if (!product) throw new AppError('Produk tidak ditemukan', 404);
   if (product.merchantId !== merchantId) {
     throw new AppError('Anda tidak memiliki akses ke produk ini', 403);
   }
+  const reservedStock = Number(product.reservedStock || 0);
+  if (reservedStock > 0) {
+    throw new AppError('Produk tidak dapat dihapus selama ada pesanan menunggu pembayaran', 409);
+  }
 
-  await store.products().remove(id);
+  await store.deleteUnreservedProduct({
+    id,
+    expectedUpdateTime: snapshot.updateTime,
+    expectedReservedStock: reservedStock,
+  });
   return { success: true };
 }
 
 export async function adjustStock(id, merchantId, delta) {
-  const product = await store.products().getById(id);
+  const snapshot = await store.products().getByIdWithVersion(id);
+  const product = snapshot?.data;
   if (!product) throw new AppError('Produk tidak ditemukan', 404);
   if (product.merchantId !== merchantId) {
     throw new AppError('Anda tidak memiliki akses ke produk ini', 403);
   }
 
-  const newStock = Math.max(0, (product.stock || 0) + delta);
-  return store.products().update(id, { stock: newStock });
+  const reservedStock = Number(product.reservedStock || 0);
+  const newStock = Math.max(reservedStock, (product.stock || 0) + delta);
+  return store.updateProductIfUnchanged({
+    id,
+    patch: { stock: newStock },
+    expectedUpdateTime: snapshot.updateTime,
+    expectedReservedStock: reservedStock,
+  });
 }
