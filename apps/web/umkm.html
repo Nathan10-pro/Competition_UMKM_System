@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hub UMKM — KaryaLoka</title>
+  <title>Dashboard Penjual — KaryaLoka</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -19,42 +19,46 @@
   <div id="navbar"></div>
 
   <main class="page container">
-    <div class="page__header flex items-center justify-between" style="flex-wrap:wrap;gap:12px">
+    <section class="dashboard-welcome" aria-labelledby="merchant-dashboard-title">
       <div>
         <p class="page__kicker">Ruang kerja pelaku usaha</p>
-        <h1 class="page__title">Hub UMKM</h1>
-        <p class="page__subtitle">Kelola produk, kasir Tunai/QRIS, hitung HPP, dan pantau pesanan</p>
+        <h1 class="page__title" id="merchant-dashboard-title">Dashboard Penjual</h1>
+        <p class="page__subtitle">Pantau toko dan lanjutkan pekerjaan penting dari satu tempat.</p>
       </div>
-      <a href="./store.html" class="btn btn--outline btn--sm" id="btn-my-storefront">Lihat Etalase Toko Saya</a>
-    </div>
-
-    <div class="hub-tabs" id="hub-tabs">
-      <button class="hub-tab is-active" data-tab="products">Katalog &amp; Stok</button>
-      <button class="hub-tab" data-tab="pos">Kasir Mini</button>
-      <button class="hub-tab" data-tab="hpp">Kalkulator HPP</button>
-      <button class="hub-tab" data-tab="orders">Pesanan Masuk</button>
-      <button class="hub-tab" data-tab="payment">Pembayaran</button>
-    </div>
-
-    <div class="hub-panel" id="panel-payment">
-      <div class="card" style="padding:20px;max-width:680px">
-        <h2 class="font-semibold">Rekening dan kontak pembayaran</h2>
-        <p class="text-muted mt-2 mb-4">Pembeli transfer langsung ke rekening ini dan mengirim bukti melalui WhatsApp. Pastikan dana masuk sebelum mengonfirmasi pesanan.</p>
-        <form id="seller-payment-form" class="flex flex-col gap-3">
-          <label class="form-label">Nama bank<input class="form-input" name="bankName" required minlength="2" maxlength="80" /></label>
-          <label class="form-label">Nama pemilik rekening<input class="form-input" name="accountName" required minlength="2" maxlength="100" /></label>
-          <label class="form-label">Nomor rekening<input class="form-input" name="accountNumber" required minlength="4" maxlength="40" /></label>
-          <label class="form-label">Nomor WhatsApp
-            <input class="form-input" name="whatsappNumber" type="tel" required minlength="8" maxlength="16" pattern="(\+?[1-9][0-9]{7,14}|0[1-9][0-9]{7,12})" placeholder="081234567890" />
-          </label>
-          <span class="text-muted" style="font-size:0.82rem">Nomor lokal 08… otomatis diubah ke format WhatsApp internasional.</span>
-          <div><button class="btn btn--primary" type="submit">Simpan detail pembayaran</button></div>
-        </form>
+      <div class="dashboard-welcome__actions">
+        <a href="./store.html" class="btn btn--outline btn--sm" id="btn-my-storefront">Lihat Etalase Toko Saya</a>
+        <button type="button" class="btn btn--primary btn--sm" id="btn-dashboard-add-product">+ Tambah Produk</button>
       </div>
+    </section>
+
+    <section class="dashboard-metrics" aria-label="Ringkasan toko">
+      <article class="dashboard-metric">
+        <span class="dashboard-metric__label">Produk di katalog</span>
+        <strong class="dashboard-metric__value" id="merchant-product-count">…</strong>
+        <span class="dashboard-metric__hint">Produk di katalog toko</span>
+      </article>
+      <article class="dashboard-metric">
+        <span class="dashboard-metric__label">Stok habis</span>
+        <strong class="dashboard-metric__value" id="merchant-out-of-stock-count">…</strong>
+        <span class="dashboard-metric__hint">Produk yang perlu diisi ulang</span>
+      </article>
+      <article class="dashboard-metric">
+        <span class="dashboard-metric__label">Pesanan perlu ditindaklanjuti</span>
+        <strong class="dashboard-metric__value" id="merchant-action-order-count">…</strong>
+        <span class="dashboard-metric__hint">Pesanan yang belum selesai</span>
+      </article>
+    </section>
+
+    <div class="hub-tabs" id="hub-tabs" role="tablist" aria-label="Fitur Hub UMKM">
+      <button type="button" class="hub-tab is-active" id="tab-products" role="tab" aria-controls="panel-products" aria-selected="true" tabindex="0" data-tab="products">Katalog &amp; Stok</button>
+      <button type="button" class="hub-tab" id="tab-pos" role="tab" aria-controls="panel-pos" aria-selected="false" tabindex="-1" data-tab="pos">Kasir Mini</button>
+      <button type="button" class="hub-tab" id="tab-hpp" role="tab" aria-controls="panel-hpp" aria-selected="false" tabindex="-1" data-tab="hpp">Kalkulator HPP</button>
+      <button type="button" class="hub-tab" id="tab-orders" role="tab" aria-controls="panel-orders" aria-selected="false" tabindex="-1" data-tab="orders">Pesanan Masuk</button>
+      <button type="button" class="hub-tab" id="tab-payment" role="tab" aria-controls="panel-payment" aria-selected="false" tabindex="-1" data-tab="payment">Pembayaran</button>
     </div>
 
     <!-- Katalog -->
-    <div class="hub-panel is-active" id="panel-products">
+    <div class="hub-panel is-active" id="panel-products" role="tabpanel" aria-labelledby="tab-products" tabindex="0">
       <div class="flex justify-between items-center mb-4">
         <h2 class="font-semibold">Produk Saya</h2>
         <button class="btn btn--primary btn--sm" id="btn-add-product">+ Tambah Produk</button>
@@ -79,7 +83,7 @@
     </div>
 
     <!-- Kasir Mini -->
-    <div class="hub-panel" id="panel-pos">
+    <div class="hub-panel" id="panel-pos" role="tabpanel" aria-labelledby="tab-pos" tabindex="0" hidden>
       <div class="pos-layout">
         <div>
           <h2 class="font-semibold mb-4">Pilih Produk</h2>
@@ -110,8 +114,8 @@
           </div>
 
           <div class="pos-payment-box" id="pos-payment-box" style="display:none">
-            <label class="form-label">Metode Pembayaran</label>
-            <div class="payment-method-group" role="group" aria-label="Pilih Metode Pembayaran">
+            <p class="form-label" id="pos-payment-label">Metode Pembayaran</p>
+            <div class="payment-method-group" role="group" aria-labelledby="pos-payment-label">
               <button type="button" class="payment-option is-selected" data-pay="cash" aria-pressed="true">
                 <div class="payment-option__title">Tunai</div>
                 <div class="payment-option__sub">Pembayaran langsung</div>
@@ -152,7 +156,7 @@
     <section class="card pos-receipt" id="pos-receipt" aria-live="polite" style="display:none"></section>
 
     <!-- HPP Calculator -->
-    <div class="hub-panel" id="panel-hpp">
+    <div class="hub-panel" id="panel-hpp" role="tabpanel" aria-labelledby="tab-hpp" tabindex="0" hidden>
       <div class="hpp-layout">
         <div class="card">
           <h2 class="font-semibold mb-4">Kalkulator HPP &amp; Margin</h2>
@@ -216,7 +220,7 @@
     </div>
 
     <!-- Pesanan Masuk & Pembatalan -->
-    <div class="hub-panel" id="panel-orders">
+    <div class="hub-panel" id="panel-orders" role="tabpanel" aria-labelledby="tab-orders" tabindex="0" hidden>
       <div class="flex justify-between items-center mb-4" style="flex-wrap:wrap;gap:10px">
         <div>
           <h2 class="font-semibold">Pesanan Masuk</h2>
@@ -243,14 +247,31 @@
         </table>
       </div>
     </div>
+
+    <div class="hub-panel" id="panel-payment" role="tabpanel" aria-labelledby="tab-payment" tabindex="0" hidden>
+      <div class="card" style="padding:20px;max-width:680px">
+        <h2 class="font-semibold">Rekening dan kontak pembayaran</h2>
+        <p class="text-muted mt-2 mb-4">Pembeli transfer langsung ke rekening ini dan mengirim bukti melalui WhatsApp. Pastikan dana masuk sebelum mengonfirmasi pesanan.</p>
+        <form id="seller-payment-form" class="flex flex-col gap-3">
+          <label class="form-label" for="seller-bank-name">Nama bank<input class="form-input" id="seller-bank-name" name="bankName" required minlength="2" maxlength="80" /></label>
+          <label class="form-label" for="seller-account-name">Nama pemilik rekening<input class="form-input" id="seller-account-name" name="accountName" required minlength="2" maxlength="100" /></label>
+          <label class="form-label" for="seller-account-number">Nomor rekening<input class="form-input" id="seller-account-number" name="accountNumber" required minlength="4" maxlength="40" /></label>
+          <label class="form-label" for="seller-whatsapp">Nomor WhatsApp
+            <input class="form-input" id="seller-whatsapp" name="whatsappNumber" type="tel" required minlength="8" maxlength="16" pattern="(\+?[1-9][0-9]{7,14}|0[1-9][0-9]{7,12})" placeholder="081234567890" />
+          </label>
+          <span class="text-muted" style="font-size:0.82rem">Nomor lokal 08… otomatis diubah ke format WhatsApp internasional.</span>
+          <div><button class="btn btn--primary" type="submit">Simpan detail pembayaran</button></div>
+        </form>
+      </div>
+    </div>
   </main>
 
   <!-- Add/Edit Product Modal -->
-  <div class="modal-backdrop" id="product-modal">
+  <div class="modal-backdrop" id="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
     <div class="modal">
       <div class="modal__header">
         <h3 class="modal__title" id="product-modal-title">Tambah Produk</h3>
-        <button class="btn btn--ghost btn--icon" data-close-modal="product-modal">✕</button>
+        <button type="button" class="btn btn--ghost btn--icon" data-close-modal="product-modal" aria-label="Tutup formulir produk">✕</button>
       </div>
       <div class="modal__body">
         <form id="product-form">

@@ -15,15 +15,16 @@ if (isLoggedIn()) {
 }
 
 // Role selector
-const roleInput = document.getElementById('role');
+const roleOptions = document.querySelectorAll('.role-option');
+const roleInputs = document.querySelectorAll('input[name="role"]');
 const merchantFields = document.getElementById('merchant-fields');
 
-document.querySelectorAll('.role-option').forEach((opt) => {
-  opt.addEventListener('click', () => {
-    document.querySelectorAll('.role-option').forEach((o) => o.classList.remove('is-selected'));
-    opt.classList.add('is-selected');
-    roleInput.value = opt.dataset.role;
-    merchantFields.style.display = opt.dataset.role === 'merchant' ? 'block' : 'none';
+roleInputs.forEach((input) => {
+  input.addEventListener('change', () => {
+    roleOptions.forEach((option) => {
+      option.classList.toggle('is-selected', option.querySelector('input') === input);
+    });
+    merchantFields.hidden = input.value !== 'merchant';
   });
 });
 
@@ -37,7 +38,7 @@ form.addEventListener('submit', async (e) => {
   btn.disabled = true;
   btn.textContent = 'Memproses…';
 
-  const role = roleInput.value;
+  const role = form.querySelector('input[name="role"]:checked').value;
   const body = {
     name: document.getElementById('name').value.trim(),
     email: document.getElementById('email').value.trim(),

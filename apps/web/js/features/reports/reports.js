@@ -366,7 +366,9 @@ async function loadReports() {
     btn.addEventListener('click', () => {
       currentScope = btn.dataset.scope || 'mine';
       document.querySelectorAll('[data-scope]').forEach((b) => {
-        b.classList.toggle('is-active', b === btn);
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
       });
       applyScopeView();
     });

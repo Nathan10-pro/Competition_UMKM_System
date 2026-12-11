@@ -18,52 +18,53 @@
 <body>
   <div id="navbar"></div>
 
-  <div class="auth-page">
+  <main class="auth-page">
     <div class="auth-card">
       <h1 class="auth-card__title">Daftar</h1>
       <p class="auth-card__subtitle">Buat akun baru di KaryaLoka</p>
 
       <form id="register-form">
-        <div class="form-group">
-          <label class="form-label">Daftar sebagai</label>
+        <fieldset class="form-group role-fieldset">
+          <legend class="form-label">Daftar sebagai</legend>
           <div class="role-selector">
-            <div class="role-option is-selected" data-role="buyer">
+            <label class="role-option is-selected" data-role="buyer">
+              <input class="sr-only" type="radio" name="role" value="buyer" checked required />
               <div class="role-option__label">Pembeli</div>
               <div class="role-option__desc">Belanja produk UMKM</div>
-            </div>
-            <div class="role-option" data-role="merchant">
+            </label>
+            <label class="role-option" data-role="merchant">
+              <input class="sr-only" type="radio" name="role" value="merchant" required />
               <div class="role-option__label">Penjual</div>
               <div class="role-option__desc">Jual & kelola usaha</div>
-            </div>
+            </label>
           </div>
-          <input type="hidden" id="role" value="buyer" />
-        </div>
+        </fieldset>
 
         <div class="form-group">
-          <label class="form-label">Nama Lengkap</label>
+          <label class="form-label" for="name">Nama Lengkap</label>
           <input class="form-input" id="name" required />
         </div>
         <div class="form-group">
-          <label class="form-label">Email</label>
+          <label class="form-label" for="email">Email</label>
           <input type="email" class="form-input" id="email" autocomplete="email" required />
         </div>
         <div class="form-group">
-          <label class="form-label">Password</label>
+          <label class="form-label" for="password">Password</label>
           <input type="password" class="form-input" id="password" autocomplete="new-password" required minlength="10" />
           <small class="form-hint">Minimal 10 karakter, termasuk huruf besar, huruf kecil, dan angka.</small>
         </div>
 
-        <div id="merchant-fields" style="display:none">
+        <div id="merchant-fields" hidden>
           <div class="form-group">
-            <label class="form-label">Nama Usaha</label>
+            <label class="form-label" for="businessName">Nama Usaha</label>
             <input class="form-input" id="businessName" />
           </div>
           <div class="form-group">
-            <label class="form-label">Kota</label>
+            <label class="form-label" for="city">Kota</label>
             <input class="form-input" id="city" />
           </div>
           <div class="form-group">
-            <label class="form-label">Kategori Usaha</label>
+            <label class="form-label" for="category">Kategori Usaha</label>
             <select class="form-select" id="category">
               <option>Makanan</option>
               <option>Minuman</option>
@@ -83,7 +84,7 @@
         Sudah punya akun? <a href="./login.html">Masuk</a>
       </div>
     </div>
-  </div>
+  </main>
 
   <script type="module" src="./js/features/auth/register.js"></script>
 </body>

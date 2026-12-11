@@ -57,18 +57,67 @@ function escapeHtml(s) {
     .replace(/'/g, '&#39;');
 }
 
-// Tabs
+function updateMerchantMetric(id, value) {
+  const metric = document.getElementById(id);
+  if (metric) metric.textContent = String(value);
+}
+
+function updateProductMetrics() {
+  updateMerchantMetric('merchant-product-count', myProducts.length);
+  updateMerchantMetric(
+    'merchant-out-of-stock-count',
+    myProducts.filter((product) => Number(product.stock) <= 0).length
+  );
+}
+
+function updateOrderMetrics() {
+  const activeStatuses = new Set(['pending', 'confirmed', 'processing', 'shipped']);
+  updateMerchantMetric(
+    'merchant-action-order-count',
+    myOrders.filter((order) => activeStatuses.has(order.status)).length
+  );
+}
+
+function activateHubTab(tab, moveFocus = false) {
+  const tabs = Array.from(document.querySelectorAll('.hub-tab'));
+  const panels = Array.from(document.querySelectorAll('.hub-panel'));
+  const activePanelId = tab.getAttribute('aria-controls');
+
+  tabs.forEach((candidate) => {
+    const active = candidate === tab;
+    candidate.classList.toggle('is-active', active);
+    candidate.setAttribute('aria-selected', String(active));
+    candidate.tabIndex = active ? 0 : -1;
+  });
+  panels.forEach((panel) => {
+    const active = panel.id === activePanelId;
+    panel.classList.toggle('is-active', active);
+    panel.hidden = !active;
+  });
+
+  if (moveFocus) tab.focus();
+  if (tab.dataset.tab === 'pos') renderPosProducts();
+  if (tab.dataset.tab === 'hpp') calculateHpp();
+  if (tab.dataset.tab === 'orders') loadOrders();
+  if (tab.dataset.tab === 'payment') loadPaymentProfile();
+}
+
 document.querySelectorAll('.hub-tab').forEach((tab) => {
   tab.addEventListener('click', () => {
-    document.querySelectorAll('.hub-tab').forEach((t) => t.classList.remove('is-active'));
-    document.querySelectorAll('.hub-panel').forEach((p) => p.classList.remove('is-active'));
-    tab.classList.add('is-active');
-    document.getElementById(`panel-${tab.dataset.tab}`).classList.add('is-active');
+    activateHubTab(tab);
+  });
+  tab.addEventListener('keydown', (event) => {
+    const tabs = Array.from(document.querySelectorAll('.hub-tab'));
+    const index = tabs.indexOf(tab);
+    let nextIndex;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+    if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+    if (event.key === 'Home') nextIndex = 0;
+    if (event.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex === undefined) return;
 
-    if (tab.dataset.tab === 'pos') renderPosProducts();
-    if (tab.dataset.tab === 'hpp') calculateHpp();
-    if (tab.dataset.tab === 'orders') loadOrders();
-    if (tab.dataset.tab === 'payment') loadPaymentProfile();
+    event.preventDefault();
+    activateHubTab(tabs[nextIndex], true);
   });
 });
 
@@ -76,16 +125,21 @@ document.getElementById('seller-payment-form').addEventListener('submit', savePa
 
 // ─── Katalog ───────────────────────────────────────────────────────
 async function loadProducts() {
+  updateMerchantMetric('merchant-product-count', '…');
+  updateMerchantMetric('merchant-out-of-stock-count', '…');
   try {
     const user = getUser();
     const { data } = await productsApi.list({ merchantId: user.id, limit: 100 });
     myProducts = data || [];
+    updateProductMetrics();
     renderTable();
     populateHppProductSelect();
     if (document.getElementById('panel-pos').classList.contains('is-active')) {
       renderPosProducts();
     }
   } catch (err) {
+    updateMerchantMetric('merchant-product-count', '—');
+    updateMerchantMetric('merchant-out-of-stock-count', '—');
     document.getElementById('product-table-body').innerHTML =
       `<tr><td colspan="6" class="text-center text-muted">${escapeHtml(err.message)}</td></tr>`;
   }
@@ -167,13 +221,16 @@ document.getElementById('btn-clear-image').addEventListener('click', () => {
   renderImagePreview('');
 });
 
-document.getElementById('btn-add-product').addEventListener('click', () => {
+function openNewProductForm() {
   document.getElementById('product-modal-title').textContent = 'Tambah Produk';
   document.getElementById('product-id').value = '';
   document.getElementById('product-form').reset();
   renderImagePreview('');
   openModal('product-modal');
-});
+}
+
+document.getElementById('btn-add-product').addEventListener('click', openNewProductForm);
+document.getElementById('btn-dashboard-add-product').addEventListener('click', openNewProductForm);
 
 function openEdit(id) {
   const p = myProducts.find((x) => x.id === id);
@@ -567,11 +624,14 @@ async function loadOrders() {
   const tbody = document.getElementById('orders-table-body');
   if (!tbody) return;
 
+  updateMerchantMetric('merchant-action-order-count', '…');
   try {
     const { data } = await ordersApi.list();
     myOrders = data || [];
+    updateOrderMetrics();
     renderOrders();
   } catch (err) {
+    updateMerchantMetric('merchant-action-order-count', '—');
     tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">${escapeHtml(err.message)}</td></tr>`;
   }
 }

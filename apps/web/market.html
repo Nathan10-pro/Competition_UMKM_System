@@ -32,7 +32,9 @@
     </div>
 
     <div class="flex gap-3 mb-6" style="flex-wrap:wrap">
+      <label class="sr-only" for="search-input">Cari produk</label>
       <input type="search" class="form-input" id="search-input" placeholder="Cari produk…" style="max-width:280px" />
+      <label class="sr-only" for="filter-category">Filter kategori</label>
       <select class="form-select" id="filter-category" style="max-width:180px">
         <option value="">Semua kategori</option>
         <option>Kuliner</option>
@@ -54,11 +56,11 @@
   </main>
 
   <!-- Cart Modal -->
-  <div class="modal-backdrop" id="cart-modal">
+  <div class="modal-backdrop" id="cart-modal" role="dialog" aria-modal="true" aria-labelledby="cart-modal-title">
     <div class="modal">
       <div class="modal__header">
-        <h3 class="modal__title">Keranjang</h3>
-        <button class="btn btn--ghost btn--icon" data-close-modal="cart-modal" id="cart-close-icon"></button>
+        <h3 class="modal__title" id="cart-modal-title">Keranjang</h3>
+        <button type="button" class="btn btn--ghost btn--icon" data-close-modal="cart-modal" id="cart-close-icon" aria-label="Tutup keranjang"></button>
       </div>
       <div class="modal__body" id="cart-body">
         <div class="empty">Keranjang kosong</div>

@@ -76,13 +76,18 @@ function setupControls() {
     btn.addEventListener('click', () => {
       currentScope = btn.dataset.collabScope || 'all';
       document.querySelectorAll('[data-collab-scope]').forEach((b) => {
-        b.classList.toggle('is-active', b === btn);
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
       });
       loadCollaborations();
     });
   });
 
-  document.getElementById('btn-save-collab')?.addEventListener('click', handleCreateCollab);
+  document.getElementById('collab-form')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    handleCreateCollab();
+  });
 }
 
 async function loadPartnersChecklist() {
@@ -102,7 +107,7 @@ async function loadPartnersChecklist() {
       .map(
         (m) => `
       <label class="partner-check-item">
-        <input type="checkbox" value="${escapeHtml(m.id)}" />
+        <input type="checkbox" name="partnerIds" value="${escapeHtml(m.id)}" />
         <span>
           <strong>${escapeHtml(m.businessName)}</strong>
           <small class="text-muted"> · ${escapeHtml(m.city)} (${escapeHtml(m.category)})</small>

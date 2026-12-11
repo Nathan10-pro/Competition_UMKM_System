@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Administrasi — KaryaLoka</title>
+  <title>Dashboard Admin — KaryaLoka</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -20,11 +20,34 @@
   <main class="page container">
     <div class="page__header">
       <p class="page__kicker">Pengelolaan KaryaLoka</p>
-      <h1 class="page__title">Administrasi</h1>
-      <p class="page__subtitle">Kelola akun, moderasi, dan verifikasi toko.</p>
+      <h1 class="page__title">Dashboard Admin</h1>
+      <p class="page__subtitle">Ringkasan komunitas, moderasi akun, dan verifikasi toko.</p>
     </div>
 
-    <section class="mt-8">
+    <section class="dashboard-metrics" aria-label="Ringkasan administrasi">
+      <article class="dashboard-metric">
+        <span class="dashboard-metric__label">Total pengguna</span>
+        <strong class="dashboard-metric__value" id="admin-user-count">…</strong>
+        <span class="dashboard-metric__hint" id="admin-user-count-hint">Memuat data pengguna</span>
+      </article>
+      <article class="dashboard-metric">
+        <span class="dashboard-metric__label">Toko penjual</span>
+        <strong class="dashboard-metric__value" id="admin-merchant-count">…</strong>
+        <span class="dashboard-metric__hint" id="admin-merchant-count-hint">Memuat data toko</span>
+      </article>
+      <article class="dashboard-metric">
+        <span class="dashboard-metric__label">Perlu verifikasi</span>
+        <strong class="dashboard-metric__value" id="admin-unverified-count">…</strong>
+        <span class="dashboard-metric__hint">Toko menunggu peninjauan</span>
+      </article>
+      <article class="dashboard-metric">
+        <span class="dashboard-metric__label">Akun disuspend</span>
+        <strong class="dashboard-metric__value" id="admin-suspended-count">…</strong>
+        <span class="dashboard-metric__hint">Dari seluruh pengguna</span>
+      </article>
+    </section>
+
+    <section class="dashboard-section mt-8" id="admin-users-section">
       <div class="flex items-center justify-between mb-4" style="gap:12px;flex-wrap:wrap">
         <h2 class="font-semibold">Pengguna</h2>
         <button class="btn btn--outline btn--sm" id="btn-refresh-users">Muat ulang</button>
@@ -39,7 +62,7 @@
       </div>
     </section>
 
-    <section class="mt-8">
+    <section class="dashboard-section mt-8" id="admin-merchants-section">
       <div class="flex items-center justify-between mb-4" style="gap:12px;flex-wrap:wrap">
         <h2 class="font-semibold">Verifikasi toko penjual</h2>
         <button class="btn btn--outline btn--sm" id="btn-refresh-merchants">Muat ulang</button>

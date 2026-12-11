@@ -3,14 +3,54 @@ import { adminApi } from '../../lib/api.js';
 import { requireAuth } from '../../lib/auth.js';
 import { showToast } from '../../components/ui.js';
 
+let users = [];
+let merchants = [];
+let usersLoadStatus = 'loading';
+let merchantsLoadStatus = 'loading';
+
+function updateAdminMetrics() {
+  const userCount = document.getElementById('admin-user-count');
+  const userHint = document.getElementById('admin-user-count-hint');
+  const suspendedCount = document.getElementById('admin-suspended-count');
+  const merchantCount = document.getElementById('admin-merchant-count');
+  const merchantHint = document.getElementById('admin-merchant-count-hint');
+  const unverifiedCount = document.getElementById('admin-unverified-count');
+
+  if (usersLoadStatus === 'error') {
+    userCount.textContent = '—';
+    suspendedCount.textContent = '—';
+    userHint.textContent = 'Gagal memuat data pengguna';
+  } else if (usersLoadStatus === 'loading') {
+    userCount.textContent = '…';
+    suspendedCount.textContent = '…';
+    userHint.textContent = 'Memuat data pengguna';
+  } else {
+    userCount.textContent = String(users.length);
+    suspendedCount.textContent = String(users.filter((user) => user.status === 'suspended').length);
+    userHint.textContent = 'Akun terdaftar';
+  }
+
+  if (merchantsLoadStatus === 'error') {
+    merchantCount.textContent = '—';
+    unverifiedCount.textContent = '—';
+    merchantHint.textContent = 'Gagal memuat data toko';
+  } else if (merchantsLoadStatus === 'loading') {
+    merchantCount.textContent = '…';
+    unverifiedCount.textContent = '…';
+    merchantHint.textContent = 'Memuat data toko';
+  } else {
+    merchantCount.textContent = String(merchants.length);
+    unverifiedCount.textContent = String(merchants.filter((merchant) => !merchant.verified).length);
+    merchantHint.textContent = 'Toko terdaftar';
+  }
+}
+
 if (requireAuth(['admin'])) {
   renderNavbar('admin');
   document.getElementById('btn-refresh-users').addEventListener('click', loadUsers);
   document.getElementById('btn-refresh-merchants').addEventListener('click', loadMerchants);
   loadAdmin();
 }
-
-let users = [];
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -32,9 +72,13 @@ async function loadAdmin() {
 async function loadUsers() {
   const body = document.getElementById('admin-users');
   body.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Memuat…</td></tr>';
+  usersLoadStatus = 'loading';
+  updateAdminMetrics();
   try {
     const { data } = await adminApi.users();
     users = data || [];
+    usersLoadStatus = 'ready';
+    updateAdminMetrics();
     body.innerHTML = users
       .map((user) => {
         const role = user.role === 'merchant' ? 'Penjual' : user.role === 'buyer' ? 'Pembeli' : 'Admin';
@@ -76,6 +120,8 @@ async function loadUsers() {
       button.addEventListener('click', () => reactivateUser(button));
     });
   } catch (error) {
+    usersLoadStatus = 'error';
+    updateAdminMetrics();
     body.innerHTML = `<tr><td colspan="5" class="text-center text-danger">${escapeHtml(error.message)}</td></tr>`;
   }
 }
@@ -112,9 +158,14 @@ async function reactivateUser(button) {
 async function loadMerchants() {
   const body = document.getElementById('admin-merchants');
   body.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Memuat…</td></tr>';
+  merchantsLoadStatus = 'loading';
+  updateAdminMetrics();
   try {
     const { data } = await adminApi.merchants();
-    body.innerHTML = data
+    merchants = data || [];
+    merchantsLoadStatus = 'ready';
+    updateAdminMetrics();
+    body.innerHTML = merchants
       .map(
         (merchant) => `
           <tr>
@@ -140,6 +191,8 @@ async function loadMerchants() {
       });
     });
   } catch (error) {
+    merchantsLoadStatus = 'error';
+    updateAdminMetrics();
     body.innerHTML = `<tr><td colspan="5" class="text-center text-danger">${escapeHtml(error.message)}</td></tr>`;
   }
 }

@@ -45,8 +45,8 @@
           <option value="procurement">Pengadaan Bersama</option>
         </select>
         <div class="scope-pills" id="collab-scope-toggle" style="display:none" role="group" aria-label="Cakupan Kolaborasi">
-          <button type="button" class="scope-pill is-active" data-collab-scope="all">Semua</button>
-          <button type="button" class="scope-pill" data-collab-scope="mine">Milik Saya</button>
+          <button type="button" class="scope-pill is-active" data-collab-scope="all" aria-pressed="true">Semua</button>
+          <button type="button" class="scope-pill" data-collab-scope="mine" aria-pressed="false">Milik Saya</button>
         </div>
       </div>
       <span class="text-muted" id="collab-count" style="font-size:0.82rem"></span>
@@ -58,11 +58,11 @@
   </main>
 
   <!-- Create Collaboration Modal -->
-  <div class="modal-backdrop" id="collab-modal">
+  <div class="modal-backdrop" id="collab-modal" role="dialog" aria-modal="true" aria-labelledby="collab-modal-title">
     <div class="modal">
       <div class="modal__header">
-        <h3 class="modal__title">Buat Ajakan Kolaborasi</h3>
-        <button type="button" class="btn btn--ghost btn--icon" data-close-modal="collab-modal">✕</button>
+        <h3 class="modal__title" id="collab-modal-title">Buat Ajakan Kolaborasi</h3>
+        <button type="button" class="btn btn--ghost btn--icon" data-close-modal="collab-modal" aria-label="Tutup formulir kolaborasi">✕</button>
       </div>
       <div class="modal__body">
         <form id="collab-form">
@@ -80,11 +80,13 @@
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Pilih UMKM Partner</label>
-            <div class="partner-checklist" id="cf-partners">
-              <div class="text-muted" style="font-size:0.8rem">Memuat daftar UMKM…</div>
-            </div>
-            <span class="form-hint">Opsional — pilih satu atau lebih UMKM mitra</span>
+            <fieldset class="partner-fieldset">
+              <legend class="form-label">Pilih UMKM Partner</legend>
+              <div class="partner-checklist" id="cf-partners">
+                <div class="text-muted" style="font-size:0.8rem">Memuat daftar UMKM…</div>
+              </div>
+              <span class="form-hint">Opsional — pilih satu atau lebih UMKM mitra</span>
+            </fieldset>
           </div>
           <div class="form-group">
             <label class="form-label" for="cf-desc">Deskripsi Rencana</label>
@@ -98,7 +100,7 @@
       </div>
       <div class="modal__footer">
         <button type="button" class="btn btn--outline" data-close-modal="collab-modal">Batal</button>
-        <button type="button" class="btn btn--primary" id="btn-save-collab">Kirim Ajakan</button>
+        <button type="submit" class="btn btn--primary" id="btn-save-collab" form="collab-form">Kirim Ajakan</button>
       </div>
     </div>
   </div>

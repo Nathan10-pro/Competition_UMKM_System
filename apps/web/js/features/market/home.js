@@ -1,6 +1,6 @@
 import { renderNavbar } from '../../components/navbar.js';
 import { productsApi } from '../../lib/api.js';
-import { formatCurrency } from '../../lib/auth.js';
+import { formatCurrency, getRole } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
 import { formatStockPill } from '../../lib/stock-ui.js';
 import { getSampleImageForCategory, resolveProductImageUrl } from '../../lib/sample-images.js';
@@ -9,7 +9,19 @@ const WEB_BASE = new URL('../../../', import.meta.url);
 const productPagePath = new URL('product.html', WEB_BASE).pathname;
 const storePagePath = new URL('store.html', WEB_BASE).pathname;
 
-renderNavbar('index');
+const role = getRole();
+const roleDashboard =
+  role === 'merchant'
+    ? new URL('../../../umkm.html', import.meta.url).pathname
+    : role === 'admin'
+      ? new URL('../../../admin.html', import.meta.url).pathname
+      : null;
+
+if (roleDashboard) {
+  window.location.replace(roleDashboard);
+} else {
+  renderNavbar('index');
+}
 
 const CATEGORY_ICONS = {
   Kuliner: 'store',
@@ -291,4 +303,6 @@ async function initHome() {
   }
 }
 
-initHome();
+if (!roleDashboard) {
+  initHome();
+}

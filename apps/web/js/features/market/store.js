@@ -106,7 +106,9 @@ async function loadDirectory() {
       <p class="page__subtitle">Kunjungi etalase setiap toko dan lihat stok yang tersedia</p>
     </div>
     <div class="flex gap-3 mb-6" style="flex-wrap:wrap">
+      <label class="sr-only" for="dir-search">Cari toko atau kota</label>
       <input type="search" class="form-input" id="dir-search" placeholder="Cari toko atau kota…" style="max-width:280px" />
+      <label class="sr-only" for="dir-category">Filter kategori toko</label>
       <select class="form-select" id="dir-category" style="max-width:200px">
         <option value="">Semua kategori</option>
         ${categories.map((c) => `<option>${escapeHtml(c)}</option>`).join('')}
@@ -236,7 +238,9 @@ function renderStore() {
     </section>
 
     <div class="flex gap-3 mb-6" style="flex-wrap:wrap;align-items:center">
+      <label class="sr-only" for="store-search">Cari produk di toko ini</label>
       <input type="search" class="form-input" id="store-search" placeholder="Cari produk di toko ini…" style="max-width:260px" />
+      <label class="sr-only" for="store-category">Filter kategori produk toko</label>
       <select class="form-select" id="store-category" style="max-width:200px">
         <option value="">Semua kategori</option>
         ${(merchant.categories || []).map((c) => `<option>${escapeHtml(c)}</option>`).join('')}

@@ -18,18 +18,18 @@
 <body>
   <div id="navbar"></div>
 
-  <div class="auth-page">
+  <main class="auth-page">
     <div class="auth-card">
       <h1 class="auth-card__title">Masuk</h1>
       <p class="auth-card__subtitle">Masuk ke akun KaryaLoka Anda</p>
 
       <form id="login-form">
         <div class="form-group">
-          <label class="form-label">Email</label>
+          <label class="form-label" for="email">Email</label>
           <input type="email" class="form-input" id="email" required placeholder="email@contoh.com" />
         </div>
         <div class="form-group">
-          <label class="form-label">Password</label>
+          <label class="form-label" for="password">Password</label>
           <input type="password" class="form-input" id="password" required autocomplete="current-password" />
         </div>
         <button type="button" class="btn btn--ghost btn--sm" id="btn-reset">Lupa password?</button>
@@ -42,7 +42,7 @@
       </div>
 
     </div>
-  </div>
+  </main>
 
   <script type="module" src="./js/features/auth/login.js"></script>
 </body>
