@@ -1,19 +1,11 @@
 import { renderNavbar } from '../../components/navbar.js';
-import { productsApi, ordersApi } from '../../lib/api.js';
-import { formatCurrency, isLoggedIn } from '../../lib/auth.js';
-import { icon } from '../../components/icons.js';
-import { showToast, openModal, closeModal, setupModalClose } from '../../components/ui.js';
+import { productsApi } from '../../lib/api.js';
+import { showToast } from '../../components/ui.js';
 import { normalizeCategory } from '../../lib/categories.js';
 import { escapeHtml } from '../../lib/stock-ui.js';
 import { renderProductCard, attachCardImageFallbacks } from '../../components/product-card.js';
-import {
-  getCart,
-  addToCart,
-  updateQty,
-  clearCart,
-  cartCount,
-  cartTotal,
-} from './cart.js';
+import { addToCart } from './cart.js';
+import { setupCartModal } from './cart-modal.js';
 
 const WEB_BASE = new URL('../../../', import.meta.url);
 
@@ -23,64 +15,12 @@ if (legacyProductId) {
 }
 
 renderNavbar('market');
-setupModalClose();
-
-document.getElementById('cart-icon').innerHTML = icon('cart');
-document.getElementById('cart-close-icon').innerHTML = icon('x');
 
 let allProducts = [];
 
-function updateCartBadge() {
-  document.getElementById('cart-count').textContent = cartCount();
-}
-
-function renderCart() {
-  const cart = getCart();
-  const body = document.getElementById('cart-body');
-  const footer = document.getElementById('cart-footer');
-
-  if (!cart.length) {
-    body.innerHTML = '<div class="empty">Keranjang kosong</div>';
-    footer.style.display = 'none';
-    return;
-  }
-
-  body.innerHTML =
-    cart
-      .map(
-        (item) => `
-    <div class="cart-item">
-      <div class="cart-item__info">
-        <div class="cart-item__name">${escapeHtml(item.name)}</div>
-        <div class="cart-item__meta">${formatCurrency(item.price)} × ${item.quantity}</div>
-      </div>
-      <div class="cart-item__qty">
-        <button type="button" class="btn btn--ghost btn--sm" data-qty="${escapeHtml(item.productId)}" data-delta="-1" aria-label="Kurangi jumlah">${icon('minus')}</button>
-        <span>${item.quantity}</span>
-        <button type="button" class="btn btn--ghost btn--sm" data-qty="${escapeHtml(item.productId)}" data-delta="1" aria-label="Tambah jumlah">${icon('plus')}</button>
-      </div>
-      <strong style="font-size:0.875rem;min-width:80px;text-align:right">${formatCurrency(item.price * item.quantity)}</strong>
-    </div>
-  `
-      )
-      .join('') +
-    `<div class="cart-total"><span>Total</span><span>${formatCurrency(cartTotal())}</span></div>`;
-
-  footer.style.display = 'flex';
-
-  body.querySelectorAll('[data-qty]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.dataset.qty;
-      const delta = Number(btn.dataset.delta);
-      const item = getCart().find((i) => i.productId === id);
-      if (item) {
-        updateQty(id, item.quantity + delta);
-        updateCartBadge();
-        renderCart();
-      }
-    });
-  });
-}
+const cartUi = setupCartModal({
+  onCheckoutSuccess: () => load(),
+});
 
 function renderProducts(products) {
   const grid = document.getElementById('product-list');
@@ -107,7 +47,7 @@ function renderProducts(products) {
       const product = allProducts.find((p) => p.id === btn.dataset.add);
       if (product) {
         addToCart(product);
-        updateCartBadge();
+        cartUi.updateCartBadge();
         showToast(`${product.name} ditambahkan`, 'success');
       }
     });
@@ -140,40 +80,10 @@ async function load() {
     document.getElementById('product-list').innerHTML =
       `<div class="empty">Gagal memuat: ${escapeHtml(err.message)}</div>`;
   }
-  updateCartBadge();
+  cartUi.updateCartBadge();
 }
-
-document.getElementById('btn-cart').addEventListener('click', () => {
-  renderCart();
-  openModal('cart-modal');
-});
 
 document.getElementById('search-input').addEventListener('input', filterProducts);
 document.getElementById('filter-category').addEventListener('change', filterProducts);
-
-document.getElementById('btn-checkout').addEventListener('click', async () => {
-  if (!isLoggedIn()) {
-    showToast('Silakan masuk terlebih dahulu', 'error');
-    setTimeout(() => (window.location.href = './login.html'), 800);
-    return;
-  }
-
-  const cart = getCart();
-  if (!cart.length) return;
-
-  try {
-    await ordersApi.create({
-      items: cart.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-      note: '',
-    });
-    clearCart();
-    updateCartBadge();
-    closeModal('cart-modal');
-    showToast('Pesanan berhasil dibuat!', 'success');
-    await load();
-  } catch (err) {
-    showToast(err.message || 'Gagal checkout', 'error');
-  }
-});
 
 load();

@@ -86,27 +86,15 @@
                 <div class="payment-option__sub">Pembayaran langsung</div>
               </button>
               <button type="button" class="payment-option" data-pay="qris" aria-pressed="false">
-                <div class="payment-option__title">QRIS</div>
-                <div class="payment-option__sub">Scan kode QR toko</div>
+                <div class="payment-option__title">QRIS Dynamic</div>
+                <div class="payment-option__sub">Kode unik · berlaku 5 menit</div>
               </button>
             </div>
             <div class="qris-preview" id="pos-qris-preview" style="display:none">
-              <div class="qris-preview__code" aria-hidden="true">
-                <svg viewBox="0 0 36 36" width="100%" height="100%">
-                  <rect width="36" height="36" fill="#fff"/>
-                  <rect x="2" y="2" width="10" height="10" fill="none" stroke="#28251f" stroke-width="2"/>
-                  <rect x="5" y="5" width="4" height="4" fill="#28251f"/>
-                  <rect x="24" y="2" width="10" height="10" fill="none" stroke="#28251f" stroke-width="2"/>
-                  <rect x="27" y="5" width="4" height="4" fill="#28251f"/>
-                  <rect x="2" y="24" width="10" height="10" fill="none" stroke="#28251f" stroke-width="2"/>
-                  <rect x="5" y="27" width="4" height="4" fill="#28251f"/>
-                  <path d="M15 4h3v3h-3zM20 6h2v4h-2zM15 11h5v3h-5zM4 15h4v3H4zM11 16h3v5h-3zM17 17h4v4h-4zM24 15h4v3h-4zM30 16h4v4h-4zM15 24h5v3h-5zM23 23h5v5h-5zM30 25h4v4h-4zM16 30h4v4h-4zM24 31h4v3h-4z" fill="#28251f"/>
-                </svg>
-              </div>
               <div class="qris-preview__meta">
-                <strong>QRIS KaryaLoka</strong>
+                <strong>QRIS Dynamic (5 Menit)</strong>
                 <div>Tagihan: <strong id="pos-qris-amount">Rp 0</strong></div>
-                <span class="text-muted">Konfirmasi setelah pelanggan scan</span>
+                <span class="text-muted">Kode QR baru dibuat per transaksi &amp; status lunas terdeteksi otomatis.</span>
               </div>
             </div>
           </div>

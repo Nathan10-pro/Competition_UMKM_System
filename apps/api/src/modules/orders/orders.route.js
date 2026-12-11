@@ -40,6 +40,36 @@ router.get('/:id', authenticate, async (req, res, next) => {
   }
 });
 
+// Status pembayaran real-time (mengevaluasi masa berlaku 5 menit QRIS di backend)
+router.get('/:id/payment-status', authenticate, async (req, res, next) => {
+  try {
+    const result = await service.getPaymentStatus(req.params.id, req.user);
+    res.json({ data: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Rekonsiliasi status pembayaran ke payment gateway ("Update Payment Info")
+router.post('/:id/reconcile-payment', authenticate, async (req, res, next) => {
+  try {
+    const result = await service.reconcileOrderPayment(req.params.id, req.user);
+    res.json({ data: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Buat QRIS Dynamic baru (mengecek status gateway dulu agar tidak tercatat lunas dua kali)
+router.post('/:id/regenerate-qris', authenticate, async (req, res, next) => {
+  try {
+    const result = await service.regenerateOrderQris(req.params.id, req.user);
+    res.json({ data: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Merchant atau Buyer (batal pending) update status
 router.patch('/:id/status', authenticate, requireRole('merchant', 'buyer'), async (req, res, next) => {
   try {

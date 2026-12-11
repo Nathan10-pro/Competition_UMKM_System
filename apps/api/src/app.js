@@ -14,6 +14,7 @@ import cashflowRoute from './modules/cashflow/cashflow.route.js';
 import collaborationRoute from './modules/collaboration/collaboration.route.js';
 import curationRoute from './modules/curation/curation.route.js';
 import merchantsRoute from './modules/merchants/merchants.route.js';
+import paymentsRoute from './modules/payments/payments.route.js';
 
 const app = express();
 const webRoot = fileURLToPath(new URL('../../web/', import.meta.url));
@@ -71,6 +72,7 @@ app.use('/api/cashflow', cashflowRoute);
 app.use('/api/collaboration', collaborationRoute);
 app.use('/api/curation', curationRoute);
 app.use('/api/merchants', merchantsRoute);
+app.use('/api/payments', paymentsRoute);
 
 app.get('/js/lib/firebase-config.js', (req, res, next) => {
   const firebaseConfig = {

@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { initStore, store } from '../../lib/store.js';
-import { createOrder, updateStatus } from './orders.service.js';
+import {
+  createOrder,
+  getPaymentStatus,
+  handlePaymentWebhook,
+  reconcileOrderPayment,
+  regenerateOrderQris,
+  simulateQrisEvent,
+  updateStatus,
+} from './orders.service.js';
 
 await initStore();
 
-test('POS QRIS order deducts stock and records paymentMethod + hppTotal in cashflow', async () => {
+test('POS Dynamic QRIS starts PENDING (5-min expiry) and settles PAID idempotently on webhook', async () => {
   const merchantId = 'ord_test_mrc_1';
   const buyerId = 'ord_test_buyer_1';
   const productId = 'ord_test_prd_1';
@@ -28,19 +36,57 @@ test('POS QRIS order deducts stock and records paymentMethod + hppTotal in cashf
     category: 'Kuliner',
   });
 
-  const order = await createOrder(buyerId, {
-    items: [{ productId, quantity: 3 }],
-    paymentMethod: 'qris',
-    channel: 'pos',
-    customerName: 'Walk-in',
-    note: 'Kasir Mini',
-  });
+  const t0 = Date.parse('2026-12-10T03:00:00.000Z');
+  const order = await createOrder(
+    merchantId,
+    {
+      items: [{ productId, quantity: 3 }],
+      paymentMethod: 'qris',
+      channel: 'pos',
+      customerName: 'Walk-in',
+      note: 'Kasir Mini',
+    },
+    { nowMs: t0 }
+  );
 
   assert.equal(order.paymentMethod, 'qris');
   assert.equal(order.channel, 'pos');
-  assert.equal(order.total, 75000);
-  assert.equal(order.hppTotal, 36000);
-  assert.equal(order.netProfit, 39000);
+  assert.equal(order.paymentStatus, 'PENDING');
+  assert.equal(order.stockDeducted, false);
+  assert.equal(order.qris.durationSeconds, 300);
+  assert.equal(Date.parse(order.qris.expiresAt) - t0, 5 * 60 * 1000);
+  // Sebelum PAID, stok belum dipotong dan cashflow belum dicatat
+  assert.equal((await store.products().getById(productId)).stock, 10);
+  assert.equal((await store.cashflows().find((c) => c.orderId === order.id)).length, 0);
+
+  // Webhook masuk -> otomatis PAID, stok berkurang sekali, cashflow tercatat sekali
+  const [settled1, settled2] = await Promise.all([
+    handlePaymentWebhook(
+      {
+        order_id: order.qris.gatewayOrderId,
+        status_code: '200',
+        gross_amount: '75000',
+        transaction_status: 'settlement',
+      },
+      { nowMs: t0 + 45_000 }
+    ),
+    handlePaymentWebhook(
+      {
+        order_id: order.qris.gatewayOrderId,
+        status_code: '200',
+        gross_amount: '75000',
+        transaction_status: 'settlement',
+      },
+      { nowMs: t0 + 46_000 }
+    ),
+  ]);
+
+  assert.equal(settled1.paymentStatus, 'PAID');
+  assert.equal(settled2.paymentStatus, 'PAID');
+  assert.equal(settled1.status, 'completed');
+  assert.equal(settled1.total, 75000);
+  assert.equal(settled1.hppTotal, 36000);
+  assert.equal(settled1.netProfit, 39000);
   assert.equal((await store.products().getById(productId)).stock, 7);
 
   const cashflows = await store.cashflows().find((c) => c.orderId === order.id);
@@ -336,4 +382,133 @@ test('concurrent cancellations restore stock only once', async () => {
   assert.equal(c1.status, 'cancelled');
   assert.equal(c2.status, 'cancelled');
   assert.equal((await store.products().getById(prdId)).stock, 5);
+});
+
+test('QRIS expires after 5 minutes, but late webhook or Update Payment Info reconciles EXPIRED -> PAID', async () => {
+  const merchantId = 'ord_qris_exp_mrc';
+  const prdId = 'ord_qris_exp_prd';
+  const actor = { id: merchantId, role: 'merchant' };
+
+  await store.merchants().create({
+    id: merchantId,
+    userId: merchantId,
+    businessName: 'Kopi Kasir Uji',
+    city: 'Bandung',
+    category: 'Kuliner',
+    verified: true,
+  });
+  await store.products().create({
+    id: prdId,
+    merchantId,
+    name: 'Es Kopi Susu',
+    price: 23000,
+    hpp: 11000,
+    stock: 10,
+    category: 'Kuliner',
+  });
+
+  const t0 = Date.parse('2026-12-10T04:00:00.000Z');
+
+  // Skenario A: Melewati 5 menit tanpa bayar -> EXPIRED, lalu Update Payment Info menemukan pembayaran tertunda -> PAID
+  const orderA = await createOrder(
+    merchantId,
+    { items: [{ productId: prdId, quantity: 1 }], paymentMethod: 'qris', channel: 'pos' },
+    { nowMs: t0 }
+  );
+
+  const after5m = t0 + 5 * 60 * 1000 + 1000;
+  const expiredCheck = await getPaymentStatus(orderA.id, actor, { nowMs: after5m });
+  assert.equal(expiredCheck.order.paymentStatus, 'EXPIRED');
+  assert.equal(expiredCheck.remainingSeconds, 0);
+
+  // Belum ada pembayaran di gateway -> Update Payment Info tetap EXPIRED
+  const stillExpired = await reconcileOrderPayment(orderA.id, actor, { nowMs: after5m + 2000 });
+  assert.equal(stillExpired.order.paymentStatus, 'EXPIRED');
+
+  // Gateway sedang memproses / belum pasti -> VERIFYING (tidak dianggap gagal)
+  await simulateQrisEvent(orderA.id, actor, 'uncertain', { nowMs: after5m + 3000 });
+  const verifyingRes = await reconcileOrderPayment(orderA.id, actor, { nowMs: after5m + 4000 });
+  assert.equal(verifyingRes.order.paymentStatus, 'VERIFYING');
+
+  // Saat masih VERIFYING, Buat QRIS Baru wajib ditolak agar tidak terjadi tagihan ganda
+  await assert.rejects(
+    () => regenerateOrderQris(orderA.id, actor, { nowMs: after5m + 5000 }),
+    (err) => err.status === 409
+  );
+
+  // Ternyata pembayaran sudah masuk sebelum batas waktu namun webhook terlambat -> Update Payment Info melunasi!
+  await simulateQrisEvent(orderA.id, actor, 'pay_delayed_webhook', { nowMs: t0 + 290_000 });
+  const reconciledPaid = await reconcileOrderPayment(orderA.id, actor, { nowMs: after5m + 10_000 });
+  assert.equal(reconciledPaid.order.paymentStatus, 'PAID');
+  assert.equal(reconciledPaid.order.verifiedVia, 'reconciliation');
+  assert.equal((await store.products().getById(prdId)).stock, 9);
+
+  // Skenario B: QRIS sudah EXPIRED, lalu webhook valid datang terlambat -> tetap diterima sebagai PAID!
+  const orderB = await createOrder(
+    merchantId,
+    { items: [{ productId: prdId, quantity: 2 }], paymentMethod: 'qris', channel: 'pos' },
+    { nowMs: t0 }
+  );
+  await getPaymentStatus(orderB.id, actor, { nowMs: after5m });
+  assert.equal((await store.orders().getById(orderB.id)).paymentStatus, 'EXPIRED');
+
+  const lateWebhookOrder = await handlePaymentWebhook(
+    {
+      order_id: orderB.qris.gatewayOrderId,
+      status_code: '200',
+      gross_amount: '46000',
+      transaction_status: 'settlement',
+    },
+    { nowMs: after5m + 15_000 }
+  );
+  assert.equal(lateWebhookOrder.paymentStatus, 'PAID');
+  assert.equal((await store.products().getById(prdId)).stock, 7);
+});
+
+test('Buat QRIS Baru checks gateway first, regenerates 5-min QRIS when unpaid, and cancelling unpaid QRIS does not inflate stock', async () => {
+  const merchantId = 'ord_qris_regen_mrc';
+  const prdId = 'ord_qris_regen_prd';
+  const actor = { id: merchantId, role: 'merchant' };
+
+  await store.merchants().create({
+    id: merchantId,
+    userId: merchantId,
+    businessName: 'Warung QRIS Regen',
+    city: 'Yogyakarta',
+    category: 'Kuliner',
+    verified: true,
+  });
+  await store.products().create({
+    id: prdId,
+    merchantId,
+    name: 'Nasi Gudeg',
+    price: 30000,
+    hpp: 16000,
+    stock: 6,
+    category: 'Kuliner',
+  });
+
+  const t0 = Date.parse('2026-12-10T05:00:00.000Z');
+  const order = await createOrder(
+    merchantId,
+    { items: [{ productId: prdId, quantity: 1 }], paymentMethod: 'qris', channel: 'pos' },
+    { nowMs: t0 }
+  );
+  const firstGatewayOrderId = order.qris.gatewayOrderId;
+
+  const tExpired = t0 + 5 * 60 * 1000 + 5000;
+  const regen = await regenerateOrderQris(order.id, actor, { nowMs: tExpired });
+  assert.equal(regen.regenerated, true);
+  assert.equal(regen.alreadyPaid, false);
+  assert.equal(regen.order.paymentStatus, 'PENDING');
+  assert.equal(regen.order.qris.attemptNumber, 2);
+  assert.notEqual(regen.order.qris.gatewayOrderId, firstGatewayOrderId);
+  assert.equal(regen.order.qrisHistory.length, 1);
+  assert.equal(regen.order.qrisHistory[0].gatewayOrderId, firstGatewayOrderId);
+
+  // Membatalkan transaksi QRIS yang belum PAID tidak boleh menambah stok melebihi stok awal (6)
+  const cancelled = await updateStatus(order.id, actor, 'cancelled', 'Pembeli batal beli');
+  assert.equal(cancelled.status, 'cancelled');
+  assert.equal(cancelled.paymentStatus, 'CANCELLED');
+  assert.equal((await store.products().getById(prdId)).stock, 6);
 });

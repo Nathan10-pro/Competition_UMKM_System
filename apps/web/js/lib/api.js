@@ -59,10 +59,23 @@ export const ordersApi = {
   },
   get: (id) => api(`/orders/${id}`),
   create: (body) => api('/orders', { method: 'POST', body: JSON.stringify(body) }),
+  paymentStatus: (id) => api(`/orders/${encodeURIComponent(id)}/payment-status`),
+  reconcilePayment: (id) =>
+    api(`/orders/${encodeURIComponent(id)}/reconcile-payment`, { method: 'POST' }),
+  regenerateQris: (id) =>
+    api(`/orders/${encodeURIComponent(id)}/regenerate-qris`, { method: 'POST' }),
   updateStatus: (id, status, reason = '') =>
     api(`/orders/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status, ...(reason ? { reason } : {}) }),
+    }),
+};
+
+export const paymentsApi = {
+  simulate: (orderId, action) =>
+    api(`/payments/simulate/${encodeURIComponent(orderId)}`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
     }),
 };
 

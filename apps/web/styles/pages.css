@@ -1268,3 +1268,251 @@ tr:hover td {
     grid-template-columns: 1fr;
   }
 }
+
+/* ─── Dynamic QRIS Modal & Reconciliation States ────────────────── */
+.qris-modal {
+  max-width: 470px;
+}
+
+.qris-modal__kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+  margin-bottom: 2px;
+}
+
+.qris-summary-top {
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  background: var(--surface-sand);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.qris-summary-top__amount {
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.qris-summary-top__items {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.qris-code-card {
+  padding: 14px;
+  background: #fffaf0;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--ink);
+  text-align: center;
+}
+
+.qris-code-card__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.qris-code-card__frame {
+  width: 210px;
+  height: 210px;
+  margin: 0 auto;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+}
+
+.qris-code-card__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.qris-code-card__caption {
+  margin-top: 10px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.qris-timer-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--accent);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  text-align: center;
+}
+
+.qris-timer-box__clock {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.qris-timer-box__label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.qris-auto-note {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.qris-pulse-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--forest);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(36, 75, 61, 0.2);
+}
+
+.qris-meta-grid {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(40, 37, 31, 0.4);
+  border-radius: 4px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  font-size: 0.76rem;
+}
+
+.qris-meta-grid span {
+  display: block;
+  color: var(--muted);
+}
+
+.qris-expired-card {
+  padding: 16px;
+  background: #fffaf0;
+  border: 1.5px solid var(--ink);
+  border-left: 6px solid var(--primary);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.qris-expired-card__tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--primary);
+}
+
+.qris-expired-card__title {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.qris-expired-card__desc {
+  margin-top: 6px;
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.qris-expired-card__summary {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--surface-sand);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qris-paid-card {
+  padding: 18px;
+  background: rgba(36, 75, 61, 0.08);
+  border: 1.5px solid var(--forest);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--ink);
+  text-align: center;
+}
+
+.qris-paid-card__badge {
+  display: inline-block;
+  padding: 3px 10px;
+  background: var(--forest);
+  color: #fffaf0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 3px;
+}
+
+.qris-paid-card__title {
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--forest);
+}
+
+.qris-paid-card__desc {
+  margin-top: 6px;
+  font-size: 0.83rem;
+  color: var(--ink);
+}
+
+.qris-actions {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.qris-actions--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.qris-sim-box {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(40, 37, 31, 0.45);
+  border-radius: 4px;
+  background: var(--surface-sand);
+  font-size: 0.76rem;
+}
+
+.qris-sim-box summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.qris-sim-box__actions {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

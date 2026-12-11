@@ -5,6 +5,7 @@ import { showToast, openModal, closeModal, setupModalClose } from '../../compone
 import { icon } from '../../components/icons.js';
 import { getSampleImageForCategory, resolveProductImageUrl } from '../../lib/sample-images.js';
 import { escapeHtml, formatStockPill } from '../../lib/stock-ui.js';
+import { openQrisPaymentModal } from '../../components/qris-modal.js';
 
 if (!requireAuth(['merchant'])) throw new Error('auth required');
 
@@ -47,6 +48,15 @@ const PAYMENT_LABEL = {
   cash: 'Tunai',
   qris: 'QRIS',
   transfer: 'Transfer',
+};
+
+const PAYMENT_STATUS_BADGE = {
+  PENDING: 'badge--warning',
+  VERIFYING: 'badge--info',
+  PAID: 'badge--success',
+  EXPIRED: 'badge--danger',
+  FAILED: 'badge--danger',
+  CANCELLED: 'badge--neutral',
 };
 
 function getStockState(product) {
@@ -381,11 +391,16 @@ function updatePaymentMethodUI(total = 0) {
 
   const qrisPreview = document.getElementById('pos-qris-preview');
   const qrisAmount = document.getElementById('pos-qris-amount');
+  const checkoutBtn = document.getElementById('btn-pos-checkout');
   if (qrisPreview) {
     qrisPreview.style.display = posPaymentMethod === 'qris' && posCart.length ? 'flex' : 'none';
   }
   if (qrisAmount) {
     qrisAmount.textContent = formatCurrency(total);
+  }
+  if (checkoutBtn) {
+    checkoutBtn.textContent =
+      posPaymentMethod === 'qris' ? 'Buat QRIS Dynamic (5 Menit)' : 'Proses Pembayaran Tunai';
   }
 }
 
@@ -461,21 +476,39 @@ function renderPosCart() {
 
 document.getElementById('btn-pos-checkout').addEventListener('click', async () => {
   if (!posCart.length) return;
+  const btn = document.getElementById('btn-pos-checkout');
+  btn.disabled = true;
   try {
-    await ordersApi.create({
+    const { data: createdOrder } = await ordersApi.create({
       items: posCart.map((i) => ({ productId: i.productId, quantity: i.quantity })),
       note: 'Kasir Mini',
       customerName: 'Walk-in',
       paymentMethod: posPaymentMethod,
       channel: 'pos',
     });
-    const methodLabel = PAYMENT_LABEL[posPaymentMethod] || 'Tunai';
+
     posCart = [];
     renderPosCart();
-    showToast(`Transaksi ${methodLabel} berhasil dicatat!`, 'success');
-    await Promise.all([loadProducts(), loadOrders()]);
+
+    if (posPaymentMethod === 'qris' && createdOrder) {
+      await loadOrders();
+      openQrisPaymentModal(createdOrder, {
+        onPaid: async () => {
+          await Promise.all([loadProducts(), loadOrders()]);
+        },
+        onChange: async () => {
+          await Promise.all([loadProducts(), loadOrders()]);
+        },
+      });
+    } else {
+      const methodLabel = PAYMENT_LABEL[posPaymentMethod] || 'Tunai';
+      showToast(`Transaksi ${methodLabel} berhasil dicatat!`, 'success');
+      await Promise.all([loadProducts(), loadOrders()]);
+    }
   } catch (err) {
     showToast(err.message || 'Gagal proses', 'error');
+  } finally {
+    btn.disabled = false;
   }
 });
 
@@ -648,15 +681,33 @@ function renderOrders() {
         .map((i) => `${escapeHtml(i.name)} ×${i.quantity}`)
         .join(', ');
       const payLabel = PAYMENT_LABEL[o.paymentMethod || 'cash'] || 'Tunai';
+      const payStatus = String(o.paymentStatus || 'PAID').toUpperCase();
+      const payStatusCls = PAYMENT_STATUS_BADGE[payStatus] || 'badge--neutral';
+      const isQrisUnpaid =
+        o.paymentMethod === 'qris' &&
+        o.status !== 'cancelled' &&
+        payStatus !== 'PAID' &&
+        payStatus !== 'CANCELLED';
       const statusLabel = ORDER_STATUS_LABEL[o.status] || o.status;
       const badgeClass = ORDER_STATUS_BADGE[o.status] || 'badge--neutral';
-      const nextAct = getNextOrderAction(o.status);
+      const nextAct = isQrisUnpaid ? null : getNextOrderAction(o.status);
+      const txCodeHtml = o.transactionCode
+        ? `<div class="text-muted" style="font-size:0.72rem">${escapeHtml(o.transactionCode)}</div>`
+        : '';
+
+      const cancelledText =
+        o.stockDeducted === false ? 'Dibatalkan (belum bayar)' : 'Stok dipulihkan';
 
       const actionButtons =
         o.status === 'cancelled'
-          ? '<span class="text-muted" style="font-size:0.75rem">Stok dipulihkan</span>'
+          ? `<span class="text-muted" style="font-size:0.75rem">${cancelledText}</span>`
           : `
             <div class="flex gap-1" style="flex-wrap:wrap">
+              ${
+                isQrisUnpaid
+                  ? `<button type="button" class="btn btn--secondary btn--sm" data-order-qris="${escapeHtml(o.id)}">${payStatus === 'EXPIRED' ? 'Cek / QR Baru' : 'Lihat QRIS'}</button>`
+                  : ''
+              }
               ${
                 nextAct
                   ? `<button type="button" class="btn btn--primary btn--sm" data-order-status="${escapeHtml(o.id)}" data-next="${nextAct.status}">${nextAct.label}</button>`
@@ -668,13 +719,18 @@ function renderOrders() {
 
       return `
         <tr>
-          <td>${dateStr}</td>
+          <td>${dateStr}${txCodeHtml}</td>
           <td>
             <div class="font-medium">${customer}</div>
             <div class="text-muted" style="font-size:0.74rem">${channelLabel}</div>
           </td>
           <td>${itemsText}</td>
-          <td><span class="badge badge--info">${escapeHtml(payLabel)}</span></td>
+          <td>
+            <div class="flex gap-1" style="flex-wrap:wrap;align-items:center">
+              <span class="badge badge--info">${escapeHtml(payLabel)}</span>
+              <span class="badge ${payStatusCls}">${escapeHtml(payStatus)}</span>
+            </div>
+          </td>
           <td class="font-medium">${formatCurrency(o.total)}</td>
           <td><span class="badge ${badgeClass}">${escapeHtml(statusLabel)}</span></td>
           <td>${actionButtons}</td>
@@ -682,6 +738,21 @@ function renderOrders() {
       `;
     })
     .join('');
+
+  tbody.querySelectorAll('[data-order-qris]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = myOrders.find((x) => x.id === btn.dataset.orderQris);
+      if (!target) return;
+      openQrisPaymentModal(target, {
+        onPaid: async () => {
+          await Promise.all([loadProducts(), loadOrders()]);
+        },
+        onChange: async () => {
+          await Promise.all([loadProducts(), loadOrders()]);
+        },
+      });
+    });
+  });
 
   tbody.querySelectorAll('[data-order-status]').forEach((btn) => {
     btn.addEventListener('click', async () => {

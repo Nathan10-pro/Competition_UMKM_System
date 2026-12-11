@@ -34,6 +34,12 @@ export function classifyExpenseCostType(entry) {
   return COGS_EXPENSE_CATEGORIES.has(cat) ? 'cogs' : 'operating';
 }
 
+export function isOrderSettled(order) {
+  if (!order || order.status === 'cancelled') return false;
+  if (!order.paymentStatus) return true;
+  return String(order.paymentStatus).toUpperCase() === 'PAID';
+}
+
 export function toWibDateKey(dateInput = Date.now()) {
   const ts = typeof dateInput === 'number' ? dateInput : new Date(dateInput).getTime();
   if (!Number.isFinite(ts)) return null;
@@ -201,7 +207,7 @@ export function buildSectorBreakdown(merchants, products, orders, cashflows) {
 
   const orderIdsCounted = new Set();
   for (const order of orders) {
-    if (order.status === 'cancelled') continue;
+    if (!isOrderSettled(order)) continue;
     orderIdsCounted.add(order.id);
     for (const item of order.items || []) {
       const prod = productsMap[item.productId];
@@ -255,7 +261,7 @@ export async function getImpactSummary() {
     store.cashflows().getAll(),
   ]);
 
-  const activeOrders = orders.filter((o) => o.status !== 'cancelled');
+  const activeOrders = orders.filter((o) => isOrderSettled(o));
   const activeCashflows = cashflows.filter((c) => !c.voided);
 
   const productsMap = Object.fromEntries(products.map((p) => [p.id, p]));
@@ -401,7 +407,7 @@ export async function getSummary(merchantId) {
 
   const metrics = computeProfitMetrics(activeItems, productsMap, ordersMap);
   const dailySeries = buildDailySeries(activeItems, productsMap, ordersMap, 7);
-  const activeOrders = orders.filter((o) => o.status !== 'cancelled').map((o) => ({
+  const activeOrders = orders.filter((o) => isOrderSettled(o)).map((o) => ({
     ...o,
     items: (o.items || []).filter((item) => item.merchantId === merchantId || !item.merchantId),
   }));
