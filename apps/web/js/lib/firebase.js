@@ -5,8 +5,8 @@ const AUTH_SDK_URL = 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.j
 let modulesPromise;
 
 async function getFirebaseModules() {
-  const configured = Object.values(firebaseConfig).every(
-    (value) => value && !value.startsWith('GANTI_')
+  const configured = ['apiKey', 'authDomain', 'projectId', 'appId'].every(
+    (key) => firebaseConfig[key] && !firebaseConfig[key].startsWith('GANTI_')
   );
   if (!configured) {
     throw new Error('Konfigurasi Firebase Web belum diisi di js/lib/firebase-config.js');
@@ -15,9 +15,11 @@ async function getFirebaseModules() {
   if (!modulesPromise) {
     modulesPromise = Promise.all([import(APP_SDK_URL), import(AUTH_SDK_URL)])
       .then(([appSdk, authSdk]) => {
-        const app = appSdk.getApps().length ? appSdk.getApps()[0] : appSdk.initializeApp(firebaseConfig);
+        const app = appSdk.getApps().length
+          ? appSdk.getApps()[0]
+          : appSdk.initializeApp(firebaseConfig);
         const auth = authSdk.getAuth(app);
-        return auth.authStateReady().then(() => ({ auth, ...authSdk }));
+        return auth.authStateReady().then(() => ({ app, auth, ...authSdk }));
       })
       .catch((error) => {
         modulesPromise = null;

@@ -1,5 +1,5 @@
 import { renderNavbar } from '../../components/navbar.js';
-import { productsApi, ordersApi } from '../../lib/api.js';
+import { productsApi, ordersApi, merchantsApi } from '../../lib/api.js';
 import { requireAuth, formatCurrency, getUser } from '../../lib/auth.js';
 import { showToast, openModal, closeModal, setupModalClose } from '../../components/ui.js';
 import { icon } from '../../components/icons.js';
@@ -67,32 +67,89 @@ function getStockState(product) {
   return 'ok';
 }
 
-// Tabs
+function updateMerchantMetric(id, value) {
+  const metric = document.getElementById(id);
+  if (metric) metric.textContent = String(value);
+}
+
+function updateProductMetrics() {
+  updateMerchantMetric('merchant-product-count', myProducts.length);
+  updateMerchantMetric(
+    'merchant-out-of-stock-count',
+    myProducts.filter((product) => Number(product.stock) <= 0).length
+  );
+}
+
+function updateOrderMetrics() {
+  const activeStatuses = new Set(['pending', 'confirmed', 'processing', 'shipped']);
+  updateMerchantMetric(
+    'merchant-action-order-count',
+    myOrders.filter((order) => activeStatuses.has(order.status)).length
+  );
+}
+
+function activateHubTab(tab, moveFocus = false) {
+  const tabs = Array.from(document.querySelectorAll('.hub-tab'));
+  const panels = Array.from(document.querySelectorAll('.hub-panel'));
+  const activePanelId = tab.getAttribute('aria-controls');
+
+  tabs.forEach((candidate) => {
+    const active = candidate === tab;
+    candidate.classList.toggle('is-active', active);
+    candidate.setAttribute('aria-selected', String(active));
+    candidate.tabIndex = active ? 0 : -1;
+  });
+  panels.forEach((panel) => {
+    const active = panel.id === activePanelId;
+    panel.classList.toggle('is-active', active);
+    panel.hidden = !active;
+  });
+
+  if (moveFocus) tab.focus();
+  if (tab.dataset.tab === 'pos') renderPosProducts();
+  if (tab.dataset.tab === 'hpp') calculateHpp();
+  if (tab.dataset.tab === 'orders') loadOrders();
+  if (tab.dataset.tab === 'payment') loadPaymentProfile();
+}
+
 document.querySelectorAll('.hub-tab').forEach((tab) => {
   tab.addEventListener('click', () => {
-    document.querySelectorAll('.hub-tab').forEach((t) => t.classList.remove('is-active'));
-    document.querySelectorAll('.hub-panel').forEach((p) => p.classList.remove('is-active'));
-    tab.classList.add('is-active');
-    document.getElementById(`panel-${tab.dataset.tab}`).classList.add('is-active');
+    activateHubTab(tab);
+  });
+  tab.addEventListener('keydown', (event) => {
+    const tabs = Array.from(document.querySelectorAll('.hub-tab'));
+    const index = tabs.indexOf(tab);
+    let nextIndex;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+    if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+    if (event.key === 'Home') nextIndex = 0;
+    if (event.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex === undefined) return;
 
-    if (tab.dataset.tab === 'pos') renderPosProducts();
-    if (tab.dataset.tab === 'hpp') calculateHpp();
-    if (tab.dataset.tab === 'orders') loadOrders();
+    event.preventDefault();
+    activateHubTab(tabs[nextIndex], true);
   });
 });
 
+document.getElementById('seller-payment-form').addEventListener('submit', savePaymentProfile);
+
 // ─── Katalog ───────────────────────────────────────────────────────
 async function loadProducts() {
+  updateMerchantMetric('merchant-product-count', '…');
+  updateMerchantMetric('merchant-out-of-stock-count', '…');
   try {
     const user = getUser();
     const { data } = await productsApi.list({ merchantId: user.id, limit: 100 });
     myProducts = data || [];
+    updateProductMetrics();
     renderTable();
     populateHppProductSelect();
     if (document.getElementById('panel-pos').classList.contains('is-active')) {
       renderPosProducts();
     }
   } catch (err) {
+    updateMerchantMetric('merchant-product-count', '—');
+    updateMerchantMetric('merchant-out-of-stock-count', '—');
     document.getElementById('product-table-body').innerHTML =
       `<tr><td colspan="6" class="text-center text-muted">${escapeHtml(err.message)}</td></tr>`;
   }
@@ -268,7 +325,7 @@ document.getElementById('btn-clear-image').addEventListener('click', () => {
   renderImagePreview('');
 });
 
-document.getElementById('btn-add-product').addEventListener('click', () => {
+function openNewProductForm() {
   document.getElementById('product-modal-title').textContent = 'Tambah Produk';
   document.getElementById('product-id').value = '';
   document.getElementById('product-form').reset();
@@ -276,7 +333,10 @@ document.getElementById('btn-add-product').addEventListener('click', () => {
   document.getElementById('pf-unit').value = 'pcs';
   renderImagePreview('');
   openModal('product-modal');
-});
+}
+
+document.getElementById('btn-add-product').addEventListener('click', openNewProductForm);
+document.getElementById('btn-dashboard-add-product').addEventListener('click', openNewProductForm);
 
 function openEdit(id, { focusStock = false } = {}) {
   const p = myProducts.find((x) => x.id === id);
@@ -348,11 +408,11 @@ async function removeProduct(id) {
 // ─── Kasir Mini ────────────────────────────────────────────────────
 function renderPosProducts() {
   const el = document.getElementById('pos-products');
-  el.innerHTML =
-    myProducts
-      .filter((p) => p.stock > 0)
-      .map(
-        (p) => `
+  const search = document.getElementById('pos-search').value.trim().toLowerCase();
+  el.innerHTML = myProducts
+    .filter((p) => p.stock > 0 && p.name.toLowerCase().includes(search))
+    .map(
+      (p) => `
     <div class="pos-product" data-pos-add="${escapeHtml(p.id)}">
       <div>
         <div class="font-medium" style="font-size:0.875rem">${escapeHtml(p.name)}</div>
@@ -421,6 +481,7 @@ function renderPosCart() {
   if (!posCart.length) {
     el.innerHTML = '<div class="empty" style="padding:24px">Belum ada item</div>';
     totalEl.style.display = 'none';
+    document.getElementById('pos-checkout-fields').style.display = 'none';
     payBox.style.display = 'none';
     btn.style.display = 'none';
     updatePaymentMethodUI(0);
@@ -437,11 +498,12 @@ function renderPosCart() {
         <div class="cart-item__meta">${formatCurrency(i.price)} × ${i.quantity}</div>
       </div>
       <div class="cart-item__qty">
-        <button type="button" class="btn btn--ghost btn--sm" data-pos-qty="${escapeHtml(i.productId)}" data-delta="-1" aria-label="Kurangi jumlah">${icon('minus')}</button>
+        <button type="button" class="btn btn--ghost btn--sm" data-pos-qty="${escapeHtml(i.productId)}" data-delta="-1" aria-label="Kurangi ${escapeHtml(i.name)}">${icon('minus')}</button>
         <span>${i.quantity}</span>
-        <button type="button" class="btn btn--ghost btn--sm" data-pos-qty="${escapeHtml(i.productId)}" data-delta="1" aria-label="Tambah jumlah">${icon('plus')}</button>
+        <button type="button" class="btn btn--ghost btn--sm" data-pos-qty="${escapeHtml(i.productId)}" data-delta="1" aria-label="Tambah ${escapeHtml(i.name)}" ${i.quantity >= (myProducts.find((p) => p.id === i.productId)?.stock || 0) ? 'disabled' : ''}>${icon('plus')}</button>
+        <button type="button" class="btn btn--ghost btn--sm" data-pos-remove="${escapeHtml(i.productId)}" aria-label="Hapus ${escapeHtml(i.name)}">Hapus</button>
       </div>
-      <strong style="font-size:0.875rem;min-width:74px;text-align:right">${formatCurrency(i.price * i.quantity)}</strong>
+      <strong style="font-size:0.875rem">${formatCurrency(i.price * i.quantity)}</strong>
     </div>
   `
     )
@@ -469,48 +531,98 @@ function renderPosCart() {
 
   document.getElementById('pos-total-value').textContent = formatCurrency(total);
   totalEl.style.display = 'flex';
+  document.getElementById('pos-checkout-fields').style.display = 'block';
   payBox.style.display = 'block';
   btn.style.display = 'block';
+
+  el.querySelectorAll('[data-pos-remove]').forEach((control) => {
+    control.addEventListener('click', () => {
+      posCart = posCart.filter((item) => item.productId !== control.dataset.posRemove);
+      renderPosCart();
+    });
+  });
   updatePaymentMethodUI(total);
 }
 
 document.getElementById('btn-pos-checkout').addEventListener('click', async () => {
   if (!posCart.length) return;
-  const btn = document.getElementById('btn-pos-checkout');
-  btn.disabled = true;
-  try {
-    const { data: createdOrder } = await ordersApi.create({
-      items: posCart.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-      note: 'Kasir Mini',
-      customerName: 'Walk-in',
-      paymentMethod: posPaymentMethod,
-      channel: 'pos',
-    });
+  const paymentMethod = posPaymentMethod === 'cash' ? 'tunai' : 'qris';
+  if (
+    paymentMethod === 'qris' &&
+    !confirm('Pastikan pembayaran QRIS sudah diterima. Lanjutkan konfirmasi pembayaran?')
+  ) {
+    return;
+  }
 
+  const button = document.getElementById('btn-pos-checkout');
+  button.disabled = true;
+  try {
+    const { data: order } = await ordersApi.createPos({
+      items: posCart.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+      paymentMethod,
+      customerName: document.getElementById('pos-customer-name').value.trim() || 'Walk-in',
+      customerPhone: document.getElementById('pos-customer-phone').value.trim(),
+      note: 'Kasir Mini',
+    });
     posCart = [];
     renderPosCart();
-
-    if (posPaymentMethod === 'qris' && createdOrder) {
-      await loadOrders();
-      openQrisPaymentModal(createdOrder, {
-        onPaid: async () => {
-          await Promise.all([loadProducts(), loadOrders()]);
-        },
-        onChange: async () => {
-          await Promise.all([loadProducts(), loadOrders()]);
-        },
-      });
-    } else {
-      const methodLabel = PAYMENT_LABEL[posPaymentMethod] || 'Tunai';
-      showToast(`Transaksi ${methodLabel} berhasil dicatat!`, 'success');
-      await Promise.all([loadProducts(), loadOrders()]);
-    }
+    document.getElementById('pos-customer-name').value = 'Walk-in';
+    document.getElementById('pos-customer-phone').value = '';
+    posPaymentMethod = 'cash';
+    updatePaymentMethodUI(0);
+    renderReceipt(order);
+    showToast('Pembayaran dicatat dan stok diperbarui.', 'success');
+    await Promise.all([loadProducts(), loadOrders()]);
   } catch (err) {
     showToast(err.message || 'Gagal proses', 'error');
+    if (err.status === 400 || err.status === 409) await loadProducts();
   } finally {
-    btn.disabled = false;
+    button.disabled = false;
   }
 });
+
+document.getElementById('pos-search').addEventListener('input', renderPosProducts);
+document.getElementById('pos-receipt').addEventListener('click', (event) => {
+  if (event.target.closest('#pos-receipt-print')) window.print();
+  if (event.target.closest('#pos-receipt-close')) {
+    document.getElementById('pos-receipt').style.display = 'none';
+  }
+});
+
+function renderReceipt(order) {
+  const receipt = document.getElementById('pos-receipt');
+  receipt.innerHTML = `
+    <div class="pos-receipt__header">
+      <div>
+        <p class="page__kicker">KaryaLoka · Kasir Mini</p>
+        <h2 class="font-semibold">Transaksi berhasil</h2>
+        <p class="text-muted">${escapeHtml(order.id)} · ${new Date(order.paidAt).toLocaleString('id-ID')}</p>
+      </div>
+      <div class="pos-receipt__actions">
+        <button type="button" class="btn btn--outline btn--sm" id="pos-receipt-print">Cetak struk</button>
+        <button type="button" class="btn btn--ghost btn--sm" id="pos-receipt-close">Tutup</button>
+      </div>
+    </div>
+    <p>Pelanggan: ${escapeHtml(order.customerName || 'Walk-in')}</p>
+    <p>Pembayaran: ${order.paymentMethod === 'qris' ? 'QRIS (simulasi)' : 'Tunai'} · LUNAS</p>
+    <div class="table-wrap mt-4">
+      <table>
+        <thead><tr><th>Produk</th><th>Jumlah</th><th>Subtotal</th></tr></thead>
+        <tbody>
+          ${order.items.map((item) => `
+            <tr>
+              <td>${escapeHtml(item.name)}</td>
+              <td>${item.quantity}</td>
+              <td>${formatCurrency(item.subtotal)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+        <tfoot><tr><th colspan="2">Total</th><th>${formatCurrency(order.total)}</th></tr></tfoot>
+      </table>
+    </div>
+  `;
+  receipt.style.display = 'block';
+}
 
 // ─── HPP Calculator ────────────────────────────────────────────────
 function populateHppProductSelect() {
@@ -639,11 +751,14 @@ async function loadOrders() {
   const tbody = document.getElementById('orders-table-body');
   if (!tbody) return;
 
+  updateMerchantMetric('merchant-action-order-count', '…');
   try {
     const { data } = await ordersApi.list();
     myOrders = data || [];
+    updateOrderMetrics();
     renderOrders();
   } catch (err) {
+    updateMerchantMetric('merchant-action-order-count', '—');
     tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">${escapeHtml(err.message)}</td></tr>`;
   }
 }
@@ -698,9 +813,11 @@ function renderOrders() {
       const cancelledText =
         o.stockDeducted === false ? 'Dibatalkan (belum bayar)' : 'Stok dipulihkan';
 
-      const actionButtons =
-        o.status === 'cancelled'
-          ? `<span class="text-muted" style="font-size:0.75rem">${cancelledText}</span>`
+      const awaitingPayment = o.source === 'online' && o.paymentStatus === 'pending';
+      const actionButtons = awaitingPayment
+        ? `<button type="button" class="btn btn--primary btn--sm" data-confirm-payment="${escapeHtml(o.id)}">Konfirmasi pembayaran</button>`
+        : o.status === 'cancelled' || o.status === 'expired'
+          ? `<span class="text-muted" style="font-size:0.75rem">${o.status === 'expired' ? 'Pesanan berakhir' : cancelledText}</span>`
           : `
             <div class="flex gap-1" style="flex-wrap:wrap">
               ${
@@ -713,7 +830,11 @@ function renderOrders() {
                   ? `<button type="button" class="btn btn--primary btn--sm" data-order-status="${escapeHtml(o.id)}" data-next="${nextAct.status}">${nextAct.label}</button>`
                   : ''
               }
-              <button type="button" class="btn btn--outline btn--sm" data-order-cancel="${escapeHtml(o.id)}" style="color:var(--color-danger)">Batalkan</button>
+              ${
+                o.source !== 'pos' && o.source !== 'online'
+                  ? `<button type="button" class="btn btn--outline btn--sm" data-order-cancel="${escapeHtml(o.id)}" style="color:var(--color-danger)">Batalkan</button>`
+                  : ''
+              }
             </div>
           `;
 
@@ -728,7 +849,7 @@ function renderOrders() {
           <td>
             <div class="flex gap-1" style="flex-wrap:wrap;align-items:center">
               <span class="badge badge--info">${escapeHtml(payLabel)}</span>
-              <span class="badge ${payStatusCls}">${escapeHtml(payStatus)}</span>
+              <span class="badge ${o.paymentStatus === 'paid' || o.paymentStatus === 'PAID' ? 'badge--success' : o.paymentStatus === 'pending' ? 'badge--warning' : payStatusCls}">${escapeHtml(o.paymentStatus === 'pending' ? 'Menunggu pembayaran' : o.paymentStatus === 'paid' ? 'Lunas' : payStatus)}</span>
             </div>
           </td>
           <td class="font-medium">${formatCurrency(o.total)}</td>
@@ -766,28 +887,49 @@ function renderOrders() {
     });
   });
 
-  tbody.querySelectorAll('[data-order-cancel]').forEach((btn) => {
+  tbody.querySelectorAll('[data-confirm-payment]').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      if (
-        !confirm(
-          'Batalkan pesanan ini? Stok produk akan dikembalikan otomatis dan catatan pemasukan cashflow dibatalkan.'
-        )
-      ) {
-        return;
-      }
+      if (!confirm('Pastikan dana sudah benar-benar masuk ke rekening Anda. Konfirmasi akan mengurangi stok dan mencatat cashflow.')) return;
+      btn.disabled = true;
       try {
-        await ordersApi.updateStatus(
-          btn.dataset.orderCancel,
-          'cancelled',
-          'Dibatalkan oleh merchant'
-        );
-        showToast('Pesanan dibatalkan, stok & cashflow dipulihkan', 'success');
+        await ordersApi.confirmPayment(btn.dataset.confirmPayment);
+        showToast('Pembayaran dikonfirmasi; stok dan cashflow diperbarui.', 'success');
         await Promise.all([loadOrders(), loadProducts()]);
       } catch (err) {
-        showToast(err.message || 'Gagal membatalkan pesanan', 'error');
+        showToast(err.message || 'Gagal mengonfirmasi pembayaran', 'error');
+        btn.disabled = false;
       }
     });
   });
+}
+
+async function loadPaymentProfile() {
+  const form = document.getElementById('seller-payment-form');
+  try {
+    const { data } = await merchantsApi.paymentProfile();
+    for (const [key, value] of Object.entries(data || {})) {
+      const field = form.elements.namedItem(key);
+      if (field) field.value = value || '';
+    }
+  } catch (err) {
+    showToast(err.message || 'Gagal memuat detail pembayaran', 'error');
+  }
+}
+
+async function savePaymentProfile(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('[type="submit"]');
+  const data = Object.fromEntries(new FormData(form).entries());
+  button.disabled = true;
+  try {
+    await merchantsApi.updatePaymentProfile(data);
+    showToast('Rekening dan kontak WhatsApp berhasil disimpan.', 'success');
+  } catch (err) {
+    showToast(err.message || 'Gagal menyimpan detail pembayaran', 'error');
+  } finally {
+    button.disabled = false;
+  }
 }
 
 document.getElementById('btn-refresh-orders').addEventListener('click', loadOrders);
@@ -795,3 +937,4 @@ document.getElementById('btn-refresh-orders').addEventListener('click', loadOrde
 await loadProducts();
 calculateHpp();
 loadOrders();
+loadPaymentProfile();

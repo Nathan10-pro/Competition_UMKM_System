@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pesanan Saya — KaryaLoka</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/pages.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+  <main class="page container">
+    <div class="page__header flex items-center justify-between" style="gap:12px;flex-wrap:wrap">
+      <div>
+        <p class="page__kicker">Riwayat transaksi</p>
+        <h1 class="page__title">Pesanan Saya</h1>
+        <p class="page__subtitle">Transfer langsung ke rekening penjual dan kirim bukti melalui WhatsApp sebelum batas pembayaran 24 jam.</p>
+      </div>
+      <button class="btn btn--outline" id="btn-refresh-orders">Muat ulang</button>
+    </div>
+    <div id="buyer-orders" class="flex flex-col gap-4">
+      <div class="empty">Memuat pesanan…</div>
+    </div>
+  </main>
+  <script type="module" src="./js/features/orders/orders.js"></script>
+</body>
+</html>

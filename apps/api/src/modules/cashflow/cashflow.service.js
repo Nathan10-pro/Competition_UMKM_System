@@ -30,6 +30,8 @@ export function classifyExpenseCostType(entry) {
   if (entry?.costType === 'cogs' || entry?.costType === 'operating') {
     return entry.costType;
   }
+  if (entry?.expenseClass === 'inventory') return 'cogs';
+  if (entry?.expenseClass === 'operational') return 'operating';
   const cat = String(entry?.category || '').trim().toLowerCase();
   return COGS_EXPENSE_CATEGORIES.has(cat) ? 'cogs' : 'operating';
 }
@@ -253,6 +255,19 @@ export function buildSectorBreakdown(merchants, products, orders, cashflows) {
   return rows;
 }
 
+function isPaidOrder(order) {
+  return (
+    order.status !== 'cancelled' &&
+    (order.paymentStatus === 'paid' || (!order.paymentStatus && order.status === 'completed'))
+  );
+}
+
+function isCashflowForPaidOrder(cashflow, ordersMap) {
+  if (!cashflow.orderId) return true;
+  const order = ordersMap[cashflow.orderId];
+  return !order || isPaidOrder(order);
+}
+
 export async function getImpactSummary() {
   const [merchants, products, orders, cashflows] = await Promise.all([
     store.merchants().getAll(),
@@ -261,11 +276,14 @@ export async function getImpactSummary() {
     store.cashflows().getAll(),
   ]);
 
-  const activeOrders = orders.filter((o) => isOrderSettled(o));
-  const activeCashflows = cashflows.filter((c) => !c.voided);
-
   const productsMap = Object.fromEntries(products.map((p) => [p.id, p]));
   const ordersMap = Object.fromEntries(orders.map((o) => [o.id, o]));
+  const activeOrders = orders.filter((order) => order.status !== 'cancelled' && isPaidOrder(order) && isOrderSettled(order));
+  const activeCashflows = cashflows.filter(
+    (cashflow) =>
+      !cashflow.voided &&
+      (cashflow.type !== 'income' || isCashflowForPaidOrder(cashflow, ordersMap))
+  );
 
   const recordedOrderIds = new Set(
     activeCashflows
@@ -356,16 +374,21 @@ export async function listCashflows(merchantId, query = {}) {
 }
 
 export async function createCashflow(merchantId, data) {
-  const payload = {
+  const entry = {
     ...data,
     voided: false,
     merchantId,
     createdAt: data.date || new Date().toISOString(),
   };
   if (data.type === 'expense') {
-    payload.costType = classifyExpenseCostType(data);
+    const costType = classifyExpenseCostType(data);
+    entry.costType = costType;
+    entry.expenseClass = costType === 'cogs' ? 'inventory' : 'operational';
+  } else {
+    delete entry.expenseClass;
+    delete entry.costType;
   }
-  return store.cashflows().create(payload);
+  return store.cashflows().create(entry);
 }
 
 export async function getSummary(merchantId) {
@@ -376,8 +399,12 @@ export async function getSummary(merchantId) {
     store.merchants().getById(merchantId),
   ]);
 
-  const activeItems = items.filter((c) => !c.voided);
-  const voidedCount = items.length - activeItems.length;
+  const ordersMap = Object.fromEntries(orders.map((o) => [o.id, o]));
+  const visibleItems = items.filter(
+    (c) => c.type !== 'income' || isCashflowForPaidOrder(c, ordersMap)
+  );
+  const activeItems = visibleItems.filter((c) => !c.voided);
+  const voidedCount = visibleItems.length - activeItems.length;
 
   const byCategory = {};
   for (const c of activeItems) {
@@ -385,7 +412,6 @@ export async function getSummary(merchantId) {
     byCategory[key] = (byCategory[key] || 0) + Number(c.amount || 0);
   }
 
-  const ordersMap = Object.fromEntries(orders.map((o) => [o.id, o]));
   const productsMap = Object.fromEntries(products.map((p) => [p.id, p]));
 
   const paymentBreakdown = {
@@ -407,10 +433,12 @@ export async function getSummary(merchantId) {
 
   const metrics = computeProfitMetrics(activeItems, productsMap, ordersMap);
   const dailySeries = buildDailySeries(activeItems, productsMap, ordersMap, 7);
-  const activeOrders = orders.filter((o) => isOrderSettled(o)).map((o) => ({
-    ...o,
-    items: (o.items || []).filter((item) => item.merchantId === merchantId || !item.merchantId),
-  }));
+  const activeOrders = orders
+    .filter((order) => order.status !== 'cancelled' && isPaidOrder(order) && isOrderSettled(order))
+    .map((o) => ({
+      ...o,
+      items: (o.items || []).filter((item) => item.merchantId === merchantId || !item.merchantId),
+    }));
   const sectorBreakdown = buildSectorBreakdown(
     merchant ? [merchant] : [],
     products,

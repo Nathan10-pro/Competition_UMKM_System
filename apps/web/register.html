@@ -18,27 +18,26 @@
 <body>
   <div id="navbar"></div>
 
-  <div class="auth-page">
+  <main class="auth-page">
     <div class="auth-card">
       <h1 class="auth-card__title">Daftar</h1>
       <p class="auth-card__subtitle">Buat akun baru di KaryaLoka</p>
 
       <form id="register-form">
-        <fieldset class="role-fieldset">
+        <fieldset class="form-group role-fieldset">
           <legend class="form-label">Daftar sebagai</legend>
           <div class="role-selector">
-            <label class="role-option is-selected">
-              <input type="radio" name="role" value="buyer" class="sr-only" checked />
-              <span class="role-option__label" style="display:block">Pembeli</span>
-              <span class="role-option__desc" style="display:block">Belanja produk UMKM</span>
+            <label class="role-option is-selected" data-role="buyer">
+              <input class="sr-only" type="radio" name="role" value="buyer" checked required />
+              <div class="role-option__label">Pembeli</div>
+              <div class="role-option__desc">Belanja produk UMKM</div>
             </label>
-            <label class="role-option">
-              <input type="radio" name="role" value="merchant" class="sr-only" />
-              <span class="role-option__label" style="display:block">UMKM</span>
-              <span class="role-option__desc" style="display:block">Jual &amp; kelola usaha</span>
+            <label class="role-option" data-role="merchant">
+              <input class="sr-only" type="radio" name="role" value="merchant" required />
+              <div class="role-option__label">Penjual</div>
+              <div class="role-option__desc">Jual &amp; kelola usaha</div>
             </label>
           </div>
-          <input type="hidden" id="role" value="buyer" />
         </fieldset>
 
         <div class="form-group">
@@ -55,7 +54,7 @@
           <small class="form-hint">Minimal 10 karakter, termasuk huruf besar, huruf kecil, dan angka.</small>
         </div>
 
-        <div id="merchant-fields" style="display:none">
+        <div id="merchant-fields" hidden>
           <div class="form-group">
             <label class="form-label" for="businessName">Nama Usaha</label>
             <input class="form-input" id="businessName" />
@@ -85,7 +84,7 @@
         Sudah punya akun? <a href="./login.html">Masuk</a>
       </div>
     </div>
-  </div>
+  </main>
 
   <script type="module" src="./js/features/auth/register.js"></script>
 </body>

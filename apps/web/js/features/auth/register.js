@@ -15,17 +15,16 @@ if (isLoggedIn()) {
 }
 
 // Role selector
-const roleInput = document.getElementById('role');
+const roleOptions = document.querySelectorAll('.role-option');
+const roleInputs = document.querySelectorAll('input[name="role"]');
 const merchantFields = document.getElementById('merchant-fields');
 
-document.querySelectorAll('input[name="role"]').forEach((radio) => {
-  radio.addEventListener('change', () => {
-    document.querySelectorAll('.role-option').forEach((o) => {
-      const checked = o.querySelector('input[name="role"]')?.checked;
-      o.classList.toggle('is-selected', Boolean(checked));
+roleInputs.forEach((input) => {
+  input.addEventListener('change', () => {
+    roleOptions.forEach((option) => {
+      option.classList.toggle('is-selected', option.querySelector('input') === input);
     });
-    roleInput.value = radio.value;
-    merchantFields.style.display = radio.value === 'merchant' ? 'block' : 'none';
+    merchantFields.hidden = input.value !== 'merchant';
   });
 });
 
@@ -39,7 +38,7 @@ form.addEventListener('submit', async (e) => {
   btn.disabled = true;
   btn.textContent = 'Memproses…';
 
-  const role = roleInput.value;
+  const role = form.querySelector('input[name="role"]:checked').value;
   const body = {
     name: document.getElementById('name').value.trim(),
     email: document.getElementById('email').value.trim(),

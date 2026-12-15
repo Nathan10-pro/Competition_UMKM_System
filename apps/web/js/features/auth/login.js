@@ -1,6 +1,6 @@
 import { renderNavbar } from '../../components/navbar.js';
 import { authApi } from '../../lib/api.js';
-import { saveSession, isLoggedIn } from '../../lib/auth.js';
+import { saveSession, isLoggedIn, getRole } from '../../lib/auth.js';
 import { showToast } from '../../components/ui.js';
 import {
   sendPasswordResetEmail,
@@ -9,8 +9,14 @@ import {
 
 renderNavbar();
 
+function landingPageForRole(role) {
+  if (role === 'merchant') return '/umkm.html';
+  if (role === 'admin' || role === 'curator') return '/admin.html';
+  return '/';
+}
+
 if (isLoggedIn()) {
-  window.location.href = './index.html';
+  window.location.href = landingPageForRole(getRole());
 }
 
 const form = document.getElementById('login-form');
@@ -63,13 +69,7 @@ form.addEventListener('submit', async (e) => {
     saveSession(user);
     showToast('Berhasil masuk!', 'success');
     setTimeout(() => {
-      if (user.role === 'merchant') {
-        window.location.href = './umkm.html';
-      } else if (user.role === 'curator') {
-        window.location.href = './admin.html';
-      } else {
-        window.location.href = './index.html';
-      }
+      window.location.href = landingPageForRole(user.role);
     }, 400);
   } catch (err) {
     errorEl.textContent = authErrorMessage(err);

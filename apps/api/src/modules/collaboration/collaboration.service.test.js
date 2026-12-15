@@ -52,7 +52,7 @@ test('createCollaboration rejects unknown partner ID with 400', async () => {
   );
 });
 
-test('updateCollaborationStatus allows participant or curator and blocks unrelated merchant', async () => {
+test('updateCollaborationStatus allows participant or admin and blocks unrelated merchant', async () => {
   const collab = await store.collaborations().create({
     title: 'Kolaborasi Uji Status',
     description: 'Pengadaan kemasan bersama.',
@@ -81,7 +81,7 @@ test('updateCollaborationStatus allows participant or curator and blocks unrelat
 
   const completed = await updateCollaborationStatus(
     collab.id,
-    { id: 'user_curator_01', role: 'curator' },
+    { id: 'user_admin_01', role: 'admin' },
     'completed'
   );
   assert.equal(completed.status, 'completed');

@@ -1,12 +1,25 @@
 import { renderNavbar } from '../../components/navbar.js';
 import { productsApi } from '../../lib/api.js';
+import { formatCurrency, getRole } from '../../lib/auth.js';
 import { getSampleImageForCategory } from '../../lib/sample-images.js';
 import { normalizeCategory } from '../../lib/categories.js';
 import { renderProductCard, attachCardImageFallbacks } from '../../components/product-card.js';
 
 const WEB_BASE = new URL('../../../', import.meta.url);
 
-renderNavbar('index');
+const role = getRole();
+const roleDashboard =
+  role === 'merchant'
+    ? new URL('../../../umkm.html', import.meta.url).pathname
+    : role === 'admin'
+      ? new URL('../../../admin.html', import.meta.url).pathname
+      : null;
+
+if (roleDashboard) {
+  window.location.replace(roleDashboard);
+} else {
+  renderNavbar('index');
+}
 
 const DEMO_PRODUCTS = [
   {
@@ -172,4 +185,6 @@ async function initHome() {
   }
 }
 
-initHome();
+if (!roleDashboard) {
+  initHome();
+}

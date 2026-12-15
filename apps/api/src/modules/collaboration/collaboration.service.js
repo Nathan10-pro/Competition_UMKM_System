@@ -105,7 +105,7 @@ export async function updateCollaborationStatus(id, user, status) {
   if (!collab) throw new AppError('Kolaborasi tidak ditemukan', 404);
 
   const isAllowed =
-    user.role === 'curator' ||
+    user.role === 'admin' ||
     collab.initiatorId === user.id ||
     Boolean(collab.partnerIds?.includes(user.id));
 

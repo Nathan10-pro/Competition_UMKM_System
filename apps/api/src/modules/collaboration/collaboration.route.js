@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate, optionalAuth, requireRole } from '../../middleware/auth.js';
+import { authenticate, optionalAuth, requireActive, requireRole } from '../../middleware/auth.js';
 import {
   createCollaborationSchema,
   listCollaborationQuerySchema,
@@ -19,7 +19,7 @@ router.get('/', optionalAuth, async (req, res, next) => {
   }
 });
 
-router.get('/partners', authenticate, requireRole('merchant', 'curator'), async (req, res, next) => {
+router.get('/partners', authenticate, requireRole('merchant', 'admin'), async (req, res, next) => {
   try {
     const data = await service.listPotentialPartners(req.user.id);
     res.json({ data });
@@ -37,7 +37,7 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
   }
 });
 
-router.post('/', authenticate, requireRole('merchant'), async (req, res, next) => {
+router.post('/', authenticate, requireRole('merchant'), requireActive, async (req, res, next) => {
   try {
     const body = createCollaborationSchema.parse(req.body);
     const data = await service.createCollaboration(req.user, body);
@@ -47,7 +47,7 @@ router.post('/', authenticate, requireRole('merchant'), async (req, res, next) =
   }
 });
 
-router.patch('/:id/status', authenticate, requireRole('merchant', 'curator'), async (req, res, next) => {
+router.patch('/:id/status', authenticate, requireRole('merchant', 'admin'), requireActive, async (req, res, next) => {
   try {
     const { status } = updateCollaborationStatusSchema.parse(req.body);
     const data = await service.updateCollaborationStatus(req.params.id, req.user, status);

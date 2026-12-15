@@ -17,81 +17,63 @@
 </head>
 <body>
   <div id="navbar"></div>
-
   <main class="page container">
-    <div class="page__header flex items-center justify-between" style="flex-wrap:wrap;gap:12px">
-      <div>
-        <p class="page__kicker">Panel Kurator Daerah</p>
-        <h1 class="page__title">Dashboard Admin</h1>
-        <p class="page__subtitle">Verifikasi UMKM, kelola role pengguna, dan pantau ringkasan ekosistem</p>
-      </div>
-      <a href="./reports.html" class="btn btn--outline btn--sm">Lihat Laporan Dampak</a>
+    <div class="page__header">
+      <p class="page__kicker">Pengelolaan KaryaLoka</p>
+      <h1 class="page__title">Dashboard Admin</h1>
+      <p class="page__subtitle">Ringkasan komunitas, moderasi akun, dan verifikasi toko.</p>
     </div>
 
-    <div class="report-cards">
-      <div class="report-card">
-        <div class="report-card__label">Total UMKM</div>
-        <div class="report-card__value" id="adm-umkm">–</div>
-        <div class="report-card__sub" id="adm-umkm-sub"></div>
-      </div>
-      <div class="report-card">
-        <div class="report-card__label">Total User</div>
-        <div class="report-card__value" id="adm-users">–</div>
-        <div class="report-card__sub" id="adm-users-sub"></div>
-      </div>
-      <div class="report-card">
-        <div class="report-card__label">Total Omzet</div>
-        <div class="report-card__value report-card__value--green" id="adm-revenue">–</div>
-        <div class="report-card__sub" id="adm-revenue-sub"></div>
-      </div>
-      <div class="report-card">
-        <div class="report-card__label">Total Pesanan</div>
-        <div class="report-card__value" id="adm-orders">–</div>
-        <div class="report-card__sub" id="adm-orders-sub"></div>
-      </div>
-    </div>
+    <section class="dashboard-metrics" aria-label="Ringkasan administrasi">
+      <article class="dashboard-metric">
+        <span class="dashboard-metric__label">Total pengguna</span>
+        <strong class="dashboard-metric__value" id="admin-user-count">…</strong>
+        <span class="dashboard-metric__hint" id="admin-user-count-hint">Memuat data pengguna</span>
+      </article>
+      <article class="dashboard-metric">
+        <span class="dashboard-metric__label">Toko penjual</span>
+        <strong class="dashboard-metric__value" id="admin-merchant-count">…</strong>
+        <span class="dashboard-metric__hint" id="admin-merchant-count-hint">Memuat data toko</span>
+      </article>
+      <article class="dashboard-metric">
+        <span class="dashboard-metric__label">Perlu verifikasi</span>
+        <strong class="dashboard-metric__value" id="admin-unverified-count">…</strong>
+        <span class="dashboard-metric__hint">Toko menunggu peninjauan</span>
+      </article>
+      <article class="dashboard-metric">
+        <span class="dashboard-metric__label">Akun disuspend</span>
+        <strong class="dashboard-metric__value" id="admin-suspended-count">…</strong>
+        <span class="dashboard-metric__hint">Dari seluruh pengguna</span>
+      </article>
+    </section>
 
-    <div class="hub-tabs" id="admin-tabs">
-      <button type="button" class="hub-tab is-active" data-tab="merchants">Kurasi UMKM</button>
-      <button type="button" class="hub-tab" data-tab="users">Manajemen User</button>
-    </div>
-
-    <div class="hub-panel is-active" id="panel-merchants">
+    <section class="dashboard-section mt-8" id="admin-users-section">
+      <div class="flex items-center justify-between mb-4" style="gap:12px;flex-wrap:wrap">
+        <h2 class="font-semibold">Pengguna</h2>
+        <button class="btn btn--outline btn--sm" id="btn-refresh-users">Muat ulang</button>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr>
-              <th>Usaha</th>
-              <th>Kota</th>
-              <th>Kategori</th>
-              <th>Status</th>
-              <th>Aksi</th>
-            </tr>
+            <tr><th>Pengguna</th><th>Role</th><th>Status</th><th>Peringatan</th><th>Moderasi</th></tr>
           </thead>
-          <tbody id="admin-merchants-body">
-            <tr><td colspan="5" class="text-center text-muted">Memuat…</td></tr>
-          </tbody>
+          <tbody id="admin-users"><tr><td colspan="5" class="text-center text-muted">Memuat…</td></tr></tbody>
         </table>
       </div>
-    </div>
+    </section>
 
-    <div class="hub-panel" id="panel-users">
+    <section class="dashboard-section mt-8" id="admin-merchants-section">
+      <div class="flex items-center justify-between mb-4" style="gap:12px;flex-wrap:wrap">
+        <h2 class="font-semibold">Verifikasi toko penjual</h2>
+        <button class="btn btn--outline btn--sm" id="btn-refresh-merchants">Muat ulang</button>
+      </div>
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Nama</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Ubah Role</th>
-            </tr>
-          </thead>
-          <tbody id="admin-users-body">
-            <tr><td colspan="4" class="text-center text-muted">Memuat…</td></tr>
-          </tbody>
+          <thead><tr><th>Toko</th><th>Kota</th><th>Kategori</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="admin-merchants"><tr><td colspan="5" class="text-center text-muted">Memuat…</td></tr></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </main>
 
   <script type="module" src="./js/features/admin/admin.js"></script>

@@ -46,7 +46,10 @@ function renderProducts(products) {
     btn.addEventListener('click', () => {
       const product = allProducts.find((p) => p.id === btn.dataset.add);
       if (product) {
-        addToCart(product);
+        if (!addToCart(product)) {
+          showToast(`Stok ${product.name} tidak mencukupi untuk jumlah di keranjang.`, 'error');
+          return;
+        }
         cartUi.updateCartBadge();
         showToast(`${product.name} ditambahkan`, 'success');
       }

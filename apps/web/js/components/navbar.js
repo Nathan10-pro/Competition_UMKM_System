@@ -16,17 +16,18 @@ function pageUrl(file) {
 
 const LINKS = [
   { href: pageUrl('index.html'), label: 'Beranda', icon: 'home', page: 'index' },
-  { href: pageUrl('market.html'), label: 'Etalase', icon: 'store', page: 'market' },
+  { href: pageUrl('market.html'), label: 'Etalase', icon: 'store', page: 'market', roles: ['buyer', 'admin'] },
+  { href: pageUrl('orders.html'), label: 'Pesanan Saya', icon: 'package', page: 'orders', roles: ['buyer'] },
   { href: pageUrl('umkm.html'), label: 'Hub UMKM', icon: 'package', page: 'umkm', roles: ['merchant'] },
-  { href: pageUrl('admin.html'), label: 'Admin', icon: 'shieldCheck', page: 'admin', roles: ['curator'] },
-  { href: pageUrl('reports.html'), label: 'Laporan', icon: 'chart', page: 'reports' },
-  { href: pageUrl('collab.html'), label: 'Kolaborasi', icon: 'users', page: 'collab' },
+  { href: pageUrl('reports.html'), label: 'Laporan', icon: 'chart', page: 'reports', roles: ['merchant', 'curator'] },
+  { href: pageUrl('collab.html'), label: 'Kolaborasi', icon: 'users', page: 'collab', roles: ['merchant', 'admin', 'curator'] },
+  { href: pageUrl('admin.html'), label: 'Admin', icon: 'shieldCheck', page: 'admin', roles: ['admin', 'curator'] },
 ];
 
 const ROLE_LABELS = {
   buyer: 'Pembeli',
-  merchant: 'UMKM',
-  curator: 'Kurator',
+  merchant: 'Penjual',
+  admin: 'Admin',
 };
 
 function escapeHtml(text) {
@@ -102,7 +103,8 @@ export function renderNavbar(activePage = '') {
   const logoSrc = pageUrl('assets/logo-mark.webp');
   const visibleLinks = LINKS.filter((l) => {
     if (!l.roles) return true;
-    return loggedIn && l.roles.includes(role);
+    if (!loggedIn) return l.page === 'market';
+    return l.roles.includes(role);
   });
 
   el.innerHTML = `

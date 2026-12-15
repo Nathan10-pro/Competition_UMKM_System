@@ -62,6 +62,7 @@ function renderProduct(product) {
 
   const merchant = product.merchant;
   const stock = Math.max(0, Number(product.stock || 0));
+  const purchasable = product.purchasable !== false;
   const storeUrl = merchant?.id ? `./store.html?id=${encodeURIComponent(merchant.id)}` : './store.html';
 
   breadcrumbEl.innerHTML = `
@@ -71,7 +72,13 @@ function renderProduct(product) {
     <strong>${escapeHtml(product.name)}</strong>
   `;
 
-  const stockStatus = stock <= 0 ? 'Habis' : stock <= Number(product.minStockAlert ?? 5) ? 'Hampir habis' : 'Tersedia';
+  const stockStatus = !purchasable
+    ? 'Toko sedang disuspend'
+    : stock <= 0
+      ? 'Habis'
+      : stock <= Number(product.minStockAlert ?? 5)
+        ? 'Hampir habis'
+        : 'Tersedia';
 
   showcaseEl.innerHTML = `
     <div class="showcase-grid">
@@ -95,18 +102,18 @@ function renderProduct(product) {
         <div class="showcase-qty">
           <label class="form-label" for="qty-input">Jumlah</label>
           <div class="flex items-center gap-2">
-            <button type="button" class="btn btn--outline btn--sm" id="qty-minus" aria-label="Kurangi jumlah" ${stock <= 0 ? 'disabled' : ''}>${icon('minus')}</button>
-            <input type="number" class="form-input" id="qty-input" value="1" min="1" max="${stock}" style="width:84px;text-align:center" ${stock <= 0 ? 'disabled' : ''} />
-            <button type="button" class="btn btn--outline btn--sm" id="qty-plus" aria-label="Tambah jumlah" ${stock <= 0 ? 'disabled' : ''}>${icon('plus')}</button>
+            <button type="button" class="btn btn--outline btn--sm" id="qty-minus" aria-label="Kurangi jumlah" ${stock <= 0 || !purchasable ? 'disabled' : ''}>${icon('minus')}</button>
+            <input type="number" class="form-input" id="qty-input" value="1" min="1" max="${stock}" style="width:84px;text-align:center" ${stock <= 0 || !purchasable ? 'disabled' : ''} />
+            <button type="button" class="btn btn--outline btn--sm" id="qty-plus" aria-label="Tambah jumlah" ${stock <= 0 || !purchasable ? 'disabled' : ''}>${icon('plus')}</button>
             <span class="text-muted" style="font-size:0.8rem">maks. ${stock} ${escapeHtml(product.unit || 'pcs')}</span>
           </div>
         </div>
 
         <div class="flex gap-3" style="flex-wrap:wrap;margin-top:var(--space-4)">
-          <button type="button" class="btn btn--primary" id="btn-add-cart" ${stock <= 0 ? 'disabled' : ''}>
-            ${stock <= 0 ? 'Stok Habis' : '+ Tambah ke Keranjang'}
+          <button type="button" class="btn btn--primary" id="btn-add-cart" ${stock <= 0 || !purchasable ? 'disabled' : ''}>
+            ${!purchasable ? 'Tidak tersedia' : stock <= 0 ? 'Stok Habis' : '+ Tambah ke Keranjang'}
           </button>
-          <button type="button" class="btn btn--secondary" id="btn-buy-now" ${stock <= 0 ? 'disabled' : ''}>Beli Sekarang</button>
+          <button type="button" class="btn btn--secondary" id="btn-buy-now" ${stock <= 0 || !purchasable ? 'disabled' : ''}>Beli Sekarang</button>
         </div>
 
         ${
@@ -125,7 +132,7 @@ function renderProduct(product) {
   `;
 
   attachImageFallbacks(showcaseEl);
-  wireQuantityAndCart(stock);
+  wireQuantityAndCart(stock, purchasable);
 }
 
 function clampQty(stock) {
@@ -135,8 +142,17 @@ function clampQty(stock) {
   return val;
 }
 
-function wireQuantityAndCart(stock) {
-  if (stock <= 0) return;
+function addProductToCart(product, quantity) {
+  if (!addToCart(product, quantity)) {
+    showToast(`Stok ${product.name} tidak mencukupi untuk jumlah di keranjang.`, 'error');
+    return false;
+  }
+  cartUi.updateCartBadge();
+  return true;
+}
+
+function wireQuantityAndCart(stock, purchasable) {
+  if (stock <= 0 || !purchasable) return;
   const input = document.getElementById('qty-input');
 
   document.getElementById('qty-minus').addEventListener('click', () => {
@@ -150,14 +166,12 @@ function wireQuantityAndCart(stock) {
   input.addEventListener('change', () => clampQty(stock));
 
   document.getElementById('btn-add-cart').addEventListener('click', () => {
-    addToCart(currentProduct, clampQty(stock));
-    cartUi.updateCartBadge();
+    if (!addProductToCart(currentProduct, clampQty(stock))) return;
     showToast(`${currentProduct.name} ditambahkan ke keranjang`, 'success');
   });
 
   document.getElementById('btn-buy-now').addEventListener('click', () => {
-    addToCart(currentProduct, clampQty(stock));
-    cartUi.updateCartBadge();
+    if (!addProductToCart(currentProduct, clampQty(stock))) return;
     cartUi.renderCart();
     openModal('cart-modal');
   });
@@ -190,8 +204,7 @@ function renderStoreMore(products) {
     btn.addEventListener('click', () => {
       const p = others.find((x) => x.id === btn.dataset.addMore);
       if (!p) return;
-      addToCart(p, 1);
-      cartUi.updateCartBadge();
+      if (!addProductToCart(p, 1)) return;
       showToast(`${p.name} ditambahkan`, 'success');
     });
   });

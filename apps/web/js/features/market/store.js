@@ -1,6 +1,6 @@
 import { renderNavbar } from '../../components/navbar.js';
 import { merchantsApi } from '../../lib/api.js';
-import { formatCurrency } from '../../lib/auth.js';
+import { formatCurrency, getRole, getUser } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
 import { showToast } from '../../components/ui.js';
 import { resolveProductImageUrl } from '../../lib/sample-images.js';
@@ -15,6 +15,7 @@ const WEB_BASE = new URL('../../../', import.meta.url);
 renderNavbar('market');
 
 const storeId = new URLSearchParams(window.location.search).get('id');
+const sellerDirectoryRedirect = getRole() === 'merchant' && !storeId;
 const viewEl = document.getElementById('store-view');
 const breadcrumbEl = document.getElementById('store-breadcrumb');
 
@@ -113,7 +114,9 @@ async function loadDirectory() {
       <p class="page__subtitle">Kunjungi etalase setiap toko dan lihat stok yang tersedia</p>
     </div>
     <div class="flex gap-3 mb-6" style="flex-wrap:wrap">
+      <label class="sr-only" for="dir-search">Cari toko atau kota</label>
       <input type="search" class="form-input" id="dir-search" placeholder="Cari toko atau kota…" style="max-width:280px" />
+      <label class="sr-only" for="dir-category">Filter kategori toko</label>
       <select class="form-select" id="dir-category" style="max-width:200px">
         <option value="">Semua kategori</option>
         ${categories.map((c) => `<option>${escapeHtml(c)}</option>`).join('')}
@@ -164,7 +167,10 @@ function renderStoreProducts() {
     btn.addEventListener('click', () => {
       const product = storeData.products.find((p) => p.id === btn.dataset.add);
       if (!product) return;
-      addToCart(product);
+      if (!addToCart(product)) {
+        showToast(`Stok ${product.name} tidak mencukupi untuk jumlah di keranjang.`, 'error');
+        return;
+      }
       cartUi.updateCartBadge();
       showToast(`${product.name} ditambahkan`, 'success');
     });
@@ -210,12 +216,13 @@ function renderStore() {
           <span class="badge badge--neutral">${escapeHtml(merchant.category)}</span>
           ${merchant.verified ? `<span class="badge badge--primary">${icon('shieldCheck')} Terverifikasi</span>` : ''}
         </div>
+          ${merchant.purchasable === false ? '<p class="badge badge--warning mt-2">Toko sedang disuspend; pesanan baru tidak tersedia.</p>' : ''}
         <h1 class="store-hero__title">${escapeHtml(merchant.businessName)}</h1>
         <div class="card__meta">${icon('mapPin')} ${escapeHtml(merchant.city)}</div>
         ${merchant.description ? `<p class="store-hero__desc">${escapeHtml(merchant.description)}</p>` : ''}
         <div class="flex gap-3" style="flex-wrap:wrap;margin-top:var(--space-4)">
           <button type="button" class="btn btn--outline btn--sm" id="btn-copy-store">Salin Tautan Toko</button>
-          <a href="./store.html" class="btn btn--outline btn--sm">Semua Toko</a>
+          ${getRole() === 'merchant' ? '' : '<a href="./store.html" class="btn btn--outline btn--sm">Semua Toko</a>'}
         </div>
       </div>
       <div class="store-hero__stats">
@@ -226,7 +233,9 @@ function renderStore() {
     </section>
 
     <div class="flex gap-3 mb-6" style="flex-wrap:wrap;align-items:center">
+      <label class="sr-only" for="store-search">Cari produk di toko ini</label>
       <input type="search" class="form-input" id="store-search" placeholder="Cari produk di toko ini…" style="max-width:260px" />
+      <label class="sr-only" for="store-category">Filter kategori produk toko</label>
       <select class="form-select" id="store-category" style="max-width:200px">
         <option value="">Semua kategori</option>
         ${Array.from(new Set((merchant.categories || []).map(normalizeCategory))).map((c) => `<option>${escapeHtml(c)}</option>`).join('')}
@@ -279,7 +288,10 @@ async function loadStore() {
   }
 }
 
-if (storeId) {
+if (sellerDirectoryRedirect) {
+  const user = getUser();
+  window.location.replace(`./store.html?id=${encodeURIComponent(user.id)}`);
+} else if (storeId) {
   loadStore();
 } else {
   loadDirectory();

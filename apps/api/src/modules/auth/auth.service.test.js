@@ -4,12 +4,12 @@ import { registerSchema } from './auth.schema.js';
 import { register } from './auth.service.js';
 import { store } from '../../lib/store.js';
 
-test('registration binds the profile to Firebase identity and prevents public curator signup', async () => {
+test('registration binds the profile to Firebase identity and prevents public admin signup', async () => {
   const parsed = registerSchema.safeParse({ name: 'Pembeli Uji', role: 'buyer' });
   assert.equal(parsed.success, true);
 
-  const curator = registerSchema.safeParse({ name: 'Kurator Uji', role: 'curator' });
-  assert.equal(curator.success, false);
+  const admin = registerSchema.safeParse({ name: 'Admin Uji', role: 'admin' });
+  assert.equal(admin.success, false);
 
   const created = await register(
     { uid: 'auth-test-buyer', email: 'Buyer@Example.test' },
@@ -52,4 +52,18 @@ test('registration rejects unknown fields and incomplete merchant profiles', () 
 
   assert.equal(withPassword.success, false);
   assert.equal(incompleteMerchant.success, false);
+});
+
+test('public registration cannot create an admin profile', async () => {
+  const parsed = registerSchema.safeParse({ name: 'Admin Uji', role: 'admin' });
+  assert.equal(parsed.success, false);
+
+  await assert.rejects(
+    register(
+      { uid: 'auth-test-admin-public', email: 'admin-public@example.test' },
+      { name: 'Admin Uji', role: 'admin' }
+    ),
+    /role|invalid/i
+  );
+  assert.equal(await store.users().getById('auth-test-admin-public'), null);
 });
