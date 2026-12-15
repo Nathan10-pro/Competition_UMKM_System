@@ -43,7 +43,8 @@
 
 .home-page .navbar__brand-mark {
   border-radius: 5px;
-  background: var(--home-red);
+  border: 1px solid var(--home-ink);
+  background: #ffffff;
   box-shadow: 2px 2px 0 var(--home-ink);
 }
 

@@ -51,16 +51,30 @@ function renderAuthActions({ loggedIn, user, role, logoutId }) {
   `;
 }
 
+function ensureFavicon() {
+  if (typeof document === 'undefined') return;
+  if (document.querySelector('link[rel="icon"]')) return;
+  const link = document.createElement('link');
+  link.rel = 'icon';
+  link.type = 'image/webp';
+  link.href = pageUrl('assets/logo-mark.webp');
+  document.head.appendChild(link);
+}
+
 function ensureGlobalFooter() {
   if (typeof document === 'undefined') return;
   if (document.querySelector('footer.site-footer, footer.home-footer')) return;
 
+  const logoSrc = pageUrl('assets/logo-mark.webp');
   const footer = document.createElement('footer');
   footer.className = 'site-footer';
   footer.innerHTML = `
     <div class="container site-footer__inner">
       <div>
-        <div class="site-footer__brand">KaryaLoka</div>
+        <div class="site-footer__brand-row">
+          <span class="navbar__brand-mark"><img src="${logoSrc}" alt="" width="28" height="28" /></span>
+          <span class="site-footer__brand">KaryaLoka</span>
+        </div>
         <p class="site-footer__sub">Dibuat lokal. Tumbuh bareng.</p>
       </div>
       <nav class="site-footer__links" aria-label="Tautan Footer">
@@ -78,12 +92,14 @@ function ensureGlobalFooter() {
 }
 
 export function renderNavbar(activePage = '') {
+  ensureFavicon();
   const el = document.getElementById('navbar');
   if (!el) return;
 
   const user = getUser();
   const role = getRole();
   const loggedIn = isLoggedIn();
+  const logoSrc = pageUrl('assets/logo-mark.webp');
   const visibleLinks = LINKS.filter((l) => {
     if (!l.roles) return true;
     return loggedIn && l.roles.includes(role);
@@ -92,7 +108,7 @@ export function renderNavbar(activePage = '') {
   el.innerHTML = `
     <header class="mobile-topbar">
       <a href="${pageUrl('index.html')}" class="mobile-topbar__brand">
-        <span class="navbar__brand-mark">${icon('layers')}</span>
+        <span class="navbar__brand-mark"><img src="${logoSrc}" alt="Logo KaryaLoka" width="32" height="32" /></span>
         <span>KaryaLoka</span>
       </a>
       <div class="mobile-topbar__actions">
@@ -102,7 +118,7 @@ export function renderNavbar(activePage = '') {
     <nav class="navbar" id="nav" aria-label="Navigasi Utama KaryaLoka">
       <div class="navbar__inner">
         <a href="${pageUrl('index.html')}" class="navbar__brand">
-          <span class="navbar__brand-mark">${icon('layers')}</span>
+          <span class="navbar__brand-mark"><img src="${logoSrc}" alt="Logo KaryaLoka" width="32" height="32" /></span>
           <span>KaryaLoka</span>
         </a>
         <div class="navbar__links">
