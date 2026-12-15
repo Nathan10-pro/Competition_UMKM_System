@@ -749,7 +749,7 @@
 
 @media (max-width: 768px) {
   .home-page .home-main {
-    padding-top: 58px;
+    padding-top: 70px;
     padding-bottom: 78px;
   }
 
@@ -764,6 +764,21 @@
     border: 1px solid rgba(191, 185, 168, 0.65);
     border-radius: 12px;
     box-shadow: 0 8px 30px rgba(40, 38, 31, 0.05);
+  }
+
+  .home-page .navbar.navbar--public {
+    top: 0;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: 100%;
+    min-height: 64px;
+    padding: 8px 16px;
+    transform: none;
+    border: 0;
+    border-bottom: 1px solid rgba(191, 185, 168, 0.65);
+    border-radius: 0;
+    box-shadow: 0 4px 16px rgba(40, 38, 31, 0.05);
   }
 
   .section-block {

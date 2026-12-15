@@ -81,7 +81,7 @@ export function renderNavbar(activePage = '') {
     : '';
 
   el.innerHTML = `
-    <nav class="navbar" id="nav" aria-label="Navigasi Utama KaryaLoka">
+    <nav class="navbar ${isPublicPage ? 'navbar--public' : ''}" id="nav" aria-label="Navigasi Utama KaryaLoka">
       <div class="navbar__inner">
         <div class="navbar__brand-group">
           <a href="${pageUrl('index.html')}" class="navbar__brand">
@@ -91,7 +91,7 @@ export function renderNavbar(activePage = '') {
           ${
             isPublicPage
               ? `
-            <form class="navbar__search" action="${pageUrl('market.html')}" method="get" role="search">
+            <form class="navbar__search navbar__search--header" action="${pageUrl('market.html')}" method="get" role="search">
               <label class="sr-only" for="navbar-search-input">Cari produk atau toko</label>
               <input id="navbar-search-input" type="search" name="q" value="${searchQuery}" placeholder="Cari produk atau toko…" />
               <button type="submit" aria-label="Cari">${icon('search')}</button>
@@ -100,7 +100,17 @@ export function renderNavbar(activePage = '') {
               : ''
           }
         </div>
-        <div class="navbar__right">
+        ${
+          isPublicPage
+            ? `
+          <button type="button" class="navbar__menu-toggle" aria-label="Buka navigasi" aria-expanded="false" aria-controls="navbar-panel" data-nav-panel-toggle>
+            <span></span><span></span><span></span>
+          </button>
+        `
+            : ''
+        }
+        <button type="button" class="navbar__scrim" aria-label="Tutup navigasi" data-nav-panel-close></button>
+        <div class="navbar__right"${isPublicPage ? ' id="navbar-panel"' : ''}>
           <div class="navbar__links">
             ${visibleLinks
               .map(
@@ -152,6 +162,48 @@ export function renderNavbar(activePage = '') {
   );
 
   document.getElementById('btn-logout')?.addEventListener('click', logout);
+
+  const panelToggle = el.querySelector('[data-nav-panel-toggle]');
+  const isMobileNav = () => window.matchMedia('(max-width: 768px)').matches;
+  const syncPanelVisibility = () => {
+    const panel = el.querySelector('.navbar__right');
+    if (!panel) return;
+    if (isMobileNav()) {
+      panel.setAttribute('aria-hidden', String(!nav?.classList.contains('is-panel-open')));
+    } else {
+      panel.removeAttribute('aria-hidden');
+    }
+  };
+  const closePanel = () => {
+    nav?.classList.remove('is-panel-open');
+    panelToggle?.setAttribute('aria-expanded', 'false');
+    panelToggle?.setAttribute('aria-label', 'Buka navigasi');
+    syncPanelVisibility();
+    document.body.classList.remove('nav-panel-open');
+  };
+  const openPanel = () => {
+    nav?.classList.add('is-panel-open');
+    panelToggle?.setAttribute('aria-expanded', 'true');
+    panelToggle?.setAttribute('aria-label', 'Tutup navigasi');
+    syncPanelVisibility();
+    document.body.classList.add('nav-panel-open');
+  };
+
+  if (panelToggle) {
+    syncPanelVisibility();
+    window.addEventListener('resize', () => {
+      if (!isMobileNav()) closePanel();
+      else syncPanelVisibility();
+    });
+    panelToggle.addEventListener('click', () => {
+      if (nav?.classList.contains('is-panel-open')) closePanel();
+      else openPanel();
+    });
+    el.querySelector('[data-nav-panel-close]')?.addEventListener('click', closePanel);
+    el.querySelectorAll('.navbar__links a').forEach((link) => {
+      link.addEventListener('click', closePanel);
+    });
+  }
 
   if (isPublicPage) {
     const footer = document.getElementById('public-footer');
@@ -233,7 +285,9 @@ export function renderNavbar(activePage = '') {
   });
 
   el.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    dropdowns.forEach(closeDropdown);
+    if (event.key === 'Escape') {
+      dropdowns.forEach(closeDropdown);
+      closePanel();
+    }
   });
 }
