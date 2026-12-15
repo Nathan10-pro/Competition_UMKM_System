@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./styles/tokens.css" />
@@ -32,34 +32,19 @@
             favoritmu dan kenali cerita di balik toko lokal.
           </p>
           <div class="hero-cta-row">
-            <a href="./market.html" class="btn btn--primary btn--lg">Jelajahi produk</a>
+            <a href="./market.html" class="btn btn--primary btn--lg">Jelajahi Peluang <span aria-hidden="true">→</span></a>
             <a href="./store.html" class="btn btn--neu btn--lg">Lihat toko UMKM</a>
           </div>
           <p class="hero-note">Setiap pilihan ikut mendukung usaha lokal tumbuh.</p>
         </div>
 
-        <div class="hero-art" role="img" aria-label="Ilustrasi etalase kuliner, kriya, dan fesyen buatan lokal">
-          <div class="hero-art__top">
-            <span>CATATAN PASAR / 01</span>
-            <span>INDONESIA</span>
-          </div>
-          <p class="hero-art__title">Temukan yang dibuat <em>dekat</em>.</p>
-          <div class="hero-art__shelf" aria-hidden="true">
-            <div class="hero-art__item hero-art__item--food">
-              <span>01</span><strong>Rasa</strong><small>Kuliner</small>
-            </div>
-            <div class="hero-art__item hero-art__item--craft">
-              <span>02</span><strong>Rupa</strong><small>Kriya</small>
-            </div>
-            <div class="hero-art__item hero-art__item--cloth">
-              <span>03</span><strong>Rona</strong><small>Fesyen</small>
-            </div>
-          </div>
-          <div class="hero-art__bottom">
-            <span>DIBUAT DENGAN TANGAN</span>
-            <span>LAYAK DITEMUKAN</span>
-          </div>
-        </div>
+        <figure class="hero-photo">
+          <img
+            src="https://images.unsplash.com/photo-1453614512568-c4024d13c247?auto=format&amp;fit=crop&amp;w=1000&amp;q=85"
+            alt="Pelaku UMKM menyiapkan produk di toko lokal"
+          />
+          <figcaption>UMKM lokal <span>dibuat dengan cerita</span></figcaption>
+        </figure>
       </div>
     </section>
 
@@ -77,7 +62,7 @@
 
         <div class="pillars-grid">
           <article class="pillar-card">
-            <span class="pillar-card__index">01 / PILIHAN LOKAL</span>
+            <span class="pillar-card__index">01 / PILIHAN UMKM</span>
             <h3 class="pillar-card__title">Temukan karya dari berbagai daerah.</h3>
             <p class="pillar-card__desc">
               Cari makanan, kriya, fesyen, dan produk agro dalam satu etalase.
@@ -124,82 +109,16 @@
         </div>
 
         <p class="catalog-note" id="catalog-note" role="status" hidden></p>
-        <div class="products-grid-home" id="featured-products" aria-live="polite"></div>
-      </div>
-    </section>
-
-    <section class="section-block" aria-labelledby="workflow-heading">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <p class="section-kicker">Mulai dari yang kamu suka</p>
-            <h2 class="section-heading" id="workflow-heading">Temukan produk dalam beberapa langkah.</h2>
-            <p class="section-sub">
-              Dari menjelajah kategori sampai mengenal toko, semuanya dimulai dari etalase.
-            </p>
-          </div>
-        </div>
-
-        <div class="steps-grid">
-          <article class="step-card">
-            <span class="step-number">01</span>
-            <h3 class="step-card__title">Jelajahi kategori</h3>
-            <p class="step-card__desc">
-              Pilih kategori atau cari produk yang sedang kamu butuhkan.
-            </p>
-          </article>
-
-          <article class="step-card">
-            <span class="step-number">02</span>
-            <h3 class="step-card__title">Lihat detail produk</h3>
-            <p class="step-card__desc">
-              Periksa harga, ketersediaan, dan informasi produk sebelum memilih.
-            </p>
-          </article>
-
-          <article class="step-card">
-            <span class="step-number">03</span>
-            <h3 class="step-card__title">Kenali toko penjual</h3>
-            <p class="step-card__desc">
-              Kunjungi etalase toko untuk melihat produk lokal lainnya.
-            </p>
-          </article>
+        <div class="products-grid-home" id="featured-products" aria-live="polite" aria-busy="true"></div>
+        <div class="home-catalog-more">
+          <button type="button" class="btn btn--outline" id="load-more-products" hidden>Lihat lebih banyak</button>
         </div>
       </div>
     </section>
 
-    <section class="section-block" aria-labelledby="cta-heading">
-      <div class="container">
-        <div class="cta-banner">
-          <div class="cta-banner__copy">
-            <p class="section-kicker">Ada banyak cerita di balik produk lokal</p>
-            <h2 class="section-heading" id="cta-heading">Yuk, temukan pilihan lokal favoritmu.</h2>
-            <p class="section-sub">
-              Jelajahi produk pilihan dan dukung UMKM dari berbagai daerah.
-            </p>
-          </div>
-          <div class="cta-banner__actions">
-            <a href="./market.html" class="btn btn--primary btn--lg">Cari produk</a>
-            <a href="./store.html" class="btn btn--neu btn--lg">Jelajahi toko</a>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
-  <footer class="home-footer">
-    <div class="container home-footer__inner">
-      <div>
-        <div class="home-footer__brand">KaryaLoka</div>
-        <p class="home-footer__sub">Dibuat lokal. Tumbuh bareng.</p>
-      </div>
-      <nav class="home-footer__links" aria-label="Tautan Footer">
-        <a href="./market.html">Etalase</a>
-        <a href="./reports.html">Laporan Dampak</a>
-        <a href="./collab.html">Kolaborasi</a>
-      </nav>
-    </div>
-  </footer>
+  <div id="public-footer"></div>
 
   <script type="module" src="./js/features/market/home.js"></script>
 </body>

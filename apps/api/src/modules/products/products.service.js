@@ -65,6 +65,9 @@ export async function listPublicProducts(query, viewer = null) {
   const merchantUsers = await store.users().find((user) => user.role === 'merchant');
   const merchantUserMap = Object.fromEntries(merchantUsers.map((user) => [user.id, user]));
 
+  const offset = Number.isInteger(query.offset) ? query.offset : 0;
+  const limit = Number.isInteger(query.limit) ? query.limit : 50;
+
   return products
     .map((p) => {
       const ownerStatus = merchantUserMap[p.merchantId]?.status || 'active';
@@ -74,7 +77,7 @@ export async function listPublicProducts(query, viewer = null) {
         purchasable,
       };
     })
-    .slice(0, query.limit);
+    .slice(offset, offset + limit);
 }
 
 export const listProducts = listPublicProducts;

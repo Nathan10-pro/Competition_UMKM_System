@@ -121,6 +121,26 @@ test('seller stock edits and deletion cannot invalidate an active reservation', 
   assert.equal(unchanged.reservedStock, 3);
 });
 
+test('public product listing supports offset pagination', async () => {
+  const merchantId = 'products-service-pagination-seller';
+  const products = await Promise.all(
+    ['Satu', 'Dua', 'Tiga'].map((name, index) =>
+      store.products().create({
+        id: `products-service-pagination-${index}`,
+        merchantId,
+        name: `Produk ${name}`,
+        price: 10_000,
+        stock: 1,
+      })
+    )
+  );
+
+  const page = await listPublicProducts({ limit: 1, offset: 1, merchantId });
+  const expected = products[1];
+  assert.ok(page.some((product) => product.id === expected.id));
+  assert.equal(page.length, 1);
+});
+
 test('stock adjustment rejects fractional and unsafe deltas without changing stock', async () => {
   const merchantId = 'products-service-integer-stock';
   const product = await store.products().create({

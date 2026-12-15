@@ -34,8 +34,32 @@ function escapeHtml(text) {
   return String(text || '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
+
+const PUBLIC_PAGES = ['index', 'market', 'store', 'collab', 'about'];
+
+const PUBLIC_LINKS = [
+  { href: pageUrl('index.html'), label: 'Beranda', page: 'index' },
+  {
+    label: 'Jelajahi',
+    page: 'market',
+    children: [
+      { href: pageUrl('market.html'), label: 'Semua produk' },
+      { href: pageUrl('store.html'), label: 'Semua toko UMKM' },
+    ],
+  },
+  {
+    label: 'Kategori',
+    page: 'categories',
+    children: ['Kuliner', 'Kriya', 'Fesyen', 'Agro'].map((category) => ({
+      href: `${pageUrl('market.html')}?category=${encodeURIComponent(category)}`,
+      label: category,
+    })),
+  },
+];
 
 export function renderNavbar(activePage = '') {
   const el = document.getElementById('navbar');
@@ -44,45 +68,75 @@ export function renderNavbar(activePage = '') {
   const user = getUser();
   const role = getRole();
   const loggedIn = isLoggedIn();
-  const visibleLinks = LINKS.filter((l) => {
-    if (!l.roles) return true;
-    if (!loggedIn) return l.page === 'market';
-    return l.roles.includes(role);
-  });
+  const isPublicPage = PUBLIC_PAGES.includes(activePage);
+  const visibleLinks = isPublicPage
+    ? PUBLIC_LINKS
+    : LINKS.filter((l) => {
+        if (!l.roles) return true;
+        if (!loggedIn) return l.page === 'market';
+        return l.roles.includes(role);
+      });
+  const searchQuery = isPublicPage
+    ? escapeHtml(new URLSearchParams(window.location.search).get('q') || '')
+    : '';
 
   el.innerHTML = `
     <nav class="navbar" id="nav" aria-label="Navigasi Utama KaryaLoka">
       <div class="navbar__inner">
-        <a href="${pageUrl('index.html')}" class="navbar__brand">
-          <span class="navbar__brand-mark">${icon('layers')}</span>
-          <span>KaryaLoka</span>
-        </a>
-        <div class="navbar__links">
-          ${visibleLinks
-            .map(
-              (l) => `
+        <div class="navbar__brand-group">
+          <a href="${pageUrl('index.html')}" class="navbar__brand">
+            <span class="navbar__brand-mark" aria-hidden="true">K</span>
+            <span>KaryaLoka</span>
+          </a>
+          ${
+            isPublicPage
+              ? `
+            <form class="navbar__search" action="${pageUrl('market.html')}" method="get" role="search">
+              <label class="sr-only" for="navbar-search-input">Cari produk atau toko</label>
+              <input id="navbar-search-input" type="search" name="q" value="${searchQuery}" placeholder="Cari produk atau toko…" />
+              <button type="submit" aria-label="Cari">${icon('search')}</button>
+            </form>
+          `
+              : ''
+          }
+        </div>
+        <div class="navbar__right">
+          <div class="navbar__links">
+            ${visibleLinks
+              .map(
+                (l) => l.children
+                  ? `
+            <div class="navbar__dropdown">
+              <button type="button" class="navbar__link navbar__dropdown-toggle ${activePage === l.page ? 'is-active' : ''}" aria-haspopup="true" aria-expanded="false" data-nav-dropdown-toggle>
+                <span>${l.label}</span><span class="navbar__dropdown-caret" aria-hidden="true"></span>
+              </button>
+              <div class="navbar__dropdown-menu">
+                ${l.children.map((child) => `<a href="${child.href}">${child.label}</a>`).join('')}
+              </div>
+            </div>
+          `
+                  : `
             <a href="${l.href}" class="navbar__link ${activePage === l.page ? 'is-active' : ''}"${activePage === l.page ? ' aria-current="page"' : ''}>
-              ${icon(l.icon)}
               <span>${l.label}</span>
             </a>
           `
-            )
-            .join('')}
-        </div>
-        <div class="navbar__actions">
-          ${
-            loggedIn
-              ? `
+              )
+              .join('')}
+          </div>
+          <div class="navbar__actions">
+            ${
+              loggedIn
+                ? `
             <span class="navbar__user">${escapeHtml(user?.name || '')} &middot; ${escapeHtml(ROLE_LABELS[role] || role)}</span>
             <button type="button" class="btn btn--outline btn--sm" id="btn-logout">
               ${icon('logout')} <span>Keluar</span>
             </button>
           `
               : `
-            <a href="${pageUrl('login.html')}" class="btn btn--outline btn--sm">${icon('login')} <span>Masuk</span></a>
-            <a href="${pageUrl('register.html')}" class="btn btn--primary btn--sm"><span>Daftar</span></a>
+              <a href="${pageUrl('login.html')}" class="btn btn--primary btn--sm"><span>Masuk</span></a>
           `
-          }
+              }
+          </div>
         </div>
       </div>
     </nav>
@@ -98,4 +152,88 @@ export function renderNavbar(activePage = '') {
   );
 
   document.getElementById('btn-logout')?.addEventListener('click', logout);
+
+  if (isPublicPage) {
+    const footer = document.getElementById('public-footer');
+    if (footer) {
+      footer.innerHTML = `
+        <footer class="home-footer">
+          <div class="container">
+            <div class="home-footer__columns">
+              <section class="home-footer__column">
+                <a href="${pageUrl('index.html')}" class="home-footer__brand">KaryaLoka</a>
+                <p class="home-footer__sub">Ruang untuk menemukan karya lokal dan mendukung UMKM Indonesia tumbuh bersama.</p>
+              </section>
+              <nav class="home-footer__column" aria-label="Jelajahi">
+                <h2 class="home-footer__heading">Jelajahi</h2>
+                <a href="${pageUrl('market.html')}">Semua produk</a>
+                <a href="${pageUrl('store.html')}">Semua toko UMKM</a>
+                <a href="${pageUrl('collab.html')}">Kolaborasi</a>
+              </nav>
+              <nav class="home-footer__column" aria-label="Kategori">
+                <h2 class="home-footer__heading">Kategori</h2>
+                ${['Kuliner', 'Kriya', 'Fesyen', 'Agro'].map((category) => `<a href="${pageUrl('market.html')}?category=${encodeURIComponent(category)}">${category}</a>`).join('')}
+              </nav>
+              <nav class="home-footer__column" aria-label="Informasi">
+                <h2 class="home-footer__heading">Informasi</h2>
+                <a href="${pageUrl('about.html')}">Tentang KaryaLoka</a>
+                <a href="${pageUrl('login.html')}">Masuk</a>
+                <a href="${pageUrl('register.html')}">Daftar sebagai UMKM</a>
+              </nav>
+            </div>
+            <div class="home-footer__bottom">
+              <span>© ${new Date().getFullYear()} KaryaLoka</span>
+              <span>Dibuat lokal. Tumbuh bareng.</span>
+            </div>
+          </div>
+        </footer>
+      `;
+    }
+  }
+
+  const dropdowns = el.querySelectorAll('.navbar__dropdown');
+  const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const closeDropdown = (dropdown) => {
+    dropdown.classList.remove('is-open');
+    dropdown.querySelector('[data-nav-dropdown-toggle]')?.setAttribute('aria-expanded', 'false');
+  };
+  const openDropdown = (dropdown) => {
+    dropdowns.forEach((other) => {
+      if (other !== dropdown) closeDropdown(other);
+    });
+    dropdown.classList.add('is-open');
+    dropdown.querySelector('[data-nav-dropdown-toggle]')?.setAttribute('aria-expanded', 'true');
+  };
+
+  dropdowns.forEach((dropdown) => {
+    const toggle = dropdown.querySelector('[data-nav-dropdown-toggle]');
+    toggle.addEventListener('pointerenter', () => {
+      if (canHover()) openDropdown(dropdown);
+    });
+    dropdown.addEventListener('pointerleave', () => {
+      if (canHover()) closeDropdown(dropdown);
+    });
+    dropdown.addEventListener('focusin', () => openDropdown(dropdown));
+    dropdown.addEventListener('focusout', (event) => {
+      if (!dropdown.contains(event.relatedTarget)) closeDropdown(dropdown);
+    });
+    toggle.addEventListener('click', (event) => {
+      if (canHover()) {
+        if (event.detail === 0) openDropdown(dropdown);
+        else toggle.blur();
+        return;
+      }
+      openDropdown(dropdown);
+    });
+  });
+
+  document.addEventListener('click', (event) => {
+    if (el.contains(event.target)) return;
+    dropdowns.forEach(closeDropdown);
+  });
+
+  el.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    dropdowns.forEach(closeDropdown);
+  });
 }

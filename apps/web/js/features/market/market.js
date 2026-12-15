@@ -28,6 +28,14 @@ document.getElementById('cart-icon').innerHTML = icon('cart');
 document.getElementById('cart-close-icon').innerHTML = icon('x');
 
 let allProducts = [];
+const categoryFromUrl = new URLSearchParams(window.location.search).get('category') || '';
+const queryFromUrl = new URLSearchParams(window.location.search).get('q') || '';
+const searchInput = document.getElementById('search-input');
+searchInput.value = queryFromUrl;
+const categoryFilter = document.getElementById('filter-category');
+if (Array.from(categoryFilter.options).some((option) => option.value === categoryFromUrl)) {
+  categoryFilter.value = categoryFromUrl;
+}
 
 function updateCartBadge() {
   document.getElementById('cart-count').textContent = cartCount();
@@ -178,7 +186,7 @@ async function load() {
   try {
     const { data } = await productsApi.list({ limit: 50 });
     allProducts = data;
-    renderProducts(allProducts);
+    filterProducts();
   } catch (err) {
     document.getElementById('product-list').innerHTML =
       `<div class="empty">Gagal memuat: ${err.message}</div>`;

@@ -9,8 +9,16 @@ const router = Router();
 router.get('/', optionalAuth, async (req, res, next) => {
   try {
     const query = listQuerySchema.parse(req.query);
-    const products = await service.listPublicProducts(query, req.user || null);
-    res.json({ data: products });
+    const products = await service.listPublicProducts(
+      { ...query, limit: query.limit + 1 },
+      req.user || null
+    );
+    const hasMore = products.length > query.limit;
+    const data = products.slice(0, query.limit);
+    res.json({
+      data,
+      meta: { hasMore, nextOffset: query.offset + data.length },
+    });
   } catch (err) {
     next(err);
   }
