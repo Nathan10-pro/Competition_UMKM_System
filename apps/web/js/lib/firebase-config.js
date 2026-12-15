@@ -1,6 +1,6 @@
 export const firebaseConfig = {
-  apiKey: 'GANTI_DENGAN_FIREBASE_WEB_API_KEY',
-  authDomain: 'GANTI_DENGAN_PROJECT_ID.firebaseapp.com',
-  projectId: 'GANTI_DENGAN_PROJECT_ID',
-  appId: 'GANTI_DENGAN_FIREBASE_WEB_APP_ID',
-};
+  apiKey: 'AIzaSyDyw6L_O81tzm-RPSayk7nCCU1Cowg74jY',
+  authDomain: 'karyaloka-umkm.firebaseapp.com',
+  projectId: 'karyaloka-umkm',
+  appId: '1:14512843774:web:6acbc4d4cdef5ac5416eaf',
+}

@@ -1,0 +1,14 @@
+/* Khusus halaman Masuk. Tampilan dasarnya ada di register.css. */
+.login-options { display: flex; justify-content: flex-end; margin: -12px 0 12px; }
+.login-forgot { min-height: 44px; font-size: var(--text-sm); font-weight: 700; color: var(--forest); }
+.login-forgot:hover, .login-forgot:focus-visible { text-decoration: underline; }
+.auth-field input[aria-invalid="true"] { border: 2px solid var(--color-danger); }
+/* ruang 3px agar ring fokus tidak terpotong saat bergetar */
+#login-form.is-shaking { animation: login-shake 350ms ease-in-out; }
+@keyframes login-shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #login-form.is-shaking { animation: none; }
+}
