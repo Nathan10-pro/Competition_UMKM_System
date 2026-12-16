@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f7f1e6" />
   <title>Masuk — KaryaLoka</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,36 +15,61 @@
   <link rel="stylesheet" href="./styles/base.css" />
   <link rel="stylesheet" href="./styles/components.css" />
   <link rel="stylesheet" href="./styles/pages.css" />
+  <link rel="stylesheet" href="./styles/register.css" />
+  <link rel="stylesheet" href="./styles/login.css" />
+  <script src="./js/features/auth/auth-transition.js"></script>
 </head>
 <body>
-  <div id="navbar"></div>
+  <main class="auth-shell">
+    <aside class="auth-panel">
+      <div class="auth-panel__rings" aria-hidden="true"></div>
+      <div class="auth-panel__inner">
+        <a class="auth-brand" href="./index.html"><span class="auth-brand__mark">K</span>KaryaLoka</a>
+        <div class="auth-panel__copy">
+          <p class="auth-panel__eyebrow">RUANG TUMBUH BERSAMA</p>
+          <p class="auth-panel__title"><span>Bangun koneksi.</span> <span>Kembangkan usaha.</span></p>
+          <p class="auth-panel__text">Temukan peluang, perluas jaringan, dan tumbuh bersama ekosistem UMKM lokal.</p>
+        </div>
+      </div>
+    </aside>
 
-  <main class="auth-page">
-    <div class="auth-card">
-      <h1 class="auth-card__title">Masuk</h1>
-      <p class="auth-card__subtitle">Masuk ke akun KaryaLoka Anda</p>
+    <section class="auth-box">
+      <nav class="auth-switch" aria-label="Pilih halaman akun">
+        <a href="./login.html" aria-current="page">Masuk</a>
+        <a href="./register.html">Daftar</a>
+      </nav>
+
+      <h1>Masuk ke akunmu</h1>
+      <p class="auth-box__sub">Halo, selamat datang kembali di KaryaLoka.</p>
 
       <form id="login-form">
-        <div class="form-group">
-          <label class="form-label" for="email">Email</label>
-          <input type="email" class="form-input" id="email" required placeholder="email@contoh.com" />
+        <p class="auth-error" id="form-error" role="alert" hidden></p>
+
+        <div class="auth-field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" autocomplete="email" placeholder="nama@email.com" required />
         </div>
-        <div class="form-group">
-          <label class="form-label" for="password">Password</label>
-          <input type="password" class="form-input" id="password" required autocomplete="current-password" />
+        <div class="auth-field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Masukkan password" required />
+          <button type="button" class="auth-eye" id="toggle-password" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="auth-eye__slash" d="m3 3 18 18"/></svg>
+          </button>
         </div>
-        <button type="button" class="btn btn--ghost btn--sm" id="btn-reset">Lupa password?</button>
-        <div class="form-error" id="form-error" role="alert" aria-live="polite" style="display:none;margin-bottom:12px"></div>
-        <button type="submit" class="btn btn--primary w-full" id="btn-submit">Masuk</button>
+
+        <div class="login-options">
+          <button type="button" class="login-forgot" id="btn-reset">Lupa password?</button>
+        </div>
+
+        <button type="submit" class="auth-submit" id="btn-submit">
+          <span class="auth-submit__label">Masuk</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
       </form>
-
-      <div class="auth-card__footer">
-        Belum punya akun? <a href="./register.html">Daftar</a>
-      </div>
-
-    </div>
+    </section>
   </main>
 
   <script type="module" src="./js/features/auth/login.js"></script>
+  <script type="module" src="./js/features/auth/login-ui.js"></script>
 </body>
 </html>
