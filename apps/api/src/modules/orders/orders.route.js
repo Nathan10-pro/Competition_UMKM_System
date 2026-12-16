@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createOrderSchema, updateStatusSchema } from './orders.schema.js';
+import { createOrderSchema, updateStatusSchema, settleDebtSchema } from './orders.schema.js';
 import * as service from './orders.service.js';
 import { authenticate, requireRole } from '../../middleware/auth.js';
 
@@ -65,6 +65,17 @@ router.post('/:id/regenerate-qris', authenticate, async (req, res, next) => {
   try {
     const result = await service.regenerateOrderQris(req.params.id, req.user);
     res.json({ data: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Pelunasan transaksi hutang/piutang secara atomik
+router.post('/:id/settle-debt', authenticate, requireRole('merchant', 'curator'), async (req, res, next) => {
+  try {
+    const data = settleDebtSchema.parse(req.body || {});
+    const order = await service.settleDebtOrder(req.params.id, req.user, data);
+    res.json({ data: order });
   } catch (err) {
     next(err);
   }

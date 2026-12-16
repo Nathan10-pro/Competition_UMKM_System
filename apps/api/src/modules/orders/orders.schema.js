@@ -10,10 +10,15 @@ export const createOrderSchema = z.object({
     )
     .min(1, 'Minimal 1 item'),
   note: z.string().max(300).optional().default(''),
-  customerName: z.string().min(2).max(80).optional(),
-  customerPhone: z.string().max(20).optional(),
-  paymentMethod: z.enum(['cash', 'qris', 'transfer']).optional().default('cash'),
+  customerName: z.string().trim().min(2).max(80).optional(),
+  customerPhone: z.string().trim().max(20).optional(),
+  paymentMethod: z.enum(['cash', 'qris', 'transfer', 'debt']).optional().default('cash'),
   channel: z.enum(['marketplace', 'pos']).optional().default('marketplace'),
+});
+
+export const settleDebtSchema = z.object({
+  settlementMethod: z.enum(['cash', 'qris', 'transfer']).optional().default('cash'),
+  note: z.string().trim().max(200).optional().default(''),
 });
 
 export const updateStatusSchema = z.object({

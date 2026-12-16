@@ -1,6 +1,6 @@
 import { renderNavbar } from '../../components/navbar.js';
 import { authApi } from '../../lib/api.js';
-import { saveSession, isLoggedIn } from '../../lib/auth.js';
+import { saveSession, redirectIfAuthenticated, getHomeForRole } from '../../lib/auth.js';
 import { showToast } from '../../components/ui.js';
 import {
   sendPasswordResetEmail,
@@ -9,9 +9,7 @@ import {
 
 renderNavbar();
 
-if (isLoggedIn()) {
-  window.location.href = './index.html';
-}
+redirectIfAuthenticated();
 
 const form = document.getElementById('login-form');
 const errorEl = document.getElementById('form-error');
@@ -87,13 +85,7 @@ form.addEventListener('submit', async (e) => {
     saveSession(user);
     showToast('Berhasil masuk!', 'success');
     setTimeout(() => {
-      if (user.role === 'merchant') {
-        window.location.href = './umkm.html';
-      } else if (user.role === 'curator') {
-        window.location.href = './admin.html';
-      } else {
-        window.location.href = './index.html';
-      }
+      window.location.href = getHomeForRole(user.role);
     }, 400);
   } catch (err) {
     btn.disabled = false;

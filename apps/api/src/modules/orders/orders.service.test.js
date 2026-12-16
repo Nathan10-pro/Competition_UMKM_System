@@ -7,9 +7,11 @@ import {
   handlePaymentWebhook,
   reconcileOrderPayment,
   regenerateOrderQris,
+  settleDebtOrder,
   simulateQrisEvent,
   updateStatus,
 } from './orders.service.js';
+import { getSummary } from '../cashflow/cashflow.service.js';
 
 await initStore();
 
@@ -511,4 +513,84 @@ test('Buat QRIS Baru checks gateway first, regenerates 5-min QRIS when unpaid, a
   assert.equal(cancelled.status, 'cancelled');
   assert.equal(cancelled.paymentStatus, 'CANCELLED');
   assert.equal((await store.products().getById(prdId)).stock, 6);
+});
+
+test('POS debt order deducts stock, tracks UNPAID receivables without inflating cash balance, and settles idempotently', async () => {
+  const merchantId = 'ord_debt_mrc_1';
+  const prdId = 'ord_debt_prd_1';
+  const actor = { id: merchantId, role: 'merchant' };
+
+  await store.merchants().create({
+    id: merchantId,
+    userId: merchantId,
+    businessName: 'Toko Uji Hutang',
+    city: 'Bandung',
+    category: 'Kuliner',
+    verified: true,
+  });
+  await store.products().create({
+    id: prdId,
+    merchantId,
+    name: 'Kopi Susu Gula Aren',
+    price: 25000,
+    hpp: 10000,
+    stock: 10,
+    category: 'Kuliner',
+  });
+
+  // Validasi wajib nama & telepon untuk hutang
+  await assert.rejects(
+    () =>
+      createOrder(merchantId, {
+        items: [{ productId: prdId, quantity: 1 }],
+        paymentMethod: 'debt',
+        channel: 'pos',
+        customerName: 'Budi',
+        customerPhone: '123',
+      }),
+    (err) => err.status === 400
+  );
+
+  // Buat transaksi hutang
+  const debtOrder = await createOrder(merchantId, {
+    items: [{ productId: prdId, quantity: 2 }],
+    paymentMethod: 'debt',
+    channel: 'pos',
+    customerName: 'Siti Aminah',
+    customerPhone: '081234567890',
+  });
+
+  assert.equal(debtOrder.paymentMethod, 'debt');
+  assert.equal(debtOrder.paymentStatus, 'UNPAID');
+  assert.equal(debtOrder.stockDeducted, true);
+  assert.equal(debtOrder.cashflowRecorded, false);
+  assert.equal((await store.products().getById(prdId)).stock, 8);
+
+  // Saldo kas & omzet diterima belum bertambah, piutang tercatat 50.000
+  const beforeSummary = await getSummary(merchantId);
+  assert.equal(beforeSummary.income, 0);
+  assert.equal(beforeSummary.balance, 0);
+  assert.equal(beforeSummary.outstandingReceivables, 50000);
+  assert.equal(beforeSummary.unpaidDebtCount, 1);
+  assert.equal(beforeSummary.debtCustomerCount, 1);
+
+  // Pelunasan hutang mencatat cashflow satu kali
+  const settled = await settleDebtOrder(debtOrder.id, actor, { settlementMethod: 'cash' });
+  assert.equal(settled.paymentStatus, 'PAID');
+  assert.equal(settled.status, 'completed');
+  assert.equal(settled.cashflowRecorded, true);
+  assert.equal(settled.debtSettlementMethod, 'cash');
+  assert.ok(settled.debtSettledAt);
+
+  // Pelunasan ganda wajib ditolak (409)
+  await assert.rejects(
+    () => settleDebtOrder(debtOrder.id, actor, { settlementMethod: 'cash' }),
+    (err) => err.status === 409
+  );
+
+  const afterSummary = await getSummary(merchantId);
+  assert.equal(afterSummary.income, 50000);
+  assert.equal(afterSummary.balance, 50000);
+  assert.equal(afterSummary.outstandingReceivables, 0);
+  assert.equal(afterSummary.unpaidDebtCount, 0);
 });

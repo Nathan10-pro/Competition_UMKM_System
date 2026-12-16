@@ -7,6 +7,7 @@ const PAYMENT_LABELS = {
   cash: 'Tunai',
   qris: 'QRIS',
   transfer: 'Transfer',
+  debt: 'Hutang',
 };
 
 function orderHasMerchant(order, merchantId) {
@@ -188,6 +189,20 @@ export async function createOrder(buyerId, data, { nowMs = Date.now() } = {}) {
   const payLabel = PAYMENT_LABELS[paymentMethod] || 'Tunai';
   const transactionCode = `TRX-${nanoid(6).toUpperCase()}`;
 
+  if (paymentMethod === 'debt') {
+    if (channel !== 'pos') {
+      throw new AppError('Metode hutang hanya tersedia untuk transaksi Kasir Mini (POS)', 400);
+    }
+    const custName = String(data.customerName || '').trim();
+    const custPhoneDigits = String(data.customerPhone || '').replace(/\D/g, '');
+    if (custName.length < 2) {
+      throw new AppError('Nama pelanggan wajib diisi untuk transaksi hutang', 400);
+    }
+    if (custPhoneDigits.length < 8) {
+      throw new AppError('Nomor telepon/WhatsApp pelanggan wajib diisi dengan benar untuk transaksi hutang', 400);
+    }
+  }
+
   // Jalur QRIS Dynamic (masa berlaku 5 menit): status awal PENDING, stok & cashflow dipotong saat PAID
   if (paymentMethod === 'qris') {
     const orderId = nanoid(12);
@@ -279,6 +294,83 @@ export async function createOrder(buyerId, data, { nowMs = Date.now() } = {}) {
         },
         qrisHistory: [],
         createdAt: new Date(nowMs).toISOString(),
+      });
+    });
+  }
+
+  // Jalur Hutang (Piutang): kurangi stok secara aman, tandai UNPAID, JANGAN catat cashflow dulu
+  if (paymentMethod === 'debt') {
+    return store.runTransaction(async (tx) => {
+      const resolvedItems = [];
+      let total = 0;
+      let hppTotal = 0;
+      const merchantIds = new Set();
+
+      for (const item of mergedItems) {
+        const product = await tx.get('products', item.productId);
+        if (!product) throw new AppError(`Produk ${item.productId} tidak ditemukan`, 404);
+        const currentStock = Number(product.stock || 0);
+        if (currentStock < item.quantity) {
+          throw new AppError(`Stok ${product.name} tidak cukup (tersedia: ${currentStock})`, 400);
+        }
+
+        const unitPrice = Number(product.price || 0);
+        const unitHpp = Number(product.hpp ?? product.hppCost ?? 0);
+        const subtotal = unitPrice * item.quantity;
+        const itemHppTotal = unitHpp * item.quantity;
+
+        resolvedItems.push({
+          productId: product.id,
+          name: product.name,
+          price: unitPrice,
+          hpp: unitHpp,
+          quantity: item.quantity,
+          subtotal,
+          merchantId: product.merchantId,
+          currentStock,
+        });
+        total += subtotal;
+        hppTotal += itemHppTotal;
+        merchantIds.add(product.merchantId);
+      }
+
+      for (const item of resolvedItems) {
+        tx.update('products', item.productId, {
+          stock: item.currentStock - item.quantity,
+        });
+      }
+
+      const orderItems = resolvedItems.map(({ currentStock, ...rest }) => rest);
+      const primaryMerchantId = orderItems[0].merchantId;
+      const grossProfit = total - hppTotal;
+      const nowIso = new Date(nowMs).toISOString();
+
+      return tx.create('orders', {
+        transactionCode,
+        buyerId,
+        merchantId: primaryMerchantId,
+        merchantIds: Array.from(merchantIds),
+        items: orderItems,
+        total,
+        hppTotal,
+        grossProfit,
+        netProfit: grossProfit,
+        status: 'confirmed',
+        paymentMethod: 'debt',
+        paymentStatus: 'UNPAID',
+        paidAt: null,
+        debtSettledAt: null,
+        debtSettlementMethod: null,
+        channel,
+        note: data.note || '',
+        customerName: String(data.customerName || '').trim(),
+        customerPhone: String(data.customerPhone || '').trim(),
+        stockDeducted: true,
+        cashflowRecorded: false,
+        stockRestored: false,
+        cashflowReversed: false,
+        cashflowIds: [],
+        createdAt: nowIso,
       });
     });
   }
@@ -893,5 +985,76 @@ export async function updateStatus(id, actorOrMerchantId, status, reason = '') {
     }
 
     return tx.update('orders', id, { status });
+  });
+}
+
+export async function settleDebtOrder(
+  id,
+  user,
+  { settlementMethod = 'cash', note = '', nowMs = Date.now() } = {}
+) {
+  if (!user) throw new AppError('Belum terautentikasi', 401);
+
+  return store.runTransaction(async (tx) => {
+    const order = await tx.get('orders', id);
+    if (!order) throw new AppError('Transaksi hutang tidak ditemukan', 404);
+
+    const isMerchant = user.role === 'merchant' && orderHasMerchant(order, user.id);
+    const isCurator = user.role === 'curator';
+    if (!isMerchant && !isCurator) {
+      throw new AppError('Anda tidak memiliki akses untuk melunasi transaksi ini', 403);
+    }
+
+    if (order.paymentMethod !== 'debt') {
+      throw new AppError('Transaksi ini bukan transaksi hutang', 400);
+    }
+
+    if (order.status === 'cancelled' || order.paymentStatus === 'CANCELLED') {
+      throw new AppError('Transaksi yang sudah dibatalkan tidak dapat dilunasi', 409);
+    }
+
+    // Tolak pelunasan ganda (idempoten & aman terhadap double-submit)
+    if (order.paymentStatus === 'PAID' || order.cashflowRecorded === true) {
+      throw new AppError('Hutang ini sudah dilunasi sebelumnya', 409);
+    }
+
+    const nowIso = new Date(nowMs).toISOString();
+    const methodLabel = PAYMENT_LABELS[settlementMethod] || 'Tunai';
+    const cashflowIds = [];
+
+    for (const item of order.items || []) {
+      const itemHppTotal = Number(item.hpp || 0) * Number(item.quantity || 1);
+      const itemGrossProfit = Number(item.subtotal || 0) - itemHppTotal;
+      const cf = tx.create('cashflows', {
+        merchantId: item.merchantId || order.merchantId,
+        type: 'income',
+        category: 'penjualan',
+        amount: Number(item.subtotal || 0),
+        hppTotal: itemHppTotal,
+        grossProfit: itemGrossProfit,
+        netProfit: itemGrossProfit,
+        paymentMethod: settlementMethod,
+        settledDebt: true,
+        channel: order.channel || 'pos',
+        voided: false,
+        description: `Pelunasan Hutang (${methodLabel}): ${item.name} x${item.quantity}`,
+        orderId: order.id,
+        productId: item.productId,
+        transactionCode: order.transactionCode || null,
+        createdAt: nowIso,
+      });
+      cashflowIds.push(cf.id);
+    }
+
+    return tx.update('orders', order.id, {
+      status: 'completed',
+      paymentStatus: 'PAID',
+      paidAt: nowIso,
+      debtSettledAt: nowIso,
+      debtSettlementMethod: settlementMethod,
+      debtSettlementNote: note || '',
+      cashflowRecorded: true,
+      cashflowIds,
+    });
   });
 }

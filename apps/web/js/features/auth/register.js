@@ -1,6 +1,6 @@
 import { renderNavbar } from '../../components/navbar.js';
 import { authApi } from '../../lib/api.js';
-import { isLoggedIn, saveSession } from '../../lib/auth.js';
+import { redirectIfAuthenticated, saveSession, getHomeForRole } from '../../lib/auth.js';
 import { showToast } from '../../components/ui.js';
 import { CITIES, searchCities } from '../../lib/cities.js';
 import {
@@ -11,9 +11,7 @@ import {
 
 renderNavbar();
 
-if (isLoggedIn()) {
-  window.location.href = '/';
-}
+redirectIfAuthenticated();
 
 // ===== Wizard: peran -> akun -> (UMKM) kategori -> (UMKM) nama usaha + kota =====
 const $ = (id) => document.getElementById(id);
@@ -362,7 +360,7 @@ form.addEventListener('submit', async (e) => {
     saveSession(registered.user);
     showToast('Akun berhasil dibuat! Selamat datang.', 'success');
     setTimeout(() => {
-      window.location.href = registered.user.role === 'merchant' ? './umkm.html' : './index.html';
+      window.location.href = getHomeForRole(registered.user.role);
     }, 400);
   } catch (err) {
     let msg = AUTH_ERRORS[err.code] || err.message || 'Gagal mendaftar';

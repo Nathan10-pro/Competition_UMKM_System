@@ -50,6 +50,8 @@ export const productsApi = {
   remove: (id) => api(`/products/${id}`, { method: 'DELETE' }),
   adjustStock: (id, delta) =>
     api(`/products/${id}/stock`, { method: 'POST', body: JSON.stringify({ delta }) }),
+  uploadImage: (body) =>
+    api('/products/upload-image', { method: 'POST', body: JSON.stringify(body) }),
 };
 
 export const ordersApi = {
@@ -64,6 +66,11 @@ export const ordersApi = {
     api(`/orders/${encodeURIComponent(id)}/reconcile-payment`, { method: 'POST' }),
   regenerateQris: (id) =>
     api(`/orders/${encodeURIComponent(id)}/regenerate-qris`, { method: 'POST' }),
+  settleDebt: (id, body = {}) =>
+    api(`/orders/${encodeURIComponent(id)}/settle-debt`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   updateStatus: (id, status, reason = '') =>
     api(`/orders/${id}/status`, {
       method: 'PATCH',

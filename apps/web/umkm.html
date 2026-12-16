@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hub UMKM — KaryaLoka</title>
+  <title>Katalog — KaryaLoka</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -14,16 +14,17 @@
   <link rel="stylesheet" href="./styles/base.css" />
   <link rel="stylesheet" href="./styles/components.css" />
   <link rel="stylesheet" href="./styles/pages.css" />
+  <link rel="stylesheet" href="./styles/app-shell.css" />
 </head>
-<body>
+<body data-shell="app">
   <div id="navbar"></div>
 
   <main class="page container">
     <div class="page__header flex items-center justify-between" style="flex-wrap:wrap;gap:12px">
       <div>
-        <p class="page__kicker">Ruang kerja pelaku usaha</p>
-        <h1 class="page__title">Hub UMKM</h1>
-        <p class="page__subtitle">Kelola produk, kasir Tunai/QRIS, hitung HPP, dan pantau pesanan</p>
+        <p class="page__kicker">Pengelolaan produk &amp; kasir</p>
+        <h1 class="page__title">Katalog</h1>
+        <p class="page__subtitle">Kelola katalog produk, stok, Kasir Mini (Tunai, QRIS, Hutang), HPP, dan pesanan</p>
       </div>
       <a href="./store.html" class="btn btn--outline btn--sm" id="btn-my-storefront">Lihat Etalase Toko Saya</a>
     </div>
@@ -35,14 +36,50 @@
       <button class="hub-tab" data-tab="orders">Pesanan Masuk</button>
     </div>
 
-    <!-- Katalog -->
+    <!-- Katalog & Stok -->
     <div class="hub-panel is-active" id="panel-products">
-      <div class="flex justify-between items-center mb-4">
-        <h2 class="font-semibold">Produk Saya</h2>
+      <div class="flex justify-between items-center mb-4" style="flex-wrap:wrap;gap:12px">
+        <div>
+          <h2 class="font-semibold">Produk Saya</h2>
+          <p class="text-muted" style="font-size:0.84rem">Klik kiri produk untuk transaksi cepat, klik kanan atau tombol titik tiga untuk opsi produk.</p>
+        </div>
         <button class="btn btn--primary btn--sm" id="btn-add-product">+ Tambah Produk</button>
       </div>
+
       <div id="low-stock-alert" class="stock-alert-banner" role="status" aria-live="polite" style="display:none"></div>
-      <div class="table-wrap">
+
+      <div class="dash-toolbar mb-4">
+        <input type="search" class="form-input" id="cat-search" placeholder="Cari nama produk…" style="min-width:200px;flex:1" />
+        <select class="form-select" id="cat-filter" aria-label="Filter kategori">
+          <option value="">Semua Kategori</option>
+          <option value="Kuliner">Kuliner</option>
+          <option value="Kriya">Kriya</option>
+          <option value="Fesyen">Fesyen</option>
+          <option value="Agro">Agro</option>
+          <option value="Kecantikan">Kecantikan</option>
+          <option value="Umum">Umum</option>
+        </select>
+        <select class="form-select" id="cat-stock-filter" aria-label="Filter ketersediaan stok">
+          <option value="">Semua Stok</option>
+          <option value="ok">Tersedia</option>
+          <option value="low">Stok Menipis</option>
+          <option value="empty">Habis</option>
+        </select>
+        <select class="form-select" id="cat-sort" aria-label="Urutkan produk">
+          <option value="name-asc">Nama (A–Z)</option>
+          <option value="price-asc">Harga Terendah</option>
+          <option value="price-desc">Harga Tertinggi</option>
+          <option value="stock-asc">Stok Terkecil</option>
+        </select>
+        <div class="scope-pills" role="group" aria-label="Tampilan Katalog">
+          <button type="button" class="scope-pill is-active" data-view-mode="cards">Kartu</button>
+          <button type="button" class="scope-pill" data-view-mode="table">Tabel</button>
+        </div>
+      </div>
+
+      <div id="product-card-grid" class="catalog-grid"></div>
+
+      <div class="table-wrap" id="product-table-wrap" style="display:none">
         <table>
           <thead>
             <tr>
@@ -79,6 +116,19 @@
           </div>
 
           <div class="pos-payment-box" id="pos-payment-box" style="display:none">
+            <div class="form-group" style="margin-bottom:10px">
+              <label class="form-label" for="pos-customer-name">Nama Pelanggan <span id="pos-cust-req" style="display:none;color:var(--primary)">*</span></label>
+              <input type="text" class="form-input" id="pos-customer-name" placeholder="Opsional (wajib untuk Hutang)" maxlength="80" />
+            </div>
+            <div class="form-group" style="margin-bottom:10px">
+              <label class="form-label" for="pos-customer-phone">Nomor Telepon / WhatsApp <span id="pos-phone-req" style="display:none;color:var(--primary)">*</span></label>
+              <input type="tel" class="form-input" id="pos-customer-phone" placeholder="08xxxxxxxxxx (wajib untuk Hutang)" maxlength="20" />
+            </div>
+            <div class="form-group" style="margin-bottom:12px">
+              <label class="form-label" for="pos-customer-note">Catatan Transaksi</label>
+              <input type="text" class="form-input" id="pos-customer-note" placeholder="Catatan tambahan (opsional)" maxlength="300" />
+            </div>
+
             <label class="form-label">Metode Pembayaran</label>
             <div class="payment-method-group" role="group" aria-label="Pilih Metode Pembayaran">
               <button type="button" class="payment-option is-selected" data-pay="cash" aria-pressed="true">
@@ -87,14 +137,24 @@
               </button>
               <button type="button" class="payment-option" data-pay="qris" aria-pressed="false">
                 <div class="payment-option__title">QRIS Dynamic</div>
-                <div class="payment-option__sub">Kode unik · berlaku 5 menit</div>
+                <div class="payment-option__sub">Verifikasi otomatis · 5 menit</div>
+              </button>
+              <button type="button" class="payment-option" data-pay="debt" aria-pressed="false">
+                <div class="payment-option__title">Hutang</div>
+                <div class="payment-option__sub">Catat sebagai piutang</div>
               </button>
             </div>
             <div class="qris-preview" id="pos-qris-preview" style="display:none">
               <div class="qris-preview__meta">
                 <strong>QRIS Dynamic (5 Menit)</strong>
                 <div>Tagihan: <strong id="pos-qris-amount">Rp 0</strong></div>
-                <span class="text-muted">Kode QR baru dibuat per transaksi &amp; status lunas terdeteksi otomatis.</span>
+                <span class="text-muted">Kode QR baru dibuat per transaksi &amp; status lunas hanya ditetapkan setelah terverifikasi gateway.</span>
+              </div>
+            </div>
+            <div class="qris-preview" id="pos-debt-preview" style="display:none;background:rgba(183,73,50,0.06);border-color:rgba(183,73,50,0.28)">
+              <div class="qris-preview__meta">
+                <strong style="color:var(--primary)">Pencatatan Piutang Pelanggan</strong>
+                <span class="text-muted">Stok produk akan dikurangi, transaksi berstatus <strong>Belum Lunas</strong>, dan saldo kas tidak bertambah sampai hutang dilunasi.</span>
               </div>
             </div>
           </div>
@@ -170,12 +230,12 @@
       </div>
     </div>
 
-    <!-- Pesanan Masuk & Pembatalan -->
+    <!-- Pesanan Masuk -->
     <div class="hub-panel" id="panel-orders">
       <div class="flex justify-between items-center mb-4" style="flex-wrap:wrap;gap:10px">
         <div>
           <h2 class="font-semibold">Pesanan Masuk</h2>
-          <p class="text-muted" style="font-size:0.82rem">Membatalkan pesanan otomatis mengembalikan stok produk dan membatalkan cashflow terkait.</p>
+          <p class="text-muted" style="font-size:0.82rem">Membatalkan pesanan mengembalikan stok produk dan membatalkan cashflow terkait secara atomik.</p>
         </div>
         <button type="button" class="btn btn--outline btn--sm" id="btn-refresh-orders">Muat Ulang</button>
       </div>
@@ -200,42 +260,60 @@
     </div>
   </main>
 
+  <!-- Context Menu Produk (Klik Kanan / Titik Tiga) -->
+  <div id="product-context-menu" class="context-menu" role="menu" hidden></div>
+
+  <!-- Modal Transaksi Cepat Produk (Klik Kiri) -->
+  <div class="modal-backdrop" id="pos-quick-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pos-quick-title" style="max-width:440px">
+      <div class="modal__header">
+        <h3 class="modal__title" id="pos-quick-title">Pilih Produk untuk Transaksi</h3>
+        <button type="button" class="btn btn--ghost btn--icon" data-close-modal="pos-quick-modal" aria-label="Tutup dialog">&times;</button>
+      </div>
+      <div class="modal__body" id="pos-quick-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal Detail Produk -->
+  <div class="modal-backdrop" id="product-detail-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="product-detail-title" style="max-width:480px">
+      <div class="modal__header">
+        <h3 class="modal__title" id="product-detail-title">Detail Produk</h3>
+        <button type="button" class="btn btn--ghost btn--icon" data-close-modal="product-detail-modal" aria-label="Tutup dialog">&times;</button>
+      </div>
+      <div class="modal__body" id="product-detail-body"></div>
+    </div>
+  </div>
+
   <!-- Add/Edit Product Modal -->
   <div class="modal-backdrop" id="product-modal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
       <div class="modal__header">
         <h3 class="modal__title" id="product-modal-title">Tambah Produk</h3>
-        <button type="button" class="btn btn--ghost btn--icon" data-close-modal="product-modal" aria-label="Tutup dialog">✕</button>
+        <button type="button" class="btn btn--ghost btn--icon" data-close-modal="product-modal" aria-label="Tutup dialog">&times;</button>
       </div>
       <div class="modal__body">
         <form id="product-form">
           <input type="hidden" id="product-id" />
           <div class="form-group">
+            <label class="form-label" for="pf-image-file">Upload Gambar Produk (PNG, JPG, WEBP · maks 2 MB)</label>
+            <input type="file" class="form-input" id="pf-image-file" accept="image/png,image/jpeg,image/webp" />
+            <small class="form-hint" id="pf-image-file-error" style="color:var(--primary);display:none"></small>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pf-image-url">Atau URL Gambar HTTPS / Gambar Contoh</label>
+            <input type="text" class="form-input" id="pf-image-url" placeholder="https://... atau gunakan gambar contoh" />
+            <div class="image-input-actions">
+              <button type="button" class="btn btn--outline btn--sm" id="btn-sample-image">Gunakan Gambar Contoh</button>
+              <button type="button" class="btn btn--ghost btn--sm" id="btn-clear-image">Hapus</button>
+            </div>
+            <div class="image-preview-box" id="pf-image-preview">
+              <span>Belum ada foto produk</span>
+            </div>
+          </div>
+          <div class="form-group">
             <label class="form-label" for="pf-name">Nama Produk</label>
             <input class="form-input" id="pf-name" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="pf-price">Harga Jual (Rp)</label>
-            <input type="number" class="form-input" id="pf-price" required min="0" />
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="pf-stock">Stok</label>
-              <input type="number" class="form-input" id="pf-stock" value="0" min="0" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="pf-unit">Satuan</label>
-              <input type="text" class="form-input" id="pf-unit" value="pcs" maxlength="20" placeholder="pcs / pack / botol" />
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="pf-min-stock">Batas Peringatan Stok Menipis</label>
-            <input type="number" class="form-input" id="pf-min-stock" value="5" min="0" />
-            <small class="form-hint">Peringatan muncul jika stok berada pada atau di bawah angka ini.</small>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="pf-hpp">HPP (Rp)</label>
-            <input type="number" class="form-input" id="pf-hpp" value="0" min="0" />
           </div>
           <div class="form-group">
             <label class="form-label" for="pf-category">Kategori</label>
@@ -248,16 +326,30 @@
               <option>Umum</option>
             </select>
           </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="pf-price">Harga Jual (Rp)</label>
+              <input type="number" class="form-input" id="pf-price" required min="1" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="pf-hpp">HPP (Rp)</label>
+              <input type="number" class="form-input" id="pf-hpp" value="0" min="0" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="pf-stock">Stok Awal</label>
+              <input type="number" class="form-input" id="pf-stock" value="0" min="0" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="pf-unit">Satuan</label>
+              <input type="text" class="form-input" id="pf-unit" value="pcs" maxlength="20" placeholder="pcs / pack / botol" />
+            </div>
+          </div>
           <div class="form-group">
-            <label class="form-label" for="pf-image-url">Foto Produk (URL HTTPS atau Gambar Contoh)</label>
-            <input type="text" class="form-input" id="pf-image-url" placeholder="https://... atau gunakan gambar contoh" />
-            <div class="image-input-actions">
-              <button type="button" class="btn btn--outline btn--sm" id="btn-sample-image">Gunakan Gambar Contoh</button>
-              <button type="button" class="btn btn--ghost btn--sm" id="btn-clear-image">Hapus</button>
-            </div>
-            <div class="image-preview-box" id="pf-image-preview">
-              <span>Belum ada foto produk</span>
-            </div>
+            <label class="form-label" for="pf-min-stock">Batas Minimum Stok</label>
+            <input type="number" class="form-input" id="pf-min-stock" value="5" min="0" />
+            <small class="form-hint">Peringatan muncul jika stok berada pada atau di bawah angka ini.</small>
           </div>
           <div class="form-group">
             <label class="form-label" for="pf-desc">Deskripsi</label>
@@ -267,7 +359,7 @@
       </div>
       <div class="modal__footer">
         <button class="btn btn--outline" data-close-modal="product-modal">Batal</button>
-        <button class="btn btn--primary" id="btn-save-product">Simpan</button>
+        <button class="btn btn--primary" id="btn-save-product">Tambah Produk</button>
       </div>
     </div>
   </div>
