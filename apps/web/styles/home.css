@@ -43,12 +43,10 @@
 }
 
 .home-page .navbar__brand-mark {
-  border-radius: 8px;
-  background: var(--home-green);
-  box-shadow: none;
-  color: #FFFBF0;
-  font-family: var(--home-serif);
-  font-weight: 400;
+  border-radius: 5px;
+  border: 1px solid var(--home-ink);
+  background: #ffffff;
+  box-shadow: 2px 2px 0 var(--home-ink);
 }
 
 .home-page .navbar__link {
