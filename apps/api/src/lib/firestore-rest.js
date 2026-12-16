@@ -120,27 +120,168 @@ function documentId(document) {
   return document.name.split('/').pop();
 }
 
+async function firestoreRequest(account, url, init = {}) {
+  const token = await getAccessToken(account);
+  const response = await fetch(url, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...init.headers,
+    },
+  });
+  if (!response.ok) {
+    const error = new Error(`Firestore REST request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
+  }
+  const body = await response.text();
+  return body ? JSON.parse(body) : null;
+}
+
+function isRetryableTxError(error) {
+  if (!error) return false;
+  if (error.name === 'AppError') return false;
+  return error.status === 409 || error.status === 503;
+}
+
+export async function runFirestoreRestTransaction(fn, { maxAttempts = 5 } = {}) {
+  const account = getServiceAccount();
+  const documentsRoot =
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(account.projectId)}` +
+    `/databases/(default)/documents`;
+  const resourceName = (colName, id) =>
+    `projects/${account.projectId}/databases/(default)/documents/${colName}/${id}`;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const begun = await firestoreRequest(account, `${documentsRoot}:beginTransaction`, {
+      method: 'POST',
+      body: JSON.stringify({ options: { readWrite: {} } }),
+    });
+    const txId = begun.transaction;
+    const readCache = new Map();
+    const staged = new Map();
+
+    const rollbackBestEffort = async () => {
+      try {
+        await firestoreRequest(account, `${documentsRoot}:rollback`, {
+          method: 'POST',
+          body: JSON.stringify({ transaction: txId }),
+        });
+      } catch {
+        // Best-effort rollback
+      }
+    };
+
+    const tx = {
+      async get(colName, id) {
+        if (staged.size > 0) {
+          throw new Error('Semua tx.get() harus dipanggil sebelum tx.create()/tx.update()');
+        }
+        const key = `${colName}/${id}`;
+        if (readCache.has(key)) {
+          const cached = readCache.get(key);
+          return cached ? structuredClone(cached) : null;
+        }
+        const url =
+          `${documentsRoot}/${encodeURIComponent(colName)}/${encodeURIComponent(id)}` +
+          `?transaction=${encodeURIComponent(txId)}`;
+        try {
+          const doc = await firestoreRequest(account, url);
+          const decoded = { id: documentId(doc), ...decodeFields(doc.fields || {}) };
+          readCache.set(key, decoded);
+          return structuredClone(decoded);
+        } catch (error) {
+          if (error.status === 404 || error.message.includes('(404)')) {
+            readCache.set(key, null);
+            return null;
+          }
+          throw error;
+        }
+      },
+      create(colName, data) {
+        const id = data.id || nanoid(12);
+        const nowIso = new Date().toISOString();
+        const doc = {
+          ...data,
+          id,
+          createdAt: data.createdAt || nowIso,
+          updatedAt: nowIso,
+        };
+        const key = `${colName}/${id}`;
+        staged.set(key, { type: 'create', col: colName, id, doc: structuredClone(doc) });
+        return structuredClone(doc);
+      },
+      update(colName, id, patch) {
+        const key = `${colName}/${id}`;
+        const stagedEntry = staged.get(key);
+        const existing = stagedEntry ? stagedEntry.doc : readCache.get(key);
+        if (!existing) {
+          throw new Error(`Dokumen ${key} harus dibaca dengan tx.get() sebelum tx.update()`);
+        }
+        const prevType = stagedEntry?.type || 'update';
+        const nowIso = new Date().toISOString();
+        const updated = {
+          ...existing,
+          ...patch,
+          id,
+          updatedAt: nowIso,
+        };
+        staged.set(key, { type: prevType, col: colName, id, doc: structuredClone(updated) });
+        return structuredClone(updated);
+      },
+    };
+
+    let result;
+    try {
+      result = await fn(tx);
+    } catch (error) {
+      await rollbackBestEffort();
+      if (isRetryableTxError(error) && attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 25 * attempt));
+        continue;
+      }
+      throw error;
+    }
+
+    if (staged.size === 0) {
+      await rollbackBestEffort();
+      return result;
+    }
+
+    try {
+      await firestoreRequest(account, `${documentsRoot}:commit`, {
+        method: 'POST',
+        body: JSON.stringify({
+          transaction: txId,
+          writes: Array.from(staged.values()).map((w) => ({
+            update: {
+              name: resourceName(w.col, w.id),
+              ...encodeDocument(w.doc),
+            },
+            currentDocument: { exists: w.type !== 'create' },
+          })),
+        }),
+      });
+      return result;
+    } catch (error) {
+      if (isRetryableTxError(error) && attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 25 * attempt));
+        continue;
+      }
+      throw error;
+    }
+  }
+}
+
 export function firestoreRestCollection(collectionName) {
   const account = getServiceAccount();
   const collectionUrl =
     `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(account.projectId)}` +
     `/databases/(default)/documents/${encodeURIComponent(collectionName)}`;
 
-  async function request(url, init = {}) {
-    const token = await getAccessToken(account);
-    const response = await fetch(url, {
-      ...init,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-        ...init.headers,
-      },
-    });
-    if (!response.ok) {
-      throw new Error(`Firestore REST request failed (${response.status})`);
-    }
-    const body = await response.text();
-    return body ? JSON.parse(body) : null;
+  function request(url, init = {}) {
+    return firestoreRequest(account, url, init);
   }
 
   async function getAll() {

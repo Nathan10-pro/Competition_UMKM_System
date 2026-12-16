@@ -286,6 +286,7 @@ async function seed() {
     merchantId: 'user_merchant_01',
     type: 'expense',
     category: 'bahan baku',
+    costType: 'cogs',
     amount: 250000,
     description: 'Beli singkong 50kg',
   });
@@ -293,6 +294,7 @@ async function seed() {
     merchantId: 'user_merchant_01',
     type: 'expense',
     category: 'kemasan',
+    costType: 'cogs',
     amount: 75000,
     description: 'Plastik standing pouch',
   });
@@ -300,6 +302,7 @@ async function seed() {
     merchantId: 'mrc_05',
     type: 'expense',
     category: 'bahan baku',
+    costType: 'cogs',
     amount: 400000,
     description: 'Beli green bean Gayo 10kg',
   });
