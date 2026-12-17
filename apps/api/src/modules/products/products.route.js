@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { createProductSchema, updateProductSchema, listQuerySchema } from './products.schema.js';
 import * as service from './products.service.js';
 import { authenticate, requireActive, requireRole, optionalAuth } from '../../middleware/auth.js';
+import { isStorageConfigured, uploadProductImageToStorage } from '../../lib/firebase.js';
 
 const router = Router();
 
@@ -20,6 +21,41 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
   try {
     const product = await service.getProduct(req.params.id, req.user || null);
     res.json({ data: product });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Merchant only: upload gambar produk ke Firebase Storage
+router.post('/upload-image', authenticate, requireRole('merchant'), async (req, res, next) => {
+  try {
+    if (!isStorageConfigured()) {
+      return res.status(503).json({
+        error: 'Penyimpanan gambar Firebase Storage belum dikonfigurasi (FIREBASE_STORAGE_BUCKET belum diisi). Gunakan URL gambar HTTPS atau ilustrasi kategori.',
+      });
+    }
+
+    const { filename, mimeType, dataBase64 } = req.body || {};
+    const allowedTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
+    if (!allowedTypes.has(mimeType)) {
+      return res.status(400).json({ error: 'Format gambar harus PNG, JPG, atau WEBP' });
+    }
+    if (typeof dataBase64 !== 'string' || !dataBase64.trim()) {
+      return res.status(400).json({ error: 'Data gambar tidak valid' });
+    }
+    const cleanBase64 = dataBase64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+    const buffer = Buffer.from(cleanBase64, 'base64');
+    if (!buffer.length || buffer.length > 2 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Ukuran gambar maksimal 2 MB' });
+    }
+
+    const imageUrl = await uploadProductImageToStorage({
+      merchantId: req.user.id,
+      filename,
+      mimeType,
+      buffer,
+    });
+    res.status(201).json({ data: { imageUrl } });
   } catch (err) {
     next(err);
   }

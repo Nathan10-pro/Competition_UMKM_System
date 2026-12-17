@@ -258,7 +258,8 @@ export function buildSectorBreakdown(merchants, products, orders, cashflows) {
 function isPaidOrder(order) {
   return (
     order.status !== 'cancelled' &&
-    (order.paymentStatus === 'paid' || (!order.paymentStatus && order.status === 'completed'))
+    (String(order.paymentStatus || '').toLowerCase() === 'paid' ||
+      (!order.paymentStatus && order.status === 'completed'))
   );
 }
 
@@ -418,6 +419,7 @@ export async function getSummary(merchantId) {
     cash: { count: 0, amount: 0 },
     qris: { count: 0, amount: 0 },
     transfer: { count: 0, amount: 0 },
+    debt: { count: 0, amount: 0 },
   };
 
   for (const c of activeItems) {
@@ -439,6 +441,54 @@ export async function getSummary(merchantId) {
       ...o,
       items: (o.items || []).filter((item) => item.merchantId === merchantId || !item.merchantId),
     }));
+
+  // Piutang belum dibayar (hanya transaksi hutang UNPAID yang tidak dibatalkan)
+  const unpaidDebtOrders = orders.filter(
+    (o) => o.paymentMethod === 'debt' && o.paymentStatus === 'UNPAID' && o.status !== 'cancelled'
+  );
+  const outstandingReceivables = Math.round(
+    unpaidDebtOrders.reduce((sum, o) => sum + Number(o.total || 0), 0)
+  );
+  const debtCustomerKeys = new Set(
+    unpaidDebtOrders.map((o) =>
+      String(o.customerPhone || o.customerName || o.id).trim().toLowerCase()
+    )
+  );
+
+  // Ringkasan produk & produk terlaris
+  let activeProducts = 0;
+  let lowStockProducts = 0;
+  let emptyStockProducts = 0;
+  for (const p of products) {
+    const stock = Math.max(0, Number(p.stock || 0));
+    const minAlert = Number(p.minStockAlert ?? 5);
+    if (stock <= 0) emptyStockProducts += 1;
+    else {
+      activeProducts += 1;
+      if (stock <= minAlert) lowStockProducts += 1;
+    }
+  }
+
+  const soldByProduct = new Map();
+  for (const order of orders) {
+    if (order.status === 'cancelled') continue;
+    if (order.paymentMethod === 'qris' && order.paymentStatus !== 'PAID') continue;
+    for (const item of order.items || []) {
+      if (item.merchantId && item.merchantId !== merchantId) continue;
+      const cur = soldByProduct.get(item.productId) || {
+        productId: item.productId,
+        name: item.name,
+        quantity: 0,
+        revenue: 0,
+      };
+      cur.quantity += Number(item.quantity || 0);
+      cur.revenue += Number(item.subtotal || 0);
+      soldByProduct.set(item.productId, cur);
+    }
+  }
+  const topProducts = Array.from(soldByProduct.values())
+    .sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue)
+    .slice(0, 5);
   const sectorBreakdown = buildSectorBreakdown(
     merchant ? [merchant] : [],
     products,
@@ -455,6 +505,18 @@ export async function getSummary(merchantId) {
     expense: metrics.expense,
     netProfit: metrics.netProfit,
     balance: metrics.balance,
+    outstandingReceivables,
+    unpaidDebtCount: unpaidDebtOrders.length,
+    debtCustomerCount: debtCustomerKeys.size,
+    totalSalesValue: metrics.revenue + outstandingReceivables,
+    paidOrdersCount: activeOrders.length,
+    productSummary: {
+      total: products.length,
+      active: activeProducts,
+      lowStock: lowStockProducts,
+      emptyStock: emptyStockProducts,
+      topProducts,
+    },
     profitFormula: 'revenue - cogs - operatingExpense',
     byCategory,
     totalTransactions: activeItems.length,

@@ -1,6 +1,6 @@
 import { renderNavbar } from '../../components/navbar.js';
 import { authApi } from '../../lib/api.js';
-import { saveSession, isLoggedIn, getRole } from '../../lib/auth.js';
+import { saveSession, redirectIfAuthenticated, getHomeForRole } from '../../lib/auth.js';
 import { showToast } from '../../components/ui.js';
 import {
   sendPasswordResetEmail,
@@ -9,34 +9,51 @@ import {
 
 renderNavbar();
 
-function landingPageForRole(role) {
-  if (role === 'merchant') return '/umkm.html';
-  if (role === 'admin' || role === 'curator') return '/admin.html';
-  return '/';
-}
-
-if (isLoggedIn()) {
-  window.location.href = landingPageForRole(getRole());
-}
+redirectIfAuthenticated();
 
 const form = document.getElementById('login-form');
 const errorEl = document.getElementById('form-error');
 const btn = document.getElementById('btn-submit');
 const resetBtn = document.getElementById('btn-reset');
+const btnLabel = btn.querySelector('.auth-submit__label');
+const emailInput = document.getElementById('email');
+const passwordInput = document.getElementById('password');
+
+function showError(message, invalid = []) {
+  errorEl.textContent = message;
+  errorEl.hidden = false;
+  invalid.forEach((input) => {
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', 'form-error');
+  });
+}
+
+function clearError() {
+  errorEl.hidden = true;
+  form.classList.remove('is-shaking');
+  [emailInput, passwordInput].forEach((input) => {
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+  });
+}
+
+form.addEventListener('input', clearError);
+form.addEventListener('animationend', () => form.classList.remove('is-shaking'));
 
 function authErrorMessage(error) {
-  if (error.code === 'auth/invalid-credential') return 'Email atau password salah';
+  if (error.code === 'auth/invalid-credential') return 'Email atau password salah.';
   if (error.code === 'auth/too-many-requests') return 'Terlalu banyak percobaan. Coba lagi nanti.';
   if (error.code === 'auth/user-disabled') return 'Akun ini dinonaktifkan';
+  if (error.code === 'auth/network-request-failed') return 'Koneksi bermasalah. Cek internetmu lalu coba lagi.';
   return error.message || 'Gagal masuk';
 }
 
 resetBtn.addEventListener('click', async () => {
-  errorEl.style.display = 'none';
+  clearError();
   const email = document.getElementById('email').value.trim();
   if (!email) {
-    errorEl.textContent = 'Masukkan email terlebih dahulu untuk reset password';
-    errorEl.style.display = 'block';
+    showError('Masukkan email terlebih dahulu untuk reset password', [emailInput]);
+    emailInput.focus();
     return;
   }
 
@@ -45,8 +62,7 @@ resetBtn.addEventListener('click', async () => {
     await sendPasswordResetEmail(email);
     showToast('Link reset password telah dikirim ke email Anda', 'success');
   } catch (error) {
-    errorEl.textContent = authErrorMessage(error);
-    errorEl.style.display = 'block';
+    showError(authErrorMessage(error));
   } finally {
     resetBtn.disabled = false;
   }
@@ -54,9 +70,9 @@ resetBtn.addEventListener('click', async () => {
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  errorEl.style.display = 'none';
+  clearError();
   btn.disabled = true;
-  btn.textContent = 'Memproses…';
+  btnLabel.textContent = 'Memproses…';
 
   try {
     const credential = await signInWithEmailAndPassword(
@@ -69,12 +85,18 @@ form.addEventListener('submit', async (e) => {
     saveSession(user);
     showToast('Berhasil masuk!', 'success');
     setTimeout(() => {
-      window.location.href = landingPageForRole(user.role);
+      window.location.href = getHomeForRole(user.role);
     }, 400);
   } catch (err) {
-    errorEl.textContent = authErrorMessage(err);
-    errorEl.style.display = 'block';
     btn.disabled = false;
-    btn.textContent = 'Masuk';
+    btnLabel.textContent = 'Masuk';
+    if (err.code !== 'auth/invalid-credential') {
+      showError(authErrorMessage(err));
+      return;
+    }
+    showError(authErrorMessage(err), [emailInput, passwordInput]);
+    passwordInput.focus();
+    passwordInput.select();
+    requestAnimationFrame(() => form.classList.add('is-shaking'));
   }
 });

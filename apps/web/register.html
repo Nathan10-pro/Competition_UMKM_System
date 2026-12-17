@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f7f1e6" />
   <title>Daftar — KaryaLoka</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,78 +15,146 @@
   <link rel="stylesheet" href="./styles/base.css" />
   <link rel="stylesheet" href="./styles/components.css" />
   <link rel="stylesheet" href="./styles/pages.css" />
+  <link rel="stylesheet" href="./styles/register.css" />
+  <script src="./js/features/auth/auth-transition.js"></script>
 </head>
 <body>
-  <div id="navbar"></div>
-
-  <main class="auth-page">
-    <div class="auth-card">
-      <h1 class="auth-card__title">Daftar</h1>
-      <p class="auth-card__subtitle">Buat akun baru di KaryaLoka</p>
-
-      <form id="register-form">
-        <fieldset class="form-group role-fieldset">
-          <legend class="form-label">Daftar sebagai</legend>
-          <div class="role-selector">
-            <label class="role-option is-selected" data-role="buyer">
-              <input class="sr-only" type="radio" name="role" value="buyer" checked required />
-              <div class="role-option__label">Pembeli</div>
-              <div class="role-option__desc">Belanja produk UMKM</div>
-            </label>
-            <label class="role-option" data-role="merchant">
-              <input class="sr-only" type="radio" name="role" value="merchant" required />
-              <div class="role-option__label">Penjual</div>
-              <div class="role-option__desc">Jual &amp; kelola usaha</div>
-            </label>
-          </div>
-        </fieldset>
-
-        <div class="form-group">
-          <label class="form-label" for="name">Nama Lengkap</label>
-          <input class="form-input" id="name" required />
+  <main class="auth-shell">
+    <aside class="auth-panel">
+      <div class="auth-panel__rings" aria-hidden="true"></div>
+      <div class="auth-panel__inner">
+        <a class="auth-brand" href="./index.html"><span class="auth-brand__mark">K</span>KaryaLoka</a>
+        <div class="auth-panel__copy">
+          <p class="auth-panel__eyebrow">RUANG TUMBUH BERSAMA</p>
+          <p class="auth-panel__title"><span>Bangun koneksi.</span> <span>Kembangkan usaha.</span></p>
+          <p class="auth-panel__text">Temukan peluang, perluas jaringan, dan tumbuh bersama ekosistem UMKM lokal.</p>
         </div>
-        <div class="form-group">
-          <label class="form-label" for="email">Email</label>
-          <input type="email" class="form-input" id="email" autocomplete="email" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="password">Password</label>
-          <input type="password" class="form-input" id="password" autocomplete="new-password" required minlength="10" />
-          <small class="form-hint">Minimal 10 karakter, termasuk huruf besar, huruf kecil, dan angka.</small>
-        </div>
-
-        <div id="merchant-fields" hidden>
-          <div class="form-group">
-            <label class="form-label" for="businessName">Nama Usaha</label>
-            <input class="form-input" id="businessName" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="city">Kota</label>
-            <input class="form-input" id="city" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="category">Kategori Usaha</label>
-            <select class="form-select" id="category">
-              <option>Kuliner</option>
-              <option>Kriya</option>
-              <option>Fesyen</option>
-              <option>Agro</option>
-              <option>Kecantikan</option>
-              <option>Umum</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-error" id="form-error" role="alert" aria-live="polite" style="display:none;margin-bottom:12px"></div>
-        <button type="submit" class="btn btn--primary w-full" id="btn-submit">Daftar</button>
-      </form>
-
-      <div class="auth-card__footer">
-        Sudah punya akun? <a href="./login.html">Masuk</a>
       </div>
-    </div>
+    </aside>
+
+    <section class="auth-box auth-box--wizard">
+      <div class="auth-top">
+        <nav class="auth-switch" aria-label="Pilih halaman akun">
+          <a href="./login.html">Masuk</a>
+          <a href="./register.html" aria-current="page">Daftar</a>
+        </nav>
+        <button type="button" class="auth-back" id="btn-back" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          Kembali
+        </button>
+      </div>
+
+      <h1 id="auth-title" tabindex="-1">Daftar sebagai?</h1>
+      <p class="auth-box__sub" id="auth-sub">Gabung dan mulai tumbuh bersama KaryaLoka.</p>
+      <div class="reg-progress is-off" id="reg-progress" aria-hidden="true"></div>
+
+      <form id="register-form" novalidate>
+        <div class="reg-steps" id="reg-steps">
+
+          <!-- 1. Peran -->
+          <section class="reg-step" id="step-role">
+            <fieldset class="role-fieldset">
+              <legend class="sr-only">Daftar sebagai</legend>
+              <div class="role-selector">
+                <label class="role-option is-selected">
+                  <input type="radio" name="role" value="buyer" class="sr-only" checked />
+                  <span class="role-option__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                  </span>
+                  <span class="role-option__label">Pembeli</span>
+                  <span class="role-option__desc">Belanja produk UMKM</span>
+                </label>
+                <label class="role-option">
+                  <input type="radio" name="role" value="merchant" class="sr-only" />
+                  <span class="role-option__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="m2 7 2-4h16l2 4"/><path d="M4 7v13h16V7"/><path d="M2 7a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M9 20v-6h6v6"/></svg>
+                  </span>
+                  <span class="role-option__label">UMKM</span>
+                  <span class="role-option__desc">Jual &amp; kelola usaha</span>
+                </label>
+              </div>
+              <input type="hidden" id="role" value="buyer" />
+            </fieldset>
+          </section>
+
+          <!-- 2. Akun -->
+          <section class="reg-step" id="step-account" hidden>
+            <div class="auth-field">
+              <label for="name">Nama lengkap</label>
+              <input id="name" autocomplete="name" placeholder="Masukkan nama lengkap" required />
+            </div>
+            <div class="auth-field">
+              <label for="email">Email</label>
+              <input id="email" type="email" autocomplete="email" placeholder="nama@email.com" required />
+            </div>
+            <div class="auth-group">
+              <div class="auth-field">
+                <label for="password">Password</label>
+                <input id="password" type="password" autocomplete="new-password" placeholder="Buat password" required minlength="10" aria-describedby="password-hint" />
+                <button type="button" class="auth-eye" id="toggle-password" aria-label="Tampilkan password" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="auth-eye__slash" d="m3 3 18 18"/></svg>
+                </button>
+              </div>
+              <p class="auth-hint" id="password-hint">Minimal 10 karakter, ada huruf besar, huruf kecil, dan angka.</p>
+            </div>
+          </section>
+
+          <!-- 3. Kategori usaha (UMKM) -->
+          <section class="reg-step" id="step-category" hidden>
+            <fieldset class="cat-fieldset">
+              <legend class="sr-only">Kategori usaha</legend>
+              <div class="cat-grid">
+                <div class="cat-row">
+                  <label class="cat-tile"><input type="radio" name="category-choice" value="Kuliner" class="sr-only" /><span>Kuliner</span></label>
+                  <label class="cat-tile"><input type="radio" name="category-choice" value="Kriya" class="sr-only" /><span>Kriya</span></label>
+                  <label class="cat-tile"><input type="radio" name="category-choice" value="Fesyen" class="sr-only" /><span>Fesyen</span></label>
+                </div>
+                <div class="cat-row">
+                  <label class="cat-tile"><input type="radio" name="category-choice" value="Agro" class="sr-only" /><span>Agro</span></label>
+                  <label class="cat-tile"><input type="radio" name="category-choice" value="Kecantikan" class="sr-only" /><span>Kecantikan</span></label>
+                  <label class="cat-tile"><input type="radio" name="category-choice" value="Umum" class="sr-only" /><span>Umum</span></label>
+                </div>
+                <div class="cat-row">
+                  <label class="cat-tile"><input type="radio" name="category-choice" value="Lainnya" class="sr-only" /><span>Lainnya</span></label>
+                </div>
+              </div>
+            </fieldset>
+            <input type="hidden" id="category" value="" />
+            <div class="cat-other" id="cat-other" hidden>
+              <div class="auth-field">
+                <label for="category-other">Kategori usahamu</label>
+                <input id="category-other" maxlength="40" autocomplete="off" placeholder="Mis. Jasa laundry" />
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Nama usaha + kota (UMKM) -->
+          <section class="reg-step" id="step-business" hidden>
+            <div class="auth-field">
+              <label for="businessName">Nama usaha</label>
+              <input id="businessName" pattern=".*\S.*" autocomplete="organization" placeholder="Nama tokomu" required />
+            </div>
+            <div class="auth-field auth-combo">
+              <label for="city">Kota/kabupaten</label>
+              <input id="city" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="city-list" autocomplete="off" placeholder="Ketik, mis. Bogor" required />
+              <div class="city-pop" id="city-pop">
+                <ul id="city-list" role="listbox" aria-label="Saran kota dan kabupaten" hidden></ul>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <p class="auth-error" id="form-error" role="alert" hidden></p>
+        <button type="submit" class="auth-submit" id="btn-submit">
+          <span class="auth-submit__label">Lanjut</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+    </section>
   </main>
 
   <script type="module" src="./js/features/auth/register.js"></script>
+  <script src="./js/features/auth/auth-combo.js" defer></script>
 </body>
 </html>
