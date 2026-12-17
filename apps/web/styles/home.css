@@ -14,12 +14,12 @@
 }
 
 .home-page .home-main {
-  padding-top: 70px;
+  padding-top: 80px;
   padding-bottom: 0;
 }
 
 .home-page .navbar {
-  top: 0;
+  top: 10px;
   width: 100%;
   min-height: 70px;
   padding: 8px max(24px, calc((100% - 1140px) / 2));
@@ -747,7 +747,7 @@
 
 @media (max-width: 768px) {
   .home-page .home-main {
-    padding-top: 70px;
+    padding-top: 80px;
     padding-bottom: 78px;
   }
 
@@ -765,7 +765,7 @@
   }
 
   .home-page .navbar.navbar--public {
-    top: 0;
+    top: 10px;
     right: 0;
     bottom: auto;
     left: 0;

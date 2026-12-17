@@ -19,7 +19,11 @@ export function setupCartModal({ onCheckoutSuccess } = {}) {
 
   function updateCartBadge() {
     const badge = document.getElementById('cart-count');
-    if (badge) badge.textContent = cartCount();
+    const count = cartCount();
+    if (badge) badge.textContent = count;
+    document.querySelectorAll('[data-navbar-cart-count]').forEach((navbarBadge) => {
+      navbarBadge.textContent = count;
+    });
   }
 
   function renderCart() {

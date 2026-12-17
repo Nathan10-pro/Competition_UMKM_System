@@ -1,5 +1,6 @@
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { normalizePrivateKey } from './private-key.js';
 
 let db = null;
 let firebaseReady = false;
@@ -7,16 +8,16 @@ let firebaseReady = false;
 export async function initFirebase() {
   const projectId = process.env.FIREBASE_PROJECT_ID;
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-  let privateKey = process.env.FIREBASE_PRIVATE_KEY;
+  const privateKeyValue = process.env.FIREBASE_PRIVATE_KEY;
 
-  if (!projectId && !clientEmail && !privateKey) {
+  if (!projectId && !clientEmail && !privateKeyValue) {
     return null;
   }
-  if (!projectId || !clientEmail || !privateKey) {
+  if (!projectId || !clientEmail || !privateKeyValue) {
     throw new Error('FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, dan FIREBASE_PRIVATE_KEY harus diisi bersama');
   }
 
-  privateKey = privateKey.replace(/\\n/g, '\n');
+  const privateKey = normalizePrivateKey(privateKeyValue);
 
   if (getApps().length === 0) {
     initializeApp({

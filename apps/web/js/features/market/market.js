@@ -38,7 +38,11 @@ if (Array.from(categoryFilter.options).some((option) => option.value === categor
 }
 
 function updateCartBadge() {
-  document.getElementById('cart-count').textContent = cartCount();
+  const count = cartCount();
+  document.getElementById('cart-count').textContent = count;
+  document.querySelectorAll('[data-navbar-cart-count]').forEach((badge) => {
+    badge.textContent = count;
+  });
 }
 
 function renderCart() {
@@ -228,3 +232,8 @@ document.getElementById('btn-checkout').addEventListener('click', async () => {
 });
 
 load();
+
+if (window.location.hash === '#cart') {
+  renderCart();
+  openModal('cart-modal');
+}

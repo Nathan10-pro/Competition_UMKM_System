@@ -1,5 +1,6 @@
 import { icon } from './icons.js';
 import { isLoggedIn, getUser, getRole, logout } from '../lib/auth.js';
+import { cartCount } from '../features/market/cart.js';
 
 const WEB_BASE = new URL('../../', import.meta.url);
 const IS_ROOT_ENTRY =
@@ -41,80 +42,92 @@ function escapeHtml(text) {
 
 const PUBLIC_PAGES = ['index', 'market', 'store', 'collab', 'about'];
 
-function ensureFavicon() {
-  if (typeof document === 'undefined') return;
-  if (document.querySelector('link[rel="icon"]')) return;
-  const link = document.createElement('link');
-  link.rel = 'icon';
-  link.type = 'image/webp';
-  link.href = pageUrl('assets/logo-mark.webp');
-  document.head.appendChild(link);
-}
-
-function ensureGlobalFooter() {
-  if (typeof document === 'undefined') return;
-  if (document.querySelector('footer.site-footer, footer.home-footer')) return;
-
-  const logoSrc = pageUrl('assets/logo-mark.webp');
-  const footer = document.createElement('footer');
-  footer.className = 'site-footer';
-  footer.innerHTML = `
-    <div class="container site-footer__inner">
-      <div>
-        <div class="site-footer__brand-row">
-          <span class="navbar__brand-mark"><img src="${logoSrc}" alt="" width="28" height="28" /></span>
-          <span class="site-footer__brand">KaryaLoka</span>
-        </div>
-        <p class="site-footer__sub">Dibuat lokal. Tumbuh bareng.</p>
-      </div>
-      <nav class="site-footer__links" aria-label="Tautan Footer">
-        <a href="${pageUrl('index.html')}">Beranda</a>
-        <a href="${pageUrl('market.html')}">Etalase</a>
-        <a href="${pageUrl('store.html')}">Daftar Toko</a>
-        <a href="${pageUrl('reports.html')}">Laporan Dampak</a>
-        <a href="${pageUrl('collab.html')}">Kolaborasi</a>
-        <a href="${pageUrl('login.html')}">Masuk</a>
-        <a href="${pageUrl('register.html')}">Daftar</a>
-      </nav>
-    </div>
-  `;
-  document.body.appendChild(footer);
-}
+const PUBLIC_LINKS = [
+  { href: pageUrl('index.html'), label: 'Beranda', page: 'index' },
+  {
+    label: 'Jelajahi',
+    page: 'market',
+    children: [
+      { href: pageUrl('market.html'), label: 'Semua produk' },
+      { href: pageUrl('store.html'), label: 'Semua toko UMKM' },
+    ],
+  },
+  {
+    label: 'Kategori',
+    page: 'categories',
+    children: ['Kuliner', 'Kriya', 'Fesyen', 'Agro'].map((category) => ({
+      href: `${pageUrl('market.html')}?category=${encodeURIComponent(category)}`,
+      label: category,
+    })),
+  },
+];
 
 export function renderNavbar(activePage = '') {
-  ensureFavicon();
   const el = document.getElementById('navbar');
   if (!el) return;
 
   const user = getUser();
   const role = getRole();
   const loggedIn = isLoggedIn();
+  const isPublicPage = PUBLIC_PAGES.includes(activePage);
   const logoSrc = pageUrl('assets/logo-mark.webp');
-  const visibleLinks = LINKS.filter((l) => {
-    if (!l.roles) return true;
-    return loggedIn && l.roles.includes(role);
-  });
+  const visibleLinks = isPublicPage
+    ? PUBLIC_LINKS
+    : LINKS.filter((l) => {
+        if (!l.roles) return true;
+        if (!loggedIn) return l.page === 'market';
+        return l.roles.includes(role);
+      });
+  const searchQuery = isPublicPage
+    ? escapeHtml(new URLSearchParams(window.location.search).get('q') || '')
+    : '';
 
   el.innerHTML = `
-    <header class="mobile-topbar">
-      <a href="${pageUrl('index.html')}" class="mobile-topbar__brand">
-        <span class="navbar__brand-mark"><img src="${logoSrc}" alt="Logo KaryaLoka" width="32" height="32" /></span>
-        <span>KaryaLoka</span>
-      </a>
-      <div class="mobile-topbar__actions">
-        ${renderAuthActions({ loggedIn, user, role, logoutId: 'btn-mobile-logout' })}
-      </div>
-    </header>
-    <nav class="navbar" id="nav" aria-label="Navigasi Utama KaryaLoka">
+    <nav class="navbar ${isPublicPage ? 'navbar--public' : ''}" id="nav" aria-label="Navigasi Utama KaryaLoka">
       <div class="navbar__inner">
-        <a href="${pageUrl('index.html')}" class="navbar__brand">
-          <span class="navbar__brand-mark"><img src="${logoSrc}" alt="Logo KaryaLoka" width="32" height="32" /></span>
-          <span>KaryaLoka</span>
-        </a>
-        <div class="navbar__links">
-          ${visibleLinks
-            .map(
-              (l) => `
+        <div class="navbar__brand-group">
+          <a href="${pageUrl('index.html')}" class="navbar__brand">
+            <span class="navbar__brand-mark" aria-hidden="true"><img src="${logoSrc}" alt="" width="30" height="30" /></span>
+            <span>KaryaLoka</span>
+          </a>
+          ${
+            isPublicPage
+              ? `
+            <form class="navbar__search navbar__search--header" action="${pageUrl('market.html')}" method="get" role="search">
+              <label class="sr-only" for="navbar-search-input">Cari produk atau toko</label>
+              <input id="navbar-search-input" type="search" name="q" value="${searchQuery}" placeholder="Cari produk atau toko…" />
+              <button type="submit" aria-label="Cari">${icon('search')}</button>
+            </form>
+          `
+              : ''
+          }
+        </div>
+        ${
+          isPublicPage
+            ? `
+          <button type="button" class="navbar__menu-toggle" aria-label="Buka navigasi" aria-expanded="false" aria-controls="navbar-panel" data-nav-panel-toggle>
+            <span></span><span></span><span></span>
+          </button>
+        `
+            : ''
+        }
+        <button type="button" class="navbar__scrim" aria-label="Tutup navigasi" data-nav-panel-close></button>
+        <div class="navbar__right"${isPublicPage ? ' id="navbar-panel"' : ''}>
+          <div class="navbar__links">
+            ${visibleLinks
+              .map(
+                (l) => l.children
+                  ? `
+            <div class="navbar__dropdown">
+              <button type="button" class="navbar__link navbar__dropdown-toggle ${activePage === l.page ? 'is-active' : ''}" aria-haspopup="true" aria-expanded="false" data-nav-dropdown-toggle>
+                <span>${l.label}</span><span class="navbar__dropdown-caret" aria-hidden="true"></span>
+              </button>
+              <div class="navbar__dropdown-menu">
+                ${l.children.map((child) => `<a href="${child.href}">${child.label}</a>`).join('')}
+              </div>
+            </div>
+          `
+                  : `
             <a href="${l.href}" class="navbar__link ${activePage === l.page ? 'is-active' : ''}"${activePage === l.page ? ' aria-current="page"' : ''}>
               <span>${l.label}</span>
             </a>
@@ -123,6 +136,17 @@ export function renderNavbar(activePage = '') {
               .join('')}
           </div>
           <div class="navbar__actions">
+            ${
+              isPublicPage
+                ? `
+            <a class="navbar__cart" href="${pageUrl('market.html')}#cart" aria-label="Lihat keranjang" title="Lihat keranjang">
+              ${icon('cart')}
+              <span class="navbar__cart-label">Keranjang</span>
+              <span class="navbar__cart-count" data-navbar-cart-count>${cartCount()}</span>
+            </a>
+          `
+                : ''
+            }
             ${
               loggedIn
                 ? `
