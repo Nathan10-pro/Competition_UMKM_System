@@ -171,7 +171,7 @@ function renderLowStockAlert() {
   banner.innerHTML = `
     <div class="stock-alert-banner__text">
       <strong>Perhatian Stok (${alertItems.length} produk):</strong>
-      ${emptyItems.length ? `${emptyItems.length} habis` : ''}${emptyItems.length && lowItems.length ? ' · ' : ''}${lowItems.length ? `${lowItems.length} menipis` : ''} — ${names}${more}.
+      ${emptyItems.length ? `${emptyItems.length} habis` : ''}${emptyItems.length && lowItems.length ? ' · ' : ''}${lowItems.length ? `${lowItems.length} menipis` : ''}: ${names}${more}.
     </div>
     <button type="button" class="btn btn--outline btn--sm" id="btn-toggle-low-stock">
       ${showLowStockOnly ? 'Tampilkan Semua' : 'Lihat yang Perlu Restock'}
@@ -229,25 +229,27 @@ function renderCards(list) {
   grid.innerHTML = list
     .map((p) => {
       const state = getStockState(p);
-      const imgUrl = resolveProductImageUrl(p.imageUrl, p.category, WEB_BASE);
-      const fallbackUrl = getSampleImageForCategory(p.category, WEB_BASE);
+      const fallbackUrl = new URL(getSampleImageForCategory(p.category).replace(/^\/+/, ''), WEB_BASE).href;
+      const imgUrl = resolveProductImageUrl(p.imageUrl, WEB_BASE) || fallbackUrl;
       return `
-        <article class="catalog-card ${state === 'empty' ? 'is-out' : ''}" data-card-product="${escapeHtml(p.id)}" tabindex="0">
-          <div class="catalog-card__media">
-            <img src="${escapeHtml(imgUrl)}" data-fallback="${escapeHtml(fallbackUrl)}" alt="${escapeHtml(p.name)}" loading="lazy" />
-            <button type="button" class="catalog-card__more" data-more-product="${escapeHtml(p.id)}" aria-label="Menu aksi ${escapeHtml(p.name)}">
-              ${icon('moreVertical')}
-            </button>
-          </div>
-          <div class="catalog-card__body">
-            <span class="catalog-card__cat">${escapeHtml(p.category || 'Umum')}</span>
-            <h3 class="catalog-card__title">${escapeHtml(p.name)}</h3>
-            <p class="catalog-card__desc">${escapeHtml(p.description || 'Belum ada deskripsi produk')}</p>
-            <div class="catalog-card__foot">
-              <span class="catalog-card__price">${formatCurrency(p.price)}</span>
-              ${formatStockPill(p)}
+        <article class="catalog-card ${state === 'empty' ? 'is-out' : ''}" data-card-product="${escapeHtml(p.id)}">
+          <button type="button" class="catalog-card__more" data-more-product="${escapeHtml(p.id)}" aria-label="Menu aksi ${escapeHtml(p.name)}">
+            ${icon('moreVertical')}
+          </button>
+          <button type="button" class="catalog-card__trigger" data-card-trigger="${escapeHtml(p.id)}">
+            <div class="catalog-card__media">
+              <img src="${escapeHtml(imgUrl)}" data-fallback="${escapeHtml(fallbackUrl)}" alt="${escapeHtml(p.name)}" width="400" height="300" loading="lazy" />
             </div>
-          </div>
+            <div class="catalog-card__body">
+              <span class="catalog-card__cat">${escapeHtml(p.category || 'Umum')}</span>
+              <h3 class="catalog-card__title">${escapeHtml(p.name)}</h3>
+              <p class="catalog-card__desc">${escapeHtml(p.description || 'Belum ada deskripsi produk')}</p>
+              <div class="catalog-card__foot">
+                <span class="catalog-card__price">${formatCurrency(p.price)}</span>
+                ${formatStockPill(p)}
+              </div>
+            </div>
+          </button>
         </article>
       `;
     })
@@ -261,22 +263,18 @@ function renderCards(list) {
     });
   });
 
-  grid.querySelectorAll('[data-card-product]').forEach((card) => {
-    const id = card.dataset.cardProduct;
-    card.addEventListener('click', (e) => {
-      if (e.target.closest('[data-more-product]')) return;
-      const prod = myProducts.find((p) => p.id === id);
+  grid.querySelectorAll('[data-card-trigger]').forEach((trigger) => {
+    trigger.addEventListener('click', () => {
+      const prod = myProducts.find((p) => p.id === trigger.dataset.cardTrigger);
       if (prod) openPosQuickModal(prod);
     });
+  });
+
+  grid.querySelectorAll('[data-card-product]').forEach((card) => {
+    const id = card.dataset.cardProduct;
     card.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       openProductContextMenu(id, e.clientX, e.clientY);
-    });
-    card.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        const prod = myProducts.find((p) => p.id === id);
-        if (prod) openPosQuickModal(prod);
-      }
     });
   });
 
@@ -366,31 +364,40 @@ function renderTable(list) {
 
 // ─── Context Menu Produk ───────────────────────────────────────────
 const contextMenuEl = document.getElementById('product-context-menu');
+let lastContextTriggerEl = null;
 
-function closeProductContextMenu() {
+function closeProductContextMenu(restoreFocus = false) {
   if (contextMenuEl) {
     contextMenuEl.hidden = true;
     contextMenuEl.innerHTML = '';
   }
+  if (restoreFocus && lastContextTriggerEl && document.contains(lastContextTriggerEl)) {
+    lastContextTriggerEl.focus();
+  }
+  lastContextTriggerEl = null;
 }
 
 function openProductContextMenu(productId, clientX, clientY) {
   const prod = myProducts.find((p) => p.id === productId);
   if (!prod || !contextMenuEl) return;
 
+  if (document.activeElement instanceof HTMLElement) {
+    lastContextTriggerEl = document.activeElement;
+  }
+
   const isOut = Number(prod.stock || 0) <= 0;
 
   contextMenuEl.innerHTML = `
-    <button type="button" class="context-menu__item" data-ctx="detail">Lihat Detail</button>
-    <button type="button" class="context-menu__item" data-ctx="edit">Edit Produk</button>
-    <button type="button" class="context-menu__item" data-ctx="restock">Ubah Stok</button>
+    <button type="button" class="context-menu__item" role="menuitem" data-ctx="detail">Lihat Detail</button>
+    <button type="button" class="context-menu__item" role="menuitem" data-ctx="edit">Edit Produk</button>
+    <button type="button" class="context-menu__item" role="menuitem" data-ctx="restock">Ubah Stok</button>
     ${
       isOut
-        ? '<button type="button" class="context-menu__item" data-ctx="activate">Aktifkan Kembali</button>'
-        : '<button type="button" class="context-menu__item" data-ctx="mark-empty">Tandai Habis</button>'
+        ? '<button type="button" class="context-menu__item" role="menuitem" data-ctx="activate">Aktifkan Kembali</button>'
+        : '<button type="button" class="context-menu__item" role="menuitem" data-ctx="mark-empty">Tandai Habis</button>'
     }
-    <div class="context-menu__sep"></div>
-    <button type="button" class="context-menu__item context-menu__item--danger" data-ctx="delete">Hapus Produk</button>
+    <div class="context-menu__sep" role="separator"></div>
+    <button type="button" class="context-menu__item context-menu__item--danger" role="menuitem" data-ctx="delete">Hapus Produk</button>
   `;
 
   contextMenuEl.hidden = false;
@@ -398,6 +405,23 @@ function openProductContextMenu(productId, clientX, clientY) {
   const maxY = window.innerHeight - 230;
   contextMenuEl.style.left = `${Math.max(12, Math.min(clientX, maxX))}px`;
   contextMenuEl.style.top = `${Math.max(12, Math.min(clientY, maxY))}px`;
+
+  const menuItems = Array.from(contextMenuEl.querySelectorAll('[role="menuitem"]'));
+  requestAnimationFrame(() => menuItems[0]?.focus());
+
+  contextMenuEl.onkeydown = (e) => {
+    const idx = menuItems.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      menuItems[(idx + 1) % menuItems.length]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      menuItems[(idx - 1 + menuItems.length) % menuItems.length]?.focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeProductContextMenu(true);
+    }
+  };
 
   contextMenuEl.querySelectorAll('[data-ctx]').forEach((item) => {
     item.addEventListener('click', async () => {
@@ -456,18 +480,20 @@ document.addEventListener('click', (e) => {
   }
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeProductContextMenu();
+  if (e.key === 'Escape' && contextMenuEl && !contextMenuEl.hidden) {
+    closeProductContextMenu(true);
+  }
 });
 
 // ─── Detail Produk Modal ───────────────────────────────────────────
 function openProductDetailModal(prod) {
   const body = document.getElementById('product-detail-body');
-  const imgUrl = resolveProductImageUrl(prod.imageUrl, prod.category, WEB_BASE);
-  const fallbackUrl = getSampleImageForCategory(prod.category, WEB_BASE);
+  const fallbackUrl = new URL(getSampleImageForCategory(prod.category).replace(/^\/+/, ''), WEB_BASE).href;
+  const imgUrl = resolveProductImageUrl(prod.imageUrl, WEB_BASE) || fallbackUrl;
 
   body.innerHTML = `
     <div style="display:grid;gap:14px">
-      <img src="${escapeHtml(imgUrl)}" data-fallback="${escapeHtml(fallbackUrl)}" alt="${escapeHtml(prod.name)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;border:1px solid var(--edge)" />
+      <img src="${escapeHtml(imgUrl)}" data-fallback="${escapeHtml(fallbackUrl)}" alt="${escapeHtml(prod.name)}" width="440" height="220" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;border:1px solid var(--edge)" />
       <div>
         <span class="badge badge--neutral">${escapeHtml(prod.category || 'Umum')}</span>
         <h4 style="margin:8px 0 4px;font-family:var(--font-display);font-size:1.2rem">${escapeHtml(prod.name)}</h4>
@@ -508,8 +534,8 @@ function openProductDetailModal(prod) {
 function openPosQuickModal(prod) {
   const stock = Math.max(0, Number(prod.stock || 0));
   const body = document.getElementById('pos-quick-body');
-  const imgUrl = resolveProductImageUrl(prod.imageUrl, prod.category, WEB_BASE);
-  const fallbackUrl = getSampleImageForCategory(prod.category, WEB_BASE);
+  const fallbackUrl = new URL(getSampleImageForCategory(prod.category).replace(/^\/+/, ''), WEB_BASE).href;
+  const imgUrl = resolveProductImageUrl(prod.imageUrl, WEB_BASE) || fallbackUrl;
 
   if (stock <= 0) {
     body.innerHTML = `
@@ -548,7 +574,7 @@ function openPosQuickModal(prod) {
   body.innerHTML = `
     <div style="display:grid;gap:14px">
       <div style="display:flex;gap:12px;align-items:center">
-        <img src="${escapeHtml(imgUrl)}" data-fallback="${escapeHtml(fallbackUrl)}" alt="${escapeHtml(prod.name)}" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--edge);flex-shrink:0" />
+        <img src="${escapeHtml(imgUrl)}" data-fallback="${escapeHtml(fallbackUrl)}" alt="${escapeHtml(prod.name)}" width="72" height="72" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--edge);flex-shrink:0" />
         <div>
           <h4 style="margin:0 0 4px;font-size:1rem">${escapeHtml(prod.name)}</h4>
           <div style="color:var(--forest);font-weight:700">${formatCurrency(prod.price)} <span style="font-weight:400;color:var(--muted)">/ ${escapeHtml(prod.unit || 'pcs')}</span></div>
@@ -642,7 +668,7 @@ function updateImagePreview(urlOverride = null) {
     return;
   }
 
-  const resolved = raw.startsWith('data:') ? raw : resolveProductImageUrl(raw, document.getElementById('pf-category').value, WEB_BASE);
+  const resolved = raw.startsWith('data:') ? raw : resolveProductImageUrl(raw, WEB_BASE);
   preview.innerHTML = `<img src="${escapeHtml(resolved)}" alt="Pratinjau foto produk" />`;
   const img = preview.querySelector('img');
   img?.addEventListener('error', () => {
@@ -1029,7 +1055,7 @@ function populateHppProductSelect() {
   const previous = select.value;
 
   select.innerHTML =
-    '<option value="">— Pilih produk —</option>' +
+    '<option value="">Pilih produk</option>' +
     myProducts
       .map(
         (p) =>

@@ -67,7 +67,7 @@ function renderAuthActions({ loggedIn, user, role, logoutId }) {
   }
   return `
     <a href="${pageUrl('login.html')}" class="btn btn--outline btn--sm">${icon('login')} <span>Masuk</span></a>
-    <a href="${pageUrl('register.html')}" class="btn btn--primary btn--sm"><span>Mulai Sekarang</span></a>
+    <a href="${pageUrl('register.html')}" class="btn btn--primary btn--sm"><span>${logoutId === 'btn-mobile-logout' ? 'Daftar' : 'Mulai Sekarang'}</span></a>
   `;
 }
 

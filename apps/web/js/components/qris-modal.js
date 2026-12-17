@@ -249,7 +249,7 @@ function renderSimulatorPanel(order) {
             Salin URL Gambar QRIS
           </button>
           <a href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--sm">
-            Buka Simulator Midtrans ↗
+            Buka Simulator Midtrans
           </a>
         </div>
       </details>

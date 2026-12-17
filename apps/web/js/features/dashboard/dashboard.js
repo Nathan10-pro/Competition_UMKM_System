@@ -384,7 +384,7 @@ function openTransactionDetail(orderId) {
         <span class="badge ${statusMeta.badge}">${escapeHtml(statusMeta.label)}</span>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="trx-detail-grid">
         <div><small style="color:var(--muted);display:block">Pelanggan</small><strong>${escapeHtml(order.customerName || 'Pelanggan Umum')}</strong></div>
         <div><small style="color:var(--muted);display:block">Nomor WhatsApp</small><strong>${escapeHtml(order.customerPhone || '-')}</strong></div>
         <div><small style="color:var(--muted);display:block">Tanggal Transaksi</small><strong>${formatDateTimeId(order.createdAt)}</strong></div>
@@ -437,7 +437,7 @@ function openTransactionDetail(orderId) {
 
       <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:6px">
         <button type="button" class="btn btn--outline btn--sm" id="btn-print-receipt">Cetak Struk</button>
-        <button type="button" class="btn btn--outline btn--sm" data-close-modal>Tutup</button>
+        <button type="button" class="btn btn--outline btn--sm" data-close-modal="modal-trx-detail">Tutup</button>
       </div>
     </div>
   `;
@@ -470,6 +470,33 @@ function openTransactionDetail(orderId) {
   openModal('modal-trx-detail');
 }
 
+function renderDashboardError(message) {
+  const errMsg = escapeHtml(message || 'Gagal memuat data dashboard.');
+  const errorBox = `
+    <div class="empty" style="padding:24px">
+      <p style="margin-bottom:10px;color:var(--primary);font-weight:600">${errMsg}</p>
+      <button type="button" class="btn btn--outline btn--sm" data-retry-dashboard>Muat Ulang</button>
+    </div>
+  `;
+  const chart = document.getElementById('dash-chart');
+  const prodList = document.getElementById('prod-summary-list');
+  const debtList = document.getElementById('debt-list');
+  const salesBody = document.getElementById('sales-table-body');
+  const chartSub = document.getElementById('chart-sub');
+
+  if (chart) chart.innerHTML = errorBox;
+  if (chartSub) chartSub.textContent = 'Gagal memuat grafik 7 hari terakhir';
+  if (prodList) prodList.innerHTML = errorBox;
+  if (debtList) debtList.innerHTML = errorBox;
+  if (salesBody) {
+    salesBody.innerHTML = `<tr><td colspan="7" class="text-center" style="padding:24px"><span style="color:var(--primary);font-weight:600">${errMsg}</span> <button type="button" class="btn btn--outline btn--sm" data-retry-dashboard style="margin-left:8px">Muat Ulang</button></td></tr>`;
+  }
+
+  document.querySelectorAll('[data-retry-dashboard]').forEach((btn) => {
+    btn.addEventListener('click', loadDashboard);
+  });
+}
+
 async function loadDashboard() {
   try {
     const user = getUser();
@@ -489,6 +516,7 @@ async function loadDashboard() {
     renderDebtSummary(summaryData);
     renderSalesTable();
   } catch (err) {
+    renderDashboardError(err.message);
     showToast(err.message || 'Gagal memuat dashboard', 'error');
   }
 }

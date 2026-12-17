@@ -11,7 +11,7 @@ function renderMedia(product, webBase) {
   }
   return `
     <div class="product-card__image">
-      <img src="${escapeHtml(resolved)}" alt="${escapeHtml(product.name)}" loading="lazy" data-fallback-icon="package" />
+      <img src="${escapeHtml(resolved)}" alt="${escapeHtml(product.name)}" width="400" height="300" loading="lazy" data-fallback-icon="package" />
     </div>
   `;
 }
@@ -51,8 +51,8 @@ export function renderProductCard(
     ? renderMedia(product, webBase)
     : `<a href="${productUrl}" class="product-card__link">${renderMedia(product, webBase)}</a>`;
   const titleHtml = preview
-    ? `<div class="product-card__name">${escapeHtml(product.name)}</div>`
-    : `<a href="${productUrl}" class="product-card__link"><div class="product-card__name">${escapeHtml(product.name)}</div></a>`;
+    ? `<h3 class="product-card__name">${escapeHtml(product.name)}</h3>`
+    : `<a href="${productUrl}" class="product-card__link"><h3 class="product-card__name">${escapeHtml(product.name)}</h3></a>`;
 
   let merchantHtml = '';
   if (showMerchant && product.merchant) {
@@ -65,15 +65,18 @@ export function renderProductCard(
   }
 
   let footerActions = '';
+  let footerClass = 'product-card__footer';
   if (preview) {
     footerActions = '<span class="home-product-action">Pratinjau katalog</span>';
+    footerClass = 'product-card__footer product-card__footer--single';
   } else if (mode === 'home') {
-    footerActions = `<a href="${productUrl}" class="btn btn--outline btn--sm">Lihat produk</a>`;
+    footerActions = `<a href="${productUrl}" class="btn btn--outline w-full">Lihat Produk</a>`;
+    footerClass = 'product-card__footer product-card__footer--single';
   } else {
     footerActions = `
-      <a href="${productUrl}" class="btn btn--outline btn--sm">Detail</a>
-      <button type="button" class="btn btn--primary btn--sm" ${addAttr}="${escapeHtml(product.id)}" ${product.stock <= 0 ? 'disabled' : ''}>
-        ${product.stock <= 0 ? 'Habis' : '+ Keranjang'}
+      <a href="${productUrl}" class="btn btn--outline">Detail</a>
+      <button type="button" class="btn btn--primary" ${addAttr}="${escapeHtml(product.id)}" ${product.stock <= 0 ? 'disabled' : ''}>
+        ${product.stock <= 0 ? 'Stok Habis' : '+ Keranjang'}
       </button>
     `;
   }
@@ -93,7 +96,7 @@ export function renderProductCard(
           <div class="product-card__price">${formatCurrency(product.price)}</div>
           ${formatStockPill(product)}
         </div>
-        <div class="product-card__footer">
+        <div class="${footerClass}">
           ${footerActions}
         </div>
       </div>

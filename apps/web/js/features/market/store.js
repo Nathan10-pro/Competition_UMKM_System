@@ -12,11 +12,11 @@ import { setupCartModal } from './cart-modal.js';
 
 const WEB_BASE = new URL('../../../', import.meta.url);
 
-renderNavbar('market');
-
 const storeId = new URLSearchParams(window.location.search).get('id');
 const viewEl = document.getElementById('store-view');
 const breadcrumbEl = document.getElementById('store-breadcrumb');
+
+renderNavbar('store');
 
 const cartUi = setupCartModal({
   onCheckoutSuccess: () => (storeId ? loadStore() : Promise.resolve()),
@@ -34,7 +34,7 @@ function attachImageFallbacks(container) {
 function imageBlock(imageUrl, name, className) {
   const resolved = resolveProductImageUrl(imageUrl, WEB_BASE);
   if (!resolved) return `<div class="${className}">${icon('package')}</div>`;
-  return `<div class="${className}"><img src="${escapeHtml(resolved)}" alt="${escapeHtml(name)}" loading="lazy" data-fallback-icon="package" /></div>`;
+  return `<div class="${className}"><img src="${escapeHtml(resolved)}" alt="${escapeHtml(name)}" width="480" height="270" loading="lazy" data-fallback-icon="package" /></div>`;
 }
 
 // ─── Directory mode ────────────────────────────────────────────────
@@ -74,10 +74,12 @@ function renderDirectory() {
           ${m.verified ? `<span class="badge badge--primary">${icon('shieldCheck')} Terverifikasi</span>` : ''}
         </div>
         <h3 class="card__title mt-2">${escapeHtml(m.businessName)}</h3>
-        <div class="card__meta">${icon('mapPin')} ${escapeHtml(m.city)}</div>
-        ${m.description ? `<p class="card__meta mt-2">${escapeHtml(m.description)}</p>` : ''}
-        <p class="text-muted mt-2" style="font-size:0.8rem">${m.productCount} produk · ${m.totalStock} stok siap kirim</p>
-        <a href="./store.html?id=${encodeURIComponent(m.id)}" class="btn btn--primary btn--sm mt-4">Buka Etalase Toko →</a>
+        <div class="store-dir-card__loc">${icon('mapPin')} <span>${escapeHtml(m.city)}</span></div>
+        ${m.description ? `<p class="card__meta store-dir-card__desc">${escapeHtml(m.description)}</p>` : ''}
+        <p class="text-muted store-dir-card__stats">${m.productCount} produk · ${m.totalStock} stok siap kirim</p>
+        <div class="store-dir-card__foot">
+          <a href="./store.html?id=${encodeURIComponent(m.id)}" class="btn btn--primary w-full">Buka Etalase Toko</a>
+        </div>
       </div>
     </article>
   `
@@ -87,7 +89,7 @@ function renderDirectory() {
 }
 
 async function loadDirectory() {
-  document.title = 'Daftar Toko UMKM — KaryaLoka';
+  document.title = 'Daftar Toko UMKM | KaryaLoka';
   breadcrumbEl.innerHTML = `<a href="./index.html">Beranda</a><span>/</span><a href="./market.html">Etalase</a><span>/</span><strong>Daftar Toko</strong>`;
 
   try {
@@ -180,7 +182,7 @@ const COLLAB_TYPE_LABEL = {
 
 function renderStore() {
   const { merchant, collaborations } = storeData;
-  document.title = `${merchant.businessName} — Etalase Toko KaryaLoka`;
+  document.title = `${merchant.businessName} | Etalase Toko KaryaLoka`;
   breadcrumbEl.innerHTML = `
     <a href="./index.html">Beranda</a><span>/</span>
     <a href="./market.html">Etalase</a><span>/</span>

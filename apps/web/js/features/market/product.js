@@ -42,7 +42,7 @@ function renderImage(product) {
   }
   return `
     <div class="showcase-media">
-      <img src="${escapeHtml(resolved)}" alt="${escapeHtml(product.name)}" data-fallback-icon="package" />
+      <img src="${escapeHtml(resolved)}" alt="${escapeHtml(product.name)}" width="560" height="420" data-fallback-icon="package" />
     </div>
   `;
 }
@@ -58,7 +58,7 @@ function attachImageFallbacks(container) {
 
 function renderProduct(product) {
   currentProduct = product;
-  document.title = `${product.name} — KaryaLoka`;
+  document.title = `${product.name} | KaryaLoka`;
 
   const merchant = product.merchant;
   const stock = Math.max(0, Number(product.stock || 0));
@@ -95,18 +95,18 @@ function renderProduct(product) {
         <div class="showcase-qty">
           <label class="form-label" for="qty-input">Jumlah</label>
           <div class="flex items-center gap-2">
-            <button type="button" class="btn btn--outline btn--sm" id="qty-minus" aria-label="Kurangi jumlah" ${stock <= 0 ? 'disabled' : ''}>${icon('minus')}</button>
+            <button type="button" class="btn btn--outline btn--icon" id="qty-minus" aria-label="Kurangi jumlah" ${stock <= 0 ? 'disabled' : ''}>${icon('minus')}</button>
             <input type="number" class="form-input" id="qty-input" value="1" min="1" max="${stock}" style="width:84px;text-align:center" ${stock <= 0 ? 'disabled' : ''} />
-            <button type="button" class="btn btn--outline btn--sm" id="qty-plus" aria-label="Tambah jumlah" ${stock <= 0 ? 'disabled' : ''}>${icon('plus')}</button>
-            <span class="text-muted" style="font-size:0.8rem">maks. ${stock} ${escapeHtml(product.unit || 'pcs')}</span>
+            <button type="button" class="btn btn--outline btn--icon" id="qty-plus" aria-label="Tambah jumlah" ${stock <= 0 ? 'disabled' : ''}>${icon('plus')}</button>
+            <span class="text-muted" style="font-size:0.84rem">maks. ${stock} ${escapeHtml(product.unit || 'pcs')}</span>
           </div>
         </div>
 
-        <div class="flex gap-3" style="flex-wrap:wrap;margin-top:var(--space-4)">
-          <button type="button" class="btn btn--primary" id="btn-add-cart" ${stock <= 0 ? 'disabled' : ''}>
+        <div class="showcase-actions">
+          <button type="button" class="btn btn--outline btn--lg" id="btn-add-cart" ${stock <= 0 ? 'disabled' : ''}>
             ${stock <= 0 ? 'Stok Habis' : '+ Tambah ke Keranjang'}
           </button>
-          <button type="button" class="btn btn--secondary" id="btn-buy-now" ${stock <= 0 ? 'disabled' : ''}>Beli Sekarang</button>
+          <button type="button" class="btn btn--primary btn--lg" id="btn-buy-now" ${stock <= 0 ? 'disabled' : ''}>Beli Sekarang</button>
         </div>
 
         ${
@@ -116,7 +116,7 @@ function renderProduct(product) {
           <div class="card__title">${escapeHtml(merchant.businessName)}</div>
           <div class="card__meta">${escapeHtml(merchant.city || '')} · ${escapeHtml(merchant.category || 'Umum')}</div>
           ${merchant.description ? `<p class="card__meta mt-2">${escapeHtml(merchant.description)}</p>` : ''}
-          <a href="${storeUrl}" class="btn btn--outline btn--sm mt-4">Kunjungi Etalase Toko →</a>
+          <a href="${storeUrl}" class="btn btn--outline btn--sm mt-4">Kunjungi Etalase Toko</a>
         </div>`
             : ''
         }
