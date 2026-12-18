@@ -45,7 +45,7 @@ function updateAdminMetrics() {
   }
 }
 
-if (requireAuth(['admin'])) {
+if (requireAuth(['admin', 'curator'])) {
   renderNavbar('admin');
   document.getElementById('btn-refresh-users').addEventListener('click', loadUsers);
   document.getElementById('btn-refresh-merchants').addEventListener('click', loadMerchants);

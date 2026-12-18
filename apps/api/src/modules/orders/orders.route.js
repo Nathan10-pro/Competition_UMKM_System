@@ -90,7 +90,7 @@ router.post('/:id/regenerate-qris', authenticate, async (req, res, next) => {
 });
 
 // Pelunasan transaksi hutang/piutang secara atomik
-router.post('/:id/settle-debt', authenticate, requireRole('merchant', 'curator'), async (req, res, next) => {
+router.post('/:id/settle-debt', authenticate, requireRole('merchant', 'admin', 'curator'), async (req, res, next) => {
   try {
     const data = settleDebtSchema.parse(req.body || {});
     const order = await service.settleDebtOrder(req.params.id, req.user, data);

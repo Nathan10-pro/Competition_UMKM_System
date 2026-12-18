@@ -5,7 +5,7 @@ import { store } from '../../lib/store.js';
 const router = Router();
 
 // Stub P1 — daftar merchant untuk kurasi
-router.get('/merchants', authenticate, requireRole('admin'), async (req, res, next) => {
+router.get('/merchants', authenticate, requireRole('admin', 'curator'), async (req, res, next) => {
   try {
     const merchants = await store.merchants().getAll();
     res.json({ data: merchants, meta: { stage: 'P1' } });
@@ -14,7 +14,7 @@ router.get('/merchants', authenticate, requireRole('admin'), async (req, res, ne
   }
 });
 
-router.patch('/merchants/:id/verify', authenticate, requireRole('admin'), async (req, res, next) => {
+router.patch('/merchants/:id/verify', authenticate, requireRole('admin', 'curator'), async (req, res, next) => {
   try {
     const merchant = await store.merchants().update(req.params.id, {
       verified: Boolean(req.body.verified),
@@ -26,9 +26,9 @@ router.patch('/merchants/:id/verify', authenticate, requireRole('admin'), async 
   }
 });
 
-const VALID_ROLES = new Set(['buyer', 'merchant', 'curator']);
+const VALID_ROLES = new Set(['buyer', 'merchant', 'admin', 'curator']);
 
-router.get('/users', authenticate, requireRole('curator'), async (req, res, next) => {
+router.get('/users', authenticate, requireRole('admin', 'curator'), async (req, res, next) => {
   try {
     const users = await store.users().getAll();
     const data = users
@@ -40,13 +40,13 @@ router.get('/users', authenticate, requireRole('curator'), async (req, res, next
   }
 });
 
-router.patch('/users/:id/role', authenticate, requireRole('curator'), async (req, res, next) => {
+router.patch('/users/:id/role', authenticate, requireRole('admin', 'curator'), async (req, res, next) => {
   try {
     const role = String(req.body?.role || '').trim();
     if (!VALID_ROLES.has(role)) {
-      return res.status(400).json({ error: 'Role tidak valid. Pilih buyer, merchant, atau curator' });
+      return res.status(400).json({ error: 'Role tidak valid. Pilih buyer, merchant, atau admin' });
     }
-    if (req.params.id === req.user.id && role !== 'curator') {
+    if (req.params.id === req.user.id && role !== 'admin' && role !== 'curator') {
       return res.status(400).json({ error: 'Tidak dapat menurunkan role akun Anda sendiri' });
     }
 

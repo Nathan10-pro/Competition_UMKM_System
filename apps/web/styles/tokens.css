@@ -1,19 +1,19 @@
 :root {
-  /* ─── Identitas Lokal KaryaLoka (Kertas Hangat, Tinta, Terakota, Hutan) ── */
-  --bg: #F9F1E6;
-  --surface: #FFFBF0;
+  /* ─── Identitas Lokal KaryaLoka (Kertas Hangat, Krem, Hutan, Emas, Terakota) ── */
+  --bg: #f7f1e6;
+  --surface: #fffaf0;
   --surface-sand: #ecdfca;
   --ink: #28251f;
   --muted: #615b50;
-  --primary: #AC5947;
-  --primary-hover: #94503F;
-  --forest: #244B3E;
-  --accent: #BFB9A8;
+  --primary: #b74932;
+  --primary-hover: #9c3b27;
+  --forest: #244b3d;
+  --accent: #efbd58;
   --accent-hover: #dfa83d;
   --danger: #b74932;
 
   /* ─── Tipografi ─────────────────────────────────────────────────── */
-  --font-display: 'DM Serif Display', Georgia, serif;
+  --font-display: 'Fraunces', Georgia, serif;
   --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'DM Sans', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 

@@ -79,19 +79,40 @@ body[data-shell="app"] .page { grid-column: 2; grid-row: 2; max-width: 1280px; w
 body[data-shell="app"] :focus-visible { outline: 3px solid var(--forest); outline-offset: 2px; }
 
 /* Banner halaman (dipakai di Katalog / Kolaborasi / Kurasi) */
-body[data-shell="app"] .page__header {
+body[data-shell="app"] .page__header,
+body[data-shell="app"] .dashboard-welcome {
   position: relative; overflow: hidden; margin-bottom: 24px; padding: 24px 28px 36px;
   border: 0; border-radius: 18px; background: var(--forest); color: var(--paper);
 }
-body[data-shell="app"] .page__header::after {
+body[data-shell="app"] .dashboard-welcome {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;
+}
+body[data-shell="app"] .dashboard-welcome__actions {
+  display: flex; flex-wrap: wrap; gap: 10px; position: relative; z-index: 1;
+}
+body[data-shell="app"] .page__header::after,
+body[data-shell="app"] .dashboard-welcome::after {
   content: ""; position: absolute; inset: auto 0 0 0; height: 12px;
   background: conic-gradient(from 146.3deg at 50% 0, var(--accent) 67.4deg, transparent 0) 0 0 / 16px 12px repeat-x;
 }
 body[data-shell="app"] .page__kicker { color: var(--accent); text-transform: none; letter-spacing: 0; font-size: 0.9rem; }
 body[data-shell="app"] .page__title { color: var(--paper); letter-spacing: -0.02em; }
 body[data-shell="app"] .page__subtitle { color: rgba(255, 250, 240, 0.82); }
-body[data-shell="app"] .page__header .btn--outline { color: var(--paper); border-color: rgba(255, 250, 240, 0.6); background: transparent; box-shadow: none; }
-body[data-shell="app"] .page__header .btn--outline:hover { background: rgba(255, 250, 240, 0.14); }
+body[data-shell="app"] .page__header .btn--outline,
+body[data-shell="app"] .dashboard-welcome .btn--outline { color: var(--paper); border-color: rgba(255, 250, 240, 0.6); background: transparent; box-shadow: none; }
+body[data-shell="app"] .page__header .btn--outline:hover,
+body[data-shell="app"] .dashboard-welcome .btn--outline:hover { background: rgba(255, 250, 240, 0.14); }
+
+.dashboard-metrics {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 22px;
+}
+.dashboard-metric {
+  background: var(--paper); border: 1px solid var(--edge); border-radius: 14px;
+  box-shadow: var(--lift); padding: 18px 20px; display: flex; flex-direction: column; gap: 4px;
+}
+.dashboard-metric__label { font-size: 0.84rem; font-weight: 600; color: var(--muted); }
+.dashboard-metric__value { font-family: var(--font-display); font-size: 1.55rem; font-weight: 700; color: var(--forest); line-height: 1.2; margin-top: 2px; }
+.dashboard-metric__hint { font-size: 0.79rem; color: var(--muted); margin-top: 4px; }
 
 /* Permukaan */
 body[data-shell="app"] .card, body[data-shell="app"] .neu-card, body[data-shell="app"] .table-wrap {
