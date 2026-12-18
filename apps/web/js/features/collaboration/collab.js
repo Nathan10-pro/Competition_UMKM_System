@@ -210,19 +210,19 @@ async function loadCollaborations() {
           : `<span class="text-muted" style="font-size:0.75rem">${(c.partnerIds || []).length} mitra</span>`;
 
         return `
-      <article class="card">
-        <div class="flex items-center justify-between mb-2">
+      <article class="card collab-card">
+        <div class="flex items-center justify-between mb-2" style="gap:8px;flex-wrap:wrap">
           <span class="badge ${STATUS_BADGE[c.status] || 'badge--neutral'}">${STATUS_LABEL[c.status] || escapeHtml(c.status)}</span>
           <span class="badge badge--neutral">${TYPE_LABEL[c.type] || escapeHtml(c.type)}</span>
         </div>
         <h3 class="card__title">${escapeHtml(c.title)}</h3>
         <p class="card__meta mt-2">${escapeHtml(c.description)}</p>
-        ${c.targetNote ? `<p class="mt-2" style="font-size:0.78rem;color:var(--forest);font-weight:600">Target: ${escapeHtml(c.targetNote)}</p>` : ''}
-        <p class="text-muted mt-4" style="font-size:0.78rem">
+        ${c.targetNote ? `<p class="mt-2" style="font-size:0.82rem;color:var(--forest);font-weight:600">Target: ${escapeHtml(c.targetNote)}</p>` : ''}
+        <p class="text-muted mt-4" style="font-size:0.8rem">
           Inisiator: <strong>${initiatorText}</strong>
         </p>
         <div class="flex gap-1 mt-2" style="flex-wrap:wrap;align-items:center">
-          <span class="text-muted" style="font-size:0.75rem">Partner:</span>
+          <span class="text-muted" style="font-size:0.78rem">Partner:</span>
           ${partnerBadges}
         </div>
         ${getActionButtonsHtml(c, currentUser, currentRole)}
