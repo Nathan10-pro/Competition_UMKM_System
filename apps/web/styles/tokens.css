@@ -1,25 +1,25 @@
 :root {
   /* ─── Identitas Lokal KaryaLoka (Kertas Hangat, Tinta, Terakota, Hutan) ── */
-  --bg: #f7f1e6;
-  --surface: #f7f1e6;
+  --bg: #F9F1E6;
+  --surface: #FFFBF0;
   --surface-sand: #ecdfca;
   --ink: #28251f;
   --muted: #615b50;
-  --primary: #b74932;
-  --primary-hover: #9f3d2c;
-  --forest: #244b3d;
-  --accent: #efbd58;
+  --primary: #AC5947;
+  --primary-hover: #94503F;
+  --forest: #244B3E;
+  --accent: #BFB9A8;
   --accent-hover: #dfa83d;
   --danger: #b74932;
 
   /* ─── Tipografi ─────────────────────────────────────────────────── */
-  --font-display: 'Fraunces', Georgia, serif;
+  --font-display: 'DM Serif Display', Georgia, serif;
   --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'DM Sans', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* ─── Radius & Transisi ─────────────────────────────────────────── */
-  --radius-card: 4px;
-  --radius-btn: 4px;
+  --radius-card: 16px;
+  --radius-btn: 8px;
   --radius-input: 4px;
   --radius-pill: 3px;
   --transition-fast: 150ms ease;

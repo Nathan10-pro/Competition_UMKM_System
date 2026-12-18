@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tentang KaryaLoka</title>
+  <meta name="description" content="Kenali KaryaLoka, ruang untuk menemukan karya UMKM lokal dan mendukung usaha kecil Indonesia." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/pages.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+  <main class="page container">
+    <header class="page__header">
+      <p class="page__kicker">Tentang KaryaLoka</p>
+      <h1 class="page__title">Ruang tumbuh untuk karya lokal.</h1>
+      <p class="page__subtitle">
+        KaryaLoka menghubungkan produk buatan UMKM dengan orang yang ingin menemukan dan mendukung usaha lokal.
+        Kami menyediakan etalase untuk menjelajahi produk, mengenal toko, dan membuka peluang kolaborasi.
+      </p>
+    </header>
+    <section class="grid grid-2" aria-label="Tentang platform">
+      <article class="card">
+        <h2 class="card__title">Temukan karya</h2>
+        <p class="card__meta mt-2">Jelajahi produk dari berbagai kategori dan kunjungi toko di balik setiap karya.</p>
+      </article>
+      <article class="card">
+        <h2 class="card__title">Tumbuh bersama</h2>
+        <p class="card__meta mt-2">Buka ruang untuk pelaku UMKM saling terhubung dan membangun kolaborasi.</p>
+      </article>
+    </section>
+  </main>
+  <div id="public-footer"></div>
+  <script type="module">
+    import { renderNavbar } from './js/components/navbar.js';
+    renderNavbar('about');
+  </script>
+</body>
+</html>

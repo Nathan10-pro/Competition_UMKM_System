@@ -2,12 +2,12 @@ import { ordersApi } from '../../lib/api.js';
 import { formatCurrency, getRole, isLoggedIn } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
 import { showToast, openModal, closeModal, setupModalClose } from '../../components/ui.js';
-import { openQrisPaymentModal } from '../../components/qris-modal.js';
 import { escapeHtml } from '../../lib/stock-ui.js';
 import { getCart, updateQty, clearCart, removeCartItems, cartCount, cartTotal } from './cart.js';
 
 /**
- * Shared cart modal wiring for market.html, product.html, and store.html.
+ * Shared cart modal wiring for product.html and store.html.
+ * Expects the same element IDs as market.html.
  */
 export function setupCartModal({ onCheckoutSuccess } = {}) {
   setupModalClose();
@@ -17,17 +17,13 @@ export function setupCartModal({ onCheckoutSuccess } = {}) {
   if (cartIcon) cartIcon.innerHTML = icon('cart');
   if (closeIcon) closeIcon.innerHTML = icon('x');
 
-  let selectedPaymentMethod = 'qris';
-
   function updateCartBadge() {
     const badge = document.getElementById('cart-count');
-    if (badge) badge.textContent = cartCount();
-  }
-
-  function syncCheckoutButtonLabel() {
-    const btn = document.getElementById('btn-checkout');
-    if (!btn) return;
-    btn.textContent = selectedPaymentMethod === 'qris' ? 'Bayar dengan QRIS' : 'Buat Pesanan (Tunai)';
+    const count = cartCount();
+    if (badge) badge.textContent = count;
+    document.querySelectorAll('[data-navbar-cart-count]').forEach((navbarBadge) => {
+      navbarBadge.textContent = count;
+    });
   }
 
   function renderCart() {
@@ -51,32 +47,18 @@ export function setupCartModal({ onCheckoutSuccess } = {}) {
           <div class="cart-item__meta">${formatCurrency(item.price)} × ${item.quantity}</div>
         </div>
         <div class="cart-item__qty">
-          <button type="button" class="btn btn--ghost btn--sm" data-qty="${escapeHtml(item.productId)}" data-delta="-1" aria-label="Kurangi jumlah">${icon('minus')}</button>
+          <button class="btn btn--ghost btn--sm" data-qty="${escapeHtml(item.productId)}" data-delta="-1">${icon('minus')}</button>
           <span>${item.quantity}</span>
-          <button type="button" class="btn btn--ghost btn--sm" data-qty="${escapeHtml(item.productId)}" data-delta="1" aria-label="Tambah jumlah" ${!Number.isSafeInteger(Number(item.stock)) || item.quantity >= Number(item.stock) ? 'disabled' : ''}>${icon('plus')}</button>
+          <button class="btn btn--ghost btn--sm" data-qty="${escapeHtml(item.productId)}" data-delta="1" ${!Number.isSafeInteger(Number(item.stock)) || item.quantity >= Number(item.stock) ? 'disabled' : ''}>${icon('plus')}</button>
         </div>
         <strong style="font-size:0.875rem;min-width:80px;text-align:right">${formatCurrency(item.price * item.quantity)}</strong>
       </div>
     `
         )
         .join('') +
-      `<div class="cart-total"><span>Total</span><span>${formatCurrency(cartTotal())}</span></div>
-       <div class="pos-payment-box">
-         <label class="form-label">Metode Pembayaran</label>
-         <div class="payment-method-group" role="group" aria-label="Pilih Metode Pembayaran">
-           <button type="button" class="payment-option ${selectedPaymentMethod === 'qris' ? 'is-selected' : ''}" data-cart-pay="qris" aria-pressed="${selectedPaymentMethod === 'qris'}">
-             <div class="payment-option__title">QRIS Dynamic</div>
-             <div class="payment-option__sub">Otomatis · berlaku 5 menit</div>
-           </button>
-           <button type="button" class="payment-option ${selectedPaymentMethod === 'cash' ? 'is-selected' : ''}" data-cart-pay="cash" aria-pressed="${selectedPaymentMethod === 'cash'}">
-             <div class="payment-option__title">Tunai / COD</div>
-             <div class="payment-option__sub">Bayar saat serah terima</div>
-           </button>
-         </div>
-       </div>`;
+      `<div class="cart-total"><span>Total</span><span>${formatCurrency(cartTotal())}</span></div>`;
 
     footer.style.display = 'flex';
-    syncCheckoutButtonLabel();
 
     body.querySelectorAll('[data-qty]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -88,13 +70,6 @@ export function setupCartModal({ onCheckoutSuccess } = {}) {
           updateCartBadge();
           renderCart();
         }
-      });
-    });
-
-    body.querySelectorAll('[data-cart-pay]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        selectedPaymentMethod = btn.dataset.cartPay || 'qris';
-        renderCart();
       });
     });
   }

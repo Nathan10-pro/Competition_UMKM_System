@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KaryaLoka &mdash; Platform Operasional, Keuangan &amp; Kolaborasi UMKM</title>
+  <title>KaryaLoka &mdash; Platform UMKM &amp; Ekonomi Kreatif Lokal</title>
   <link rel="icon" type="image/webp" href="./assets/logo-mark.webp" />
-  <meta name="description" content="KaryaLoka menyediakan ruang digital terpadu bagi UMKM untuk mengelola katalog produk, kasir mini, pencatatan keuangan, piutang, dan kolaborasi rantai pasok." />
+  <meta name="description" content="Temukan produk buatan usaha kecil Indonesia dan alat praktis untuk mengelola jualan." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./styles/tokens.css" />
@@ -17,504 +17,109 @@
   <link rel="stylesheet" href="./styles/components.css" />
   <link rel="stylesheet" href="./styles/home.css" />
 </head>
-<body class="home-page" data-shell="public">
+<body class="home-page">
   <div id="navbar"></div>
 
-  <main>
-    <!-- 1. Hero -->
-    <section class="lp-hero" id="beranda" aria-labelledby="hero-title">
-      <div class="container lp-hero__grid">
-        <div>
-          <span class="lp-hero__pill">Platform Digital Operasional UMKM</span>
-          <h1 class="lp-hero__title" id="hero-title">
-            Kelola Usaha, Bangun Peluang, dan <span>Tumbuh Bersama.</span>
+  <main class="home-main">
+    <section class="hero-zone" aria-labelledby="hero-title">
+      <div class="container hero-zone__grid">
+        <div class="hero-copy">
+          <p class="hero-kicker">Temukan produk dari UMKM lokal</p>
+          <h1 class="hero-headline" id="hero-title">
+            Belanja lokal,<br /><span class="hero-headline__highlight">pilih yang punya cerita.</span>
           </h1>
-          <p class="lp-hero__sub">
-            KaryaLoka menyediakan satu ruang kerja digital untuk merapikan katalog produk,
-            menjalankan kasir mini, memantau omzet serta laba bersih, mencatat piutang pelanggan,
-            hingga membangun kolaborasi rantai pasok antar-UMKM.
+          <p class="hero-subtitle">
+            Jelajahi camilan, kain, dan kerajinan dari usaha kecil Indonesia. Temukan produk
+            favoritmu dan kenali cerita di balik toko lokal.
           </p>
-          <div class="lp-hero__cta">
-            <a href="./register.html" class="btn btn--primary btn--lg">Mulai Sekarang</a>
-            <a href="#fitur" class="btn btn--outline btn--lg">Kenali Fitur</a>
+          <div class="hero-cta-row">
+            <a href="./market.html" class="btn btn--primary btn--lg">Jelajahi Peluang <span aria-hidden="true">→</span></a>
+            <a href="./store.html" class="btn btn--neu btn--lg">Lihat toko UMKM</a>
           </div>
-          <div class="lp-hero__highlights">
-            <span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-              Katalog &amp; Kontrol Stok
-            </span>
-            <span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-              Kasir Mini Tunai, QRIS &amp; Hutang
-            </span>
-            <span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-              Laporan Laba &amp; Piutang Real-Time
-            </span>
-          </div>
+          <p class="hero-note">Setiap pilihan ikut mendukung usaha lokal tumbuh.</p>
         </div>
 
-        <div class="lp-hero-card" aria-label="Ringkasan Antarmuka KaryaLoka">
-          <div class="lp-hero-card__bar">
-            <span>KaryaLoka &middot; Ruang Kerja Merchant</span>
-            <span>Aktif</span>
-          </div>
-          <div class="lp-hero-card__body">
-            <div class="lp-preview-kpis">
-              <div class="lp-preview-kpi">
-                <small>Pemantauan Keuangan</small>
-                <strong>Omzet &amp; Laba Bersih</strong>
-              </div>
-              <div class="lp-preview-kpi">
-                <small>Pencatatan Piutang</small>
-                <strong>Status Lunas &amp; Hutang</strong>
-              </div>
-            </div>
-            <div class="lp-preview-modules">
-              <div class="lp-preview-mod">
-                <b>Dashboard Operasional</b>
-                <span>KPI &amp; Grafik 7 Hari</span>
-              </div>
-              <div class="lp-preview-mod">
-                <b>Katalog &amp; Kasir Mini</b>
-                <span>Tunai, QRIS, Hutang</span>
-              </div>
-              <div class="lp-preview-mod">
-                <b>Kalkulator HPP</b>
-                <span>Margin &amp; Harga Jual</span>
-              </div>
-              <div class="lp-preview-mod">
-                <b>Kolaborasi Rantai Pasok</b>
-                <span>Kemitraan UMKM</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        <figure class="hero-photo">
+          <img
+            src="https://images.unsplash.com/photo-1453614512568-c4024d13c247?auto=format&amp;fit=crop&amp;w=1000&amp;q=85"
+            alt="Pelaku UMKM menyiapkan produk di toko lokal"
+          />
+          <figcaption>UMKM lokal <span>dibuat dengan cerita</span></figcaption>
+        </figure>
       </div>
     </section>
 
-    <!-- 2. Product Showcase -->
-    <section class="lp-section lp-section--cream" id="showcase" aria-labelledby="showcase-title">
+    <section class="section-block" aria-labelledby="pillars-heading">
       <div class="container">
-        <div class="lp-section__head">
-          <span class="lp-kicker">Tampilan Platform</span>
-          <h2 class="lp-h2" id="showcase-title">Satu ruang kerja untuk seluruh aktivitas usaha Anda</h2>
-          <p class="lp-lead">
-            Lihat bagaimana setiap modul di KaryaLoka saling terhubung secara otomatis, mulai dari pencatatan produk hingga laporan keuangan.
-          </p>
-        </div>
-
-        <div class="lp-showcase-tabs" role="tablist" aria-label="Pratinjau Modul KaryaLoka">
-          <button type="button" class="lp-showcase-tab is-active" role="tab" aria-selected="true" data-showcase-tab="dashboard">Dashboard</button>
-          <button type="button" class="lp-showcase-tab" role="tab" aria-selected="false" data-showcase-tab="katalog">Katalog Produk</button>
-          <button type="button" class="lp-showcase-tab" role="tab" aria-selected="false" data-showcase-tab="pos">Kasir Mini</button>
-          <button type="button" class="lp-showcase-tab" role="tab" aria-selected="false" data-showcase-tab="laporan">Laporan Keuangan</button>
-          <button type="button" class="lp-showcase-tab" role="tab" aria-selected="false" data-showcase-tab="kolaborasi">Kolaborasi</button>
-        </div>
-
-        <div class="lp-showcase-frame">
-          <div class="lp-showcase-side" aria-hidden="true">
-            <div class="lp-showcase-side__brand">KaryaLoka</div>
-            <div class="lp-showcase-side__nav">
-              <div class="lp-showcase-side__item is-active" data-showcase-side="dashboard">Dashboard</div>
-              <div class="lp-showcase-side__item" data-showcase-side="katalog">Katalog</div>
-              <div class="lp-showcase-side__item" data-showcase-side="pos">Kasir Mini</div>
-              <div class="lp-showcase-side__item" data-showcase-side="laporan">Keuangan &amp; Piutang</div>
-              <div class="lp-showcase-side__item" data-showcase-side="kolaborasi">Kolaborasi</div>
-            </div>
-          </div>
-
-          <div class="lp-showcase-main">
-            <div class="lp-showcase-panel is-active" data-showcase-panel="dashboard">
-              <div>
-                <h3 class="lp-showcase-panel__title">Dashboard Operasional Merchant</h3>
-                <p class="lp-showcase-panel__desc">
-                  Menampilkan sapaan personal, kartu KPI utama (Omzet, HPP &amp; Biaya Operasional, Laba Bersih, Jumlah Transaksi), grafik 7 hari terakhir, peringatan stok menipis, ringkasan piutang, dan riwayat transaksi terbaru.
-                </p>
-              </div>
-              <div class="lp-showcase-cards">
-                <div class="lp-showcase-box"><small>KPI Utama</small><strong>Omzet, HPP, Laba Bersih &amp; Saldo Kas</strong></div>
-                <div class="lp-showcase-box"><small>Analitik 7 Hari</small><strong>Grafik Omzet vs Laba Bersih</strong></div>
-                <div class="lp-showcase-box"><small>Kontrol Cepat</small><strong>Stok Menipis &amp; Piutang Aktif</strong></div>
-              </div>
-            </div>
-
-            <div class="lp-showcase-panel" data-showcase-panel="katalog">
-              <div>
-                <h3 class="lp-showcase-panel__title">Pengelolaan Katalog &amp; Stok</h3>
-                <p class="lp-showcase-panel__desc">
-                  Tambah, ubah, dan kelola produk lengkap dengan foto, kategori, harga jual, HPP, satuan, serta batas minimum stok. Dilengkapi menu aksi cepat, penanda stok habis, dan pembaruan stok instan.
-                </p>
-              </div>
-              <div class="lp-showcase-cards">
-                <div class="lp-showcase-box"><small>Pencarian &amp; Filter</small><strong>Filter Kategori, Stok &amp; Urutan Harga</strong></div>
-                <div class="lp-showcase-box"><small>Kontrol Stok</small><strong>Quick Restock &amp; Status Habis</strong></div>
-                <div class="lp-showcase-box"><small>Harga &amp; Modal</small><strong>Terhubung ke Kalkulator HPP</strong></div>
-              </div>
-            </div>
-
-            <div class="lp-showcase-panel" data-showcase-panel="pos">
-              <div>
-                <h3 class="lp-showcase-panel__title">Kasir Mini (POS) Multi-Metode</h3>
-                <p class="lp-showcase-panel__desc">
-                  Pilih produk langsung dari katalog atau tab Kasir Mini, atur kuantitas sesuai stok tersedia, catat informasi pelanggan, dan selesaikan transaksi dengan Tunai, QRIS Dynamic, atau Hutang.
-                </p>
-              </div>
-              <div class="lp-showcase-cards">
-                <div class="lp-showcase-box"><small>Tunai</small><strong>Konfirmasi Langsung &amp; Potong Stok</strong></div>
-                <div class="lp-showcase-box"><small>QRIS Dynamic</small><strong>Verifikasi Status &amp; Batas Waktu 5 Menit</strong></div>
-                <div class="lp-showcase-box"><small>Hutang Pelanggan</small><strong>Tercatat sebagai Piutang Belum Lunas</strong></div>
-              </div>
-            </div>
-
-            <div class="lp-showcase-panel" data-showcase-panel="laporan">
-              <div>
-                <h3 class="lp-showcase-panel__title">Pemantauan Keuangan &amp; Piutang</h3>
-                <p class="lp-showcase-panel__desc">
-                  Memisahkan dengan tegas antara omzet penjualan, uang yang benar-benar diterima di kas, piutang belum dibayar, HPP, dan laba bersih. Pelunasan hutang dicatat secara atomik dan idempoten.
-                </p>
-              </div>
-              <div class="lp-showcase-cards">
-                <div class="lp-showcase-box"><small>Cashflow Akurat</small><strong>Pemasukan &amp; Pengeluaran Tercatat Rapi</strong></div>
-                <div class="lp-showcase-box"><small>Pelunasan Hutang</small><strong>Tandai Lunas &amp; Pengingat WhatsApp</strong></div>
-                <div class="lp-showcase-box"><small>Riwayat Penjualan</small><strong>Filter Status, Metode &amp; Cetak Struk</strong></div>
-              </div>
-            </div>
-
-            <div class="lp-showcase-panel" data-showcase-panel="kolaborasi">
-              <div>
-                <h3 class="lp-showcase-panel__title">Kolaborasi Antar-UMKM</h3>
-                <p class="lp-showcase-panel__desc">
-                  Bangun kemitraan pengadaan bahan baku, pemasaran bersama, maupun kerja sama rantai pasok dengan sesama pelaku UMKM terdata di ekosistem KaryaLoka.
-                </p>
-              </div>
-              <div class="lp-showcase-cards">
-                <div class="lp-showcase-box"><small>Jaringan Mitra</small><strong>Ajukan Proposal Kolaborasi</strong></div>
-                <div class="lp-showcase-box"><small>Pelacakan Status</small><strong>Diusulkan, Aktif, hingga Selesai</strong></div>
-                <div class="lp-showcase-box"><small>Rantai Pasok</small><strong>Pengadaan &amp; Produksi Bersama</strong></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. Fitur Utama -->
-    <section class="lp-section" id="fitur" aria-labelledby="fitur-title">
-      <div class="container">
-        <div class="lp-section__head">
-          <span class="lp-kicker">Fitur Utama</span>
-          <h2 class="lp-h2" id="fitur-title">Dirancang untuk kebutuhan operasional usaha sehari-hari</h2>
-          <p class="lp-lead">
-            Setiap fitur di KaryaLoka terhubung langsung ke sistem transaksi dan pembukuan sehingga data usaha selalu sinkron.
-          </p>
-        </div>
-
-        <div class="lp-feature-groups">
-          <article class="lp-feature-group">
-            <div class="lp-feature-group__head">
-              <div class="lp-feature-group__icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/></svg>
-              </div>
-              <h3>Manajemen Bisnis</h3>
-            </div>
-            <ul class="lp-feature-list">
-              <li><strong>Katalog Produk</strong><span>Kelola daftar produk lengkap dengan foto, deskripsi, kategori, dan satuan.</span></li>
-              <li><strong>Stok &amp; Peringatan Menipis</strong><span>Pantau ketersediaan stok, tandai produk habis, dan lakukan restock cepat.</span></li>
-              <li><strong>Pengelolaan Harga &amp; HPP</strong><span>Hitung Harga Pokok Penjualan dan margin keuntungan sebelum menetapkan harga jual.</span></li>
-            </ul>
-          </article>
-
-          <article class="lp-feature-group">
-            <div class="lp-feature-group__head">
-              <div class="lp-feature-group__icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
-              </div>
-              <h3>Operasional Penjualan</h3>
-            </div>
-            <ul class="lp-feature-list">
-              <li><strong>Kasir Mini (POS)</strong><span>Proses transaksi cepat dari keranjang belanja langsung di ruang kerja merchant.</span></li>
-              <li><strong>Metode Pembayaran Lengkap</strong><span>Mendukung pembayaran Tunai, QRIS Dynamic, serta pencatatan Hutang pelanggan.</span></li>
-              <li><strong>Riwayat Transaksi &amp; Struk</strong><span>Lihat status transaksi, cari pelanggan, dan cetak detail struk penjualan.</span></li>
-            </ul>
-          </article>
-
-          <article class="lp-feature-group">
-            <div class="lp-feature-group__head">
-              <div class="lp-feature-group__icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-              </div>
-              <h3>Pemantauan Keuangan</h3>
-            </div>
-            <ul class="lp-feature-list">
-              <li><strong>Omzet, Pengeluaran &amp; Laba</strong><span>Perhitungan otomatis laba bersih dari selisih omzet, HPP, dan biaya operasional.</span></li>
-              <li><strong>Cashflow Aktual</strong><span>Saldo kas hanya menghitung uang yang benar-benar sudah diterima.</span></li>
-              <li><strong>Sistem Piutang Terstruktur</strong><span>Lacak hutang belum lunas, catat pelunasan, dan kirim pengingat via WhatsApp.</span></li>
-            </ul>
-          </article>
-
-          <article class="lp-feature-group">
-            <div class="lp-feature-group__head">
-              <div class="lp-feature-group__icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              </div>
-              <h3>Kolaborasi</h3>
-            </div>
-            <ul class="lp-feature-list">
-              <li><strong>Hubungan Antar-UMKM</strong><span>Temukan mitra usaha lain yang tergabung di KaryaLoka untuk bekerja sama.</span></li>
-              <li><strong>Kolaborasi Pengadaan</strong><span>Ajukan rencana pengadaan bahan baku atau produksi secara bersama-sama.</span></li>
-              <li><strong>Kerja Sama Rantai Pasok</strong><span>Kelola status kolaborasi dari pengajuan hingga pelaksanaan yang terpantau.</span></li>
-            </ul>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. Cara Kerja -->
-    <section class="lp-section lp-section--cream" id="cara-kerja" aria-labelledby="cara-kerja-title">
-      <div class="container">
-        <div class="lp-section__head">
-          <span class="lp-kicker">Cara Kerja</span>
-          <h2 class="lp-h2" id="cara-kerja-title">Alur penggunaan KaryaLoka dari awal hingga operasional</h2>
-          <p class="lp-lead">
-            Mulai gunakan KaryaLoka dalam beberapa langkah sederhana tanpa perlu instalasi rumit.
-          </p>
-        </div>
-
-        <div class="lp-steps">
-          <div class="lp-step">
-            <span class="lp-step__num">1</span>
-            <h3>Buat akun dan masuk</h3>
-            <p>Daftar sebagai pelaku usaha (UMKM) atau pembeli menggunakan email dan kata sandi yang aman.</p>
-          </div>
-          <div class="lp-step">
-            <span class="lp-step__num">2</span>
-            <h3>Lengkapi profil usaha</h3>
-            <p>Isi nama usaha, kategori sektor, dan kota domisili agar identitas toko Anda siap digunakan.</p>
-          </div>
-          <div class="lp-step">
-            <span class="lp-step__num">3</span>
-            <h3>Kelola produk dan stok</h3>
-            <p>Tambahkan produk beserta harga jual, HPP, dan batas stok minimum di halaman Katalog.</p>
-          </div>
-          <div class="lp-step">
-            <span class="lp-step__num">4</span>
-            <h3>Lakukan transaksi</h3>
-            <p>Catat penjualan melalui Kasir Mini dengan pilihan Tunai, QRIS Dynamic, atau Hutang.</p>
-          </div>
-          <div class="lp-step">
-            <span class="lp-step__num">5</span>
-            <h3>Pantau performa usaha</h3>
-            <p>Amati omzet, laba bersih, saldo kas, piutang belum dibayar, dan stok menipis di Dashboard.</p>
-          </div>
-          <div class="lp-step">
-            <span class="lp-step__num">6</span>
-            <h3>Bangun kolaborasi</h3>
-            <p>Ajukan dan kelola kerja sama rantai pasok atau pengadaan dengan sesama pelaku UMKM.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. Tentang KaryaLoka -->
-    <section class="lp-section" id="tentang" aria-labelledby="tentang-title">
-      <div class="container">
-        <div class="lp-section__head">
-          <span class="lp-kicker">Tentang KaryaLoka</span>
-          <h2 class="lp-h2" id="tentang-title">Ruang digital yang dibangun khusus untuk realitas UMKM Indonesia</h2>
-          <p class="lp-lead">
-            KaryaLoka hadir untuk menjembatani kesenjangan antara aktivitas berjualan harian dan pencatatan usaha yang sehat.
-          </p>
-        </div>
-
-        <div class="lp-about-grid">
-          <div class="lp-about-card">
-            <h3>Permasalahan yang Diselesaikan</h3>
-            <p>
-              Banyak pelaku UMKM masih mencatat penjualan, stok, biaya modal (HPP), dan hutang pelanggan secara terpisah atau manual. Akibatnya, omzet terlihat ramai namun laba bersih dan arus kas sulit dipantau secara akurat.
-            </p>
-          </div>
-          <div class="lp-about-card">
-            <h3>Visi &amp; Nilai yang Ditawarkan</h3>
-            <p>
-              KaryaLoka menyatukan etalase, kasir mini, pembukuan laba bersih, pengelolaan piutang, dan kolaborasi antar-UMKM dalam satu platform yang ringan, transparan, serta mudah dipahami oleh pemilik usaha maupun kurator daerah.
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">Belanja dengan lebih yakin</p>
+            <h2 class="section-heading" id="pillars-heading">Pilih produk lokal, kenali pembuatnya.</h2>
+            <p class="section-sub">
+              Jelajahi beragam kategori, lihat etalase toko, dan temukan produk yang cocok untukmu.
             </p>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- 6. Manfaat Platform -->
-    <section class="lp-section lp-section--cream" id="manfaat" aria-labelledby="manfaat-title">
-      <div class="container lp-benefits-layout">
-        <div>
-          <span class="lp-kicker">Manfaat Platform</span>
-          <h2 class="lp-h2" id="manfaat-title">Keputusan usaha berbasis data yang sebenarnya</h2>
-          <p class="lp-lead">
-            Dengan memisahkan kas yang sudah diterima dari piutang dan menghitung HPP di setiap transaksi, Anda selalu tahu posisi keuangan usaha yang sebenarnya.
-          </p>
-        </div>
+        <div class="pillars-grid">
+          <article class="pillar-card">
+            <span class="pillar-card__index">01 / PILIHAN UMKM</span>
+            <h3 class="pillar-card__title">Temukan karya dari berbagai daerah.</h3>
+            <p class="pillar-card__desc">
+              Cari makanan, kriya, fesyen, dan produk agro dalam satu etalase.
+            </p>
+          </article>
 
-        <div class="lp-benefit-rows">
-          <div class="lp-benefit-row">
-            <div class="lp-benefit-row__icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
-            </div>
-            <div>
-              <h3>Konsistensi Stok &amp; Kas Terjaga</h3>
-              <p>Stok berkurang secara atomik dan pemasukan kas hanya tercatat ketika pembayaran benar-benar lunas.</p>
-            </div>
-          </div>
-          <div class="lp-benefit-row">
-            <div class="lp-benefit-row__icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
-            </div>
-            <div>
-              <h3>Piutang Tercatat &amp; Mudah Ditagih</h3>
-              <p>Setiap transaksi hutang menyimpan identitas pelanggan, daftar barang, dan tautan pengingat WhatsApp.</p>
-            </div>
-          </div>
-          <div class="lp-benefit-row">
-            <div class="lp-benefit-row__icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-            </div>
-            <div>
-              <h3>Siap Tumbuh Bersama Mitra</h3>
-              <p>Fitur kolaborasi mempermudah UMKM membangun kerja sama pengadaan maupun rantai pasok lokal.</p>
-            </div>
-          </div>
+          <article class="pillar-card">
+            <span class="pillar-card__index">02 / TOKO UMKM</span>
+            <h3 class="pillar-card__title">Kenali toko di balik produk.</h3>
+            <p class="pillar-card__desc">
+              Kunjungi etalase penjual untuk melihat produk dan cerita usaha mereka.
+            </p>
+          </article>
+
+          <article class="pillar-card">
+            <span class="pillar-card__index">03 / DUKUNG LOKAL</span>
+            <h3 class="pillar-card__title">Pilihanmu ikut menggerakkan usaha kecil.</h3>
+            <p class="pillar-card__desc">
+              Belanja produk lokal membantu pelaku usaha menjangkau lebih banyak pembeli.
+            </p>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- 7. FAQ -->
-    <section class="lp-section" id="faq" aria-labelledby="faq-title">
+    <section class="section-block" aria-labelledby="products-heading">
       <div class="container">
-        <div class="lp-section__head lp-section__head--center">
-          <span class="lp-kicker">Pertanyaan Umum</span>
-          <h2 class="lp-h2" id="faq-title">Hal yang sering ditanyakan</h2>
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">Pilih yang dekat di hati</p>
+            <h2 class="section-heading" id="products-heading">Lagi cari buatan lokal?</h2>
+            <p class="section-sub">
+              Camilan buat teman sore, kerajinan buat rumah, atau hadiah yang punya cerita.
+            </p>
+          </div>
+
+          <div class="filter-pills" id="category-filters" role="group" aria-label="Filter Kategori Produk">
+            <button type="button" class="neu-pill is-active" data-category="Semua" aria-pressed="true">Semua</button>
+            <button type="button" class="neu-pill" data-category="Kuliner" aria-pressed="false">Kuliner</button>
+            <button type="button" class="neu-pill" data-category="Kriya" aria-pressed="false">Kriya</button>
+            <button type="button" class="neu-pill" data-category="Fesyen" aria-pressed="false">Fesyen</button>
+            <button type="button" class="neu-pill" data-category="Agro" aria-pressed="false">Agro</button>
+          </div>
         </div>
 
-        <div class="lp-faq-list">
-          <div class="lp-faq-item">
-            <button type="button" class="lp-faq-q" aria-expanded="false" data-faq-btn>
-              <span>Apa itu KaryaLoka?</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
-            <div class="lp-faq-a" hidden>
-              KaryaLoka adalah platform digital yang membantu pelaku UMKM mengelola katalog produk, kasir mini (POS), pencatatan keuangan (omzet, HPP, laba bersih, cashflow), piutang pelanggan, dan kolaborasi antar-UMKM dalam satu sistem terpadu.
-            </div>
-          </div>
-
-          <div class="lp-faq-item">
-            <button type="button" class="lp-faq-q" aria-expanded="false" data-faq-btn>
-              <span>Siapa yang dapat menggunakan KaryaLoka?</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
-            <div class="lp-faq-a" hidden>
-              KaryaLoka dapat digunakan oleh pelaku usaha UMKM (sebagai merchant untuk mengelola operasional toko), pembeli (untuk berbelanja dari etalase UMKM), serta kurator daerah yang memantau dan memverifikasi ekosistem.
-            </div>
-          </div>
-
-          <div class="lp-faq-item">
-            <button type="button" class="lp-faq-q" aria-expanded="false" data-faq-btn>
-              <span>Apakah tersedia fitur pengelolaan produk?</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
-            <div class="lp-faq-a" hidden>
-              Ya. Di halaman Katalog, merchant dapat menambah produk lengkap dengan gambar, harga jual, HPP, satuan, stok awal, batas minimum stok, menandai produk habis, serta memperbarui stok dengan cepat.
-            </div>
-          </div>
-
-          <div class="lp-faq-item">
-            <button type="button" class="lp-faq-q" aria-expanded="false" data-faq-btn>
-              <span>Bagaimana sistem pencatatan transaksi?</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
-            <div class="lp-faq-a" hidden>
-              Merchant dapat mencatat transaksi melalui Kasir Mini dengan metode Tunai, QRIS Dynamic, atau Hutang. Transaksi Tunai langsung tercatat lunas, QRIS menunggu verifikasi pembayaran yang sah, dan Hutang dicatat sebagai piutang hingga dilunasi.
-            </div>
-          </div>
-
-          <div class="lp-faq-item">
-            <button type="button" class="lp-faq-q" aria-expanded="false" data-faq-btn>
-              <span>Bagaimana cara mendaftar?</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
-            <div class="lp-faq-a" hidden>
-              Klik tombol Mulai Sekarang di halaman ini, pilih peran Anda sebagai UMKM atau Pembeli, lalu lengkapi data akun dan profil usaha Anda.
-            </div>
-          </div>
-
-          <div class="lp-faq-item">
-            <button type="button" class="lp-faq-q" aria-expanded="false" data-faq-btn>
-              <span>Apakah KaryaLoka mempunyai fitur kolaborasi?</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
-            <div class="lp-faq-a" hidden>
-              Ya. Melalui menu Kolaborasi, pelaku UMKM dapat mengajukan dan memantau kerja sama pengadaan bahan baku, produksi bersama, maupun rantai pasok dengan mitra UMKM lain.
-            </div>
-          </div>
+        <p class="catalog-note" id="catalog-note" role="status" hidden></p>
+        <div class="products-grid-home" id="featured-products" aria-live="polite" aria-busy="true"></div>
+        <div class="home-catalog-more">
+          <button type="button" class="btn btn--outline" id="load-more-products" hidden>Lihat lebih banyak</button>
         </div>
       </div>
     </section>
 
-    <!-- 8. CTA Penutup -->
-    <section class="lp-section" aria-labelledby="cta-title">
-      <div class="container">
-        <div class="lp-cta-box">
-          <h2 id="cta-title">Siap merapikan operasional usaha Anda?</h2>
-          <p>
-            Buat akun KaryaLoka sekarang dan mulai kelola katalog, kasir mini, keuangan, piutang, serta kolaborasi usaha dalam satu tempat.
-          </p>
-          <a href="./register.html" class="btn btn--yellow btn--lg">Mulai Sekarang</a>
-        </div>
-      </div>
-    </section>
   </main>
 
-  <!-- 9. Footer & Kontak -->
-  <footer class="lp-footer" id="kontak">
-    <div class="container">
-      <div class="lp-footer__grid">
-        <div>
-          <div class="lp-footer__brand">KaryaLoka</div>
-          <p class="lp-footer__desc">
-            Platform digital untuk membantu pelaku UMKM mengelola produk, penjualan, keuangan, piutang, dan kolaborasi rantai pasok secara terpadu.
-          </p>
-        </div>
-        <div>
-          <h4>Platform</h4>
-          <nav class="lp-footer__links" aria-label="Tautan Platform">
-            <a href="#tentang">Tentang Kami</a>
-            <a href="#fitur">Fitur</a>
-            <a href="#cara-kerja">Cara Kerja</a>
-            <a href="#manfaat">Manfaat</a>
-          </nav>
-        </div>
-        <div>
-          <h4>Bantuan</h4>
-          <nav class="lp-footer__links" aria-label="Tautan Bantuan">
-            <a href="#faq">FAQ</a>
-            <a href="./login.html">Masuk</a>
-            <a href="./register.html">Mulai Sekarang</a>
-          </nav>
-        </div>
-        <div>
-          <h4>Kontak</h4>
-          <div class="lp-footer__links">
-            <a href="mailto:halo@karyaloka.id">halo@karyaloka.id</a>
-            <span>Dukungan Operasional UMKM</span>
-            <span>Indonesia</span>
-          </div>
-        </div>
-      </div>
-      <div class="lp-footer__bottom">
-        <span>&copy; 2026 KaryaLoka. Seluruh hak cipta dilindungi.</span>
-        <span>Platform Operasional &amp; Kolaborasi UMKM</span>
-      </div>
-    </div>
-  </footer>
+  <div id="public-footer"></div>
 
   <script type="module" src="./js/features/market/home.js"></script>
 </body>

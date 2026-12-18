@@ -1,0 +1,407 @@
+/* ═══════════════════════════════════════════════════════════════════
+   KaryaLoka — Organic Editorial Minimalism (Design Guide v1.0)
+   Khusus market.html lewat <body class="theme-editorial">.
+   Letakkan di styles/market-editorial.css dan muat SETELAH pages.css.
+   Halaman lain tidak terpengaruh karena semua aturan ada di bawah
+   scope .theme-editorial.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ─── Token: warna, tipografi, radius, bayangan ──────────────────── */
+.theme-editorial {
+  /* 01 Color Palette */
+  --forest: #244B3E;          /* Forest Green */
+  --bg: #F9F1E6;              /* Warm Cream */
+  --surface: #FFFBF0;         /* Soft Ivory */
+  --surface-sand: #EBE3D6;    /* Warm Gray 25% di atas Cream */
+  --ink: #28261F;             /* Charcoal */
+  --primary: #AC5947;         /* Terracotta */
+  --primary-hover: #94493A;   /* turunan: Terracotta lebih gelap */
+  --warm-gray: #BFB9A8;       /* Warm Gray */
+  --border-soft: rgba(191, 185, 168, 0.6);
+  --control-border: #968E7B;  /* Warm Gray digelapkan agar border input ≥ 3:1 */
+
+  /* 02 Typography */
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* 04 Radius & Shadow (skala 8 / 12 / 16 / 20 / 24) */
+  --radius-card: 16px;
+  --radius-btn: 8px;
+  --radius-input: 8px;
+  --radius-pill: 999px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --shadow-sm: 0 2px 12px rgba(40, 36, 30, 0.05);
+  --shadow-md: 0 8px 30px rgba(40, 36, 30, 0.05);   /* sesuai guide */
+  --shadow-lg: 0 12px 40px rgba(40, 36, 30, 0.08);  /* turunan, untuk hover/modal */
+  --shadow-float: var(--shadow-lg);
+
+  /* Alias di tokens.css dihitung di :root, jadi harus dideklarasi ulang
+     di sini agar ikut memakai nilai baru. */
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: rgba(172, 89, 71, 0.12);
+  --color-secondary: var(--forest);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-sand);
+  --color-border: var(--border-soft);
+  --color-border-strong: var(--control-border);
+  --color-text: var(--ink);
+  --color-success: var(--forest);
+  --color-info: var(--forest);
+
+  --page-pad: clamp(16px, 4vw, 48px);
+
+  /* Body 14px sesuai guide (Body Large 16px dipakai di subjudul) */
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/* Font display (DM Serif Display) hanya punya bobot 400 */
+.theme-editorial h1,
+.theme-editorial h2,
+.theme-editorial h3,
+.theme-editorial .page__title,
+.theme-editorial .product-card__name,
+.theme-editorial .product-card__price,
+.theme-editorial .navbar__brand,
+.theme-editorial .modal__title,
+.theme-editorial .card__title {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+.theme-editorial :is(a, button, select, .btn):focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
+}
+
+/* ─── 03 Layout: lebar maksimum 1440px ───────────────────────────── */
+.theme-editorial .container {
+  max-width: 1440px;
+  padding-inline: var(--page-pad);
+}
+
+/* ─── 06 Navbar ──────────────────────────────────────────────────── */
+@media (min-width: 769px) {
+  .theme-editorial .navbar {
+    padding-inline: max(var(--page-pad), calc((100% - 1440px) / 2 + var(--page-pad)));
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .theme-editorial .navbar.is-scrolled {
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+.theme-editorial .navbar__brand {
+  font-size: 1.25rem;
+}
+
+.theme-editorial .navbar__brand-mark {
+  border-radius: 8px;
+  background: var(--forest);
+  color: var(--surface);
+  box-shadow: none;
+}
+
+.theme-editorial .navbar__link {
+  border-radius: 8px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.theme-editorial .navbar__link:hover,
+.theme-editorial .navbar__link.is-active {
+  color: var(--forest);
+}
+
+.theme-editorial .navbar__user {
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+/* ─── Header halaman ─────────────────────────────────────────────── */
+.theme-editorial .page__header {
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+/* Overline: 11px Medium */
+.theme-editorial .page__kicker {
+  margin-bottom: var(--space-2);
+  color: var(--forest);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+}
+
+/* Heading 1: 48px Regular */
+.theme-editorial .page__title {
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+/* Body Large: 16px */
+.theme-editorial .page__subtitle {
+  margin-top: var(--space-2);
+  font-size: var(--text-base);
+  color: var(--muted);
+}
+
+/* ─── 05 Tombol ──────────────────────────────────────────────────── */
+.theme-editorial .btn {
+  border: 1px solid transparent;
+  box-shadow: none;
+  font-weight: 600;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.theme-editorial .btn:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+.theme-editorial .btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.theme-editorial .btn:disabled {
+  opacity: 0.5;
+}
+
+/* Primary: Terracotta */
+.theme-editorial .btn--primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--surface);
+}
+
+.theme-editorial .btn--primary:hover:not(:disabled) {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+}
+
+/* Secondary: outline di atas Ivory */
+.theme-editorial .btn--outline,
+.theme-editorial .btn--neu {
+  border-color: var(--control-border);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.theme-editorial .btn--outline:hover:not(:disabled),
+.theme-editorial .btn--neu:hover:not(:disabled) {
+  border-color: var(--forest);
+  color: var(--forest);
+}
+
+.theme-editorial .btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.theme-editorial .btn--ghost:hover:not(:disabled) {
+  background: var(--surface-sand);
+  color: var(--ink);
+}
+
+.theme-editorial .btn--sm {
+  font-size: 0.8125rem;
+}
+
+/* Badge jumlah keranjang di dalam tombol primary */
+.theme-editorial #btn-cart .badge {
+  border-color: transparent;
+  background: rgba(255, 251, 240, 0.2);
+  color: var(--surface);
+}
+
+/* ─── 05 Input ───────────────────────────────────────────────────── */
+.theme-editorial .form-input,
+.theme-editorial .form-select,
+.theme-editorial .form-textarea {
+  border: 1px solid var(--control-border);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.theme-editorial .form-input::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.theme-editorial .form-input:focus,
+.theme-editorial .form-select:focus,
+.theme-editorial .form-textarea:focus {
+  outline: none;
+  border-color: var(--forest);
+  box-shadow: 0 0 0 3px rgba(36, 75, 62, 0.12);
+}
+
+/* Toolbar pencarian (pengganti class utilitas + style inline) */
+.theme-editorial .market-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+
+.theme-editorial .market-toolbar .form-input {
+  flex: 1 1 240px;
+  max-width: 320px;
+}
+
+.theme-editorial .market-toolbar .form-select {
+  flex: 0 1 200px;
+}
+
+/* ─── Grid produk & kartu ────────────────────────────────────────── */
+.theme-editorial .product-grid {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-6);
+}
+
+.theme-editorial .product-card {
+  padding: var(--space-4);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  transition: box-shadow var(--transition);
+}
+
+.theme-editorial .product-card:hover {
+  transform: none;
+  box-shadow: var(--shadow-lg);
+}
+
+.theme-editorial .product-card__image {
+  border-bottom: 0;
+  border-radius: 12px;
+  background: var(--surface-sand);
+  color: var(--muted);
+}
+
+.theme-editorial .product-card__body {
+  padding: var(--space-4) 0 0;
+  gap: var(--space-2);
+}
+
+.theme-editorial .product-card__name {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.theme-editorial .product-card__link:hover .product-card__name {
+  color: var(--forest);
+}
+
+.theme-editorial .product-card__merchant {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.theme-editorial .product-card__store-link:hover {
+  color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.theme-editorial .product-card__price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.theme-editorial .product-card__price {
+  font-size: 1.125rem;
+  color: var(--forest);
+}
+
+.theme-editorial .product-card__footer {
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-soft);
+}
+
+/* Pil stok: tag lembut seperti "UMKM Partner" di guide */
+.theme-editorial .stock-pill {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.theme-editorial .stock-pill--ok {
+  background: rgba(36, 75, 62, 0.1);
+  color: var(--forest);
+}
+
+.theme-editorial .stock-pill--low {
+  background: rgba(191, 185, 168, 0.35);
+  color: var(--ink);
+}
+
+.theme-editorial .stock-pill--empty {
+  background: rgba(172, 89, 71, 0.12);
+  color: #8A4637;
+}
+
+.theme-editorial .badge {
+  border-color: transparent;
+  border-radius: var(--radius-pill);
+}
+
+/* Status "Memuat…" / kosong memenuhi lebar grid */
+.theme-editorial .product-grid > .empty {
+  grid-column: 1 / -1;
+}
+
+.theme-editorial .empty {
+  border: 1px dashed var(--warm-gray);
+  border-radius: var(--radius-card);
+  background: rgba(191, 185, 168, 0.15);
+}
+
+/* ─── Modal keranjang ────────────────────────────────────────────── */
+.theme-editorial .modal {
+  border: 1px solid var(--border-soft);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.theme-editorial .modal__header,
+.theme-editorial .modal__footer {
+  border-color: var(--border-soft);
+}
+
+.theme-editorial .modal__title {
+  font-size: var(--text-2xl);
+}
+
+/* ─── Aksesibilitas ──────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .theme-editorial *,
+  .theme-editorial *::before,
+  .theme-editorial *::after {
+    transition: none !important;
+  }
+}

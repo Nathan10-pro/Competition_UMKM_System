@@ -1,6 +1,5 @@
 import { store } from '../../lib/store.js';
 import { AppError } from '../../middleware/error.js';
-import { normalizeSector } from '../cashflow/cashflow.service.js';
 
 function toPublicProduct(product, merchant, includePrivateHpp = false) {
   const { hpp, hppCost, costPrice, ownerEmail, ownerPhone, reservedStock, ...safeFields } = product;
@@ -42,12 +41,7 @@ export async function listPublicProducts(query, viewer = null) {
     products = products.filter((p) => p.merchantId === query.merchantId);
   }
   if (query.category && query.category.toLowerCase() !== 'semua') {
-    const targetSector = normalizeSector(query.category);
-    products = products.filter(
-      (p) =>
-        p.category?.toLowerCase() === query.category.toLowerCase() ||
-        normalizeSector(p.category) === targetSector
-    );
+    products = products.filter((p) => p.category?.toLowerCase() === query.category.toLowerCase());
   }
   if (query.q) {
     const q = query.q.toLowerCase();
@@ -71,6 +65,9 @@ export async function listPublicProducts(query, viewer = null) {
   const merchantUsers = await store.users().find((user) => user.role === 'merchant');
   const merchantUserMap = Object.fromEntries(merchantUsers.map((user) => [user.id, user]));
 
+  const offset = Number.isInteger(query.offset) ? query.offset : 0;
+  const limit = Number.isInteger(query.limit) ? query.limit : 50;
+
   return products
     .map((p) => {
       const ownerStatus = merchantUserMap[p.merchantId]?.status || 'active';
@@ -80,7 +77,7 @@ export async function listPublicProducts(query, viewer = null) {
         purchasable,
       };
     })
-    .slice(0, query.limit);
+    .slice(offset, offset + limit);
 }
 
 export const listProducts = listPublicProducts;

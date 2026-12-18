@@ -4,9 +4,7 @@ import { formatCurrency, getRole, getUser } from '../../lib/auth.js';
 import { icon } from '../../components/icons.js';
 import { showToast } from '../../components/ui.js';
 import { resolveProductImageUrl } from '../../lib/sample-images.js';
-import { normalizeCategory } from '../../lib/categories.js';
-import { escapeHtml } from '../../lib/stock-ui.js';
-import { renderProductCard, attachCardImageFallbacks } from '../../components/product-card.js';
+import { escapeHtml, formatStockPill } from '../../lib/stock-ui.js';
 import { addToCart } from './cart.js';
 import { setupCartModal } from './cart-modal.js';
 
@@ -53,9 +51,7 @@ function renderDirectory() {
         String(f || '').toLowerCase().includes(q)
       );
     const matchesCat =
-      !cat ||
-      normalizeCategory(m.category) === cat ||
-      (m.categories || []).some((c) => normalizeCategory(c) === cat);
+      !cat || m.category === cat || (m.categories || []).includes(cat);
     return matchesQ && matchesCat;
   });
 
@@ -100,11 +96,7 @@ async function loadDirectory() {
   }
 
   const categories = Array.from(
-    new Set(
-      allMerchants
-        .flatMap((m) => [normalizeCategory(m.category), ...(m.categories || []).map(normalizeCategory)])
-        .filter(Boolean)
-    )
+    new Set(allMerchants.flatMap((m) => [m.category, ...(m.categories || [])]).filter(Boolean))
   ).sort();
 
   viewEl.innerHTML = `
@@ -141,7 +133,7 @@ function renderStoreProducts() {
   const q = filters.q.toLowerCase().trim();
   const filtered = storeData.products.filter((p) => {
     if (q && !`${p.name} ${p.description || ''}`.toLowerCase().includes(q)) return false;
-    if (filters.category && normalizeCategory(p.category) !== filters.category) return false;
+    if (filters.category && p.category !== filters.category) return false;
     if (filters.inStockOnly && Number(p.stock || 0) <= 0) return false;
     return true;
   });
@@ -152,17 +144,30 @@ function renderStoreProducts() {
   }
 
   grid.innerHTML = filtered
-    .map((p) =>
-      renderProductCard(p, {
-        webBase: WEB_BASE,
-        mode: 'market',
-        showMerchant: false,
-        addAttr: 'data-add',
-      })
-    )
+    .map((p) => {
+      const url = `./product.html?id=${encodeURIComponent(p.id)}`;
+      return `
+      <div class="card product-card">
+        <a href="${url}" class="product-card__link">${imageBlock(p.imageUrl, p.name, 'product-card__image')}</a>
+        <div class="product-card__body">
+          <a href="${url}" class="product-card__link"><div class="product-card__name">${escapeHtml(p.name)}</div></a>
+          <div class="product-card__merchant">${escapeHtml(p.category || 'Umum')}</div>
+          <div class="product-card__price-row">
+            <div class="product-card__price">${formatCurrency(p.price)}</div>
+            ${formatStockPill(p)}
+          </div>
+          <div class="product-card__footer">
+            <a href="${url}" class="btn btn--outline btn--sm">Detail</a>
+            <button class="btn btn--primary btn--sm" data-add="${escapeHtml(p.id)}" ${p.stock <= 0 || !p.purchasable ? 'disabled' : ''}>
+              ${!p.purchasable ? 'Tidak tersedia' : p.stock <= 0 ? 'Habis' : '+ Keranjang'}
+            </button>
+          </div>
+        </div>
+      </div>`;
+    })
     .join('');
 
-  attachCardImageFallbacks(grid);
+  attachImageFallbacks(grid);
   grid.querySelectorAll('[data-add]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const product = storeData.products.find((p) => p.id === btn.dataset.add);
@@ -222,7 +227,7 @@ function renderStore() {
         ${merchant.description ? `<p class="store-hero__desc">${escapeHtml(merchant.description)}</p>` : ''}
         <div class="flex gap-3" style="flex-wrap:wrap;margin-top:var(--space-4)">
           <button type="button" class="btn btn--outline btn--sm" id="btn-copy-store">Salin Tautan Toko</button>
-          ${getRole() === 'merchant' ? '' : '<a href="./store.html" class="btn btn--outline btn--sm">Semua Toko</a>'}
+          ${getRole() === 'merchant' ? '' : '<a href="./store.html" class="btn btn--ghost btn--sm">Semua Toko</a>'}
         </div>
       </div>
       <div class="store-hero__stats">
@@ -238,7 +243,7 @@ function renderStore() {
       <label class="sr-only" for="store-category">Filter kategori produk toko</label>
       <select class="form-select" id="store-category" style="max-width:200px">
         <option value="">Semua kategori</option>
-        ${Array.from(new Set((merchant.categories || []).map(normalizeCategory))).map((c) => `<option>${escapeHtml(c)}</option>`).join('')}
+        ${(merchant.categories || []).map((c) => `<option>${escapeHtml(c)}</option>`).join('')}
       </select>
       <label class="flex items-center gap-2" style="font-size:0.85rem;font-weight:600">
         <input type="checkbox" id="store-instock" /> Hanya berstok

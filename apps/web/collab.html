@@ -14,9 +14,8 @@
   <link rel="stylesheet" href="./styles/base.css" />
   <link rel="stylesheet" href="./styles/components.css" />
   <link rel="stylesheet" href="./styles/pages.css" />
-  <link rel="stylesheet" href="./styles/app-shell.css" />
 </head>
-<body data-shell="app">
+<body>
   <div id="navbar"></div>
 
   <main class="page container">
@@ -24,7 +23,7 @@
       <div>
         <p class="page__kicker">Sinergi pelaku usaha</p>
         <h1 class="page__title">Kolaborasi Rantai Pasok</h1>
-        <p class="page__subtitle">Kolaborasi antar UMKM untuk efisiensi &amp; pertumbuhan bersama</p>
+        <p class="page__subtitle">Tahap P1 — Kolaborasi antar UMKM untuk efisiensi &amp; pertumbuhan bersama</p>
       </div>
       <div>
         <button type="button" class="btn btn--primary" id="btn-add-collab" style="display:none">
@@ -57,10 +56,11 @@
       <div class="empty">Memuat…</div>
     </div>
   </main>
+  <div id="public-footer"></div>
 
   <!-- Create Collaboration Modal -->
-  <div class="modal-backdrop" id="collab-modal">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="collab-modal-title">
+  <div class="modal-backdrop" id="collab-modal" role="dialog" aria-modal="true" aria-labelledby="collab-modal-title">
+    <div class="modal">
       <div class="modal__header">
         <h3 class="modal__title" id="collab-modal-title">Buat Ajakan Kolaborasi</h3>
         <button type="button" class="btn btn--ghost btn--icon" data-close-modal="collab-modal" aria-label="Tutup formulir kolaborasi">✕</button>

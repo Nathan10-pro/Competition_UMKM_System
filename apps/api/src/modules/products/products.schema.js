@@ -40,4 +40,5 @@ export const listQuerySchema = z.object({
   category: z.string().trim().optional(),
   q: z.string().trim().optional(),
   limit: z.coerce.number().int().min(1).max(100).optional().default(50),
+  offset: z.coerce.number().int().min(0).max(100000).optional().default(0),
 });

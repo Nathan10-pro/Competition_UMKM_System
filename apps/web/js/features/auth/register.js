@@ -1,6 +1,6 @@
 import { renderNavbar } from '../../components/navbar.js';
 import { authApi } from '../../lib/api.js';
-import { redirectIfAuthenticated, saveSession, getHomeForRole } from '../../lib/auth.js';
+import { isLoggedIn, saveSession } from '../../lib/auth.js';
 import { showToast } from '../../components/ui.js';
 import { CITIES, searchCities } from '../../lib/cities.js';
 import {
@@ -11,7 +11,9 @@ import {
 
 renderNavbar();
 
-redirectIfAuthenticated();
+if (isLoggedIn()) {
+  window.location.href = '/';
+}
 
 // ===== Wizard: peran -> akun -> (UMKM) kategori -> (UMKM) nama usaha + kota =====
 const $ = (id) => document.getElementById(id);
@@ -143,7 +145,8 @@ document.querySelectorAll('input[name="role"]').forEach((radio) => {
       o.classList.toggle('is-selected', Boolean(o.querySelector('input[name="role"]')?.checked));
     });
     roleInput.value = radio.value;
-    renderChrome();  });
+    renderChrome();
+  });
 });
 
 // ===== Kategori usaha: kotak pilihan + "Lainnya" menulis sendiri =====
@@ -359,7 +362,7 @@ form.addEventListener('submit', async (e) => {
     saveSession(registered.user);
     showToast('Akun berhasil dibuat! Selamat datang.', 'success');
     setTimeout(() => {
-      window.location.href = getHomeForRole(registered.user.role);
+      window.location.href = registered.user.role === 'merchant' ? './umkm.html' : './index.html';
     }, 400);
   } catch (err) {
     let msg = AUTH_ERRORS[err.code] || err.message || 'Gagal mendaftar';

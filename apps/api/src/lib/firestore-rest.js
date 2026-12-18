@@ -1,5 +1,6 @@
 import { createSign } from 'node:crypto';
 import { nanoid } from 'nanoid';
+import { normalizePrivateKey } from './private-key.js';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const FIRESTORE_SCOPE = 'https://www.googleapis.com/auth/datastore';
@@ -12,7 +13,8 @@ function base64Url(value) {
 function getServiceAccount() {
   const projectId = process.env.FIREBASE_PROJECT_ID;
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
+  const privateKeyValue = process.env.FIREBASE_PRIVATE_KEY;
+  const privateKey = privateKeyValue ? normalizePrivateKey(privateKeyValue) : undefined;
   if (!projectId || !clientEmail || !privateKey) {
     throw new Error('Firebase Admin credentials are required for Firestore access');
   }
