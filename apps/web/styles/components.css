@@ -757,6 +757,33 @@
   cursor: not-allowed;
 }
 
+.btn__arrow {
+  display: inline-block;
+  transition: transform 150ms ease-out;
+}
+
+.btn:hover:not(:disabled) .btn__arrow,
+.btn:focus-visible .btn__arrow {
+  transform: translateX(5px);
+}
+
+.btn:hover:not(:disabled) .btn__arrow--diag,
+.btn:focus-visible .btn__arrow--diag {
+  transform: translate(3.5px, -3.5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn__arrow {
+    transition: none;
+  }
+  .btn:hover:not(:disabled) .btn__arrow,
+  .btn:focus-visible .btn__arrow,
+  .btn:hover:not(:disabled) .btn__arrow--diag,
+  .btn:focus-visible .btn__arrow--diag {
+    transform: none;
+  }
+}
+
 .btn--primary {
   border-color: var(--primary);
   background: var(--primary);

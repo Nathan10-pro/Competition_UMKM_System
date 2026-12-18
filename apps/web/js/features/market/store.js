@@ -74,7 +74,7 @@ function renderDirectory() {
         <div class="card__meta">${icon('mapPin')} ${escapeHtml(m.city)}</div>
         ${m.description ? `<p class="card__meta mt-2">${escapeHtml(m.description)}</p>` : ''}
         <p class="text-muted mt-2" style="font-size:0.8rem">${m.productCount} produk · ${m.totalStock} stok siap kirim</p>
-        <a href="./store.html?id=${encodeURIComponent(m.id)}" class="btn btn--primary btn--sm mt-4">Buka Etalase Toko →</a>
+        <a href="./store.html?id=${encodeURIComponent(m.id)}" class="btn btn--primary btn--sm mt-4">Buka Etalase Toko <span class="btn__arrow" aria-hidden="true">→</span></a>
       </div>
     </article>
   `

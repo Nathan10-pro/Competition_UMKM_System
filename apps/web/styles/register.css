@@ -145,6 +145,26 @@
   background: var(--primary); color: var(--auth-card); font-weight: 700; line-height: 1;
 }
 .auth-submit:hover:not(:disabled) { background: var(--primary-hover); }
+.auth-submit svg,
+.auth-back svg {
+  transition: transform 150ms ease-out;
+}
+.auth-submit:hover:not(:disabled) svg,
+.auth-submit:focus-visible svg {
+  transform: translateX(5px);
+}
+.auth-back:hover svg,
+.auth-back:focus-visible svg {
+  transform: translateX(-5px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-submit svg,
+  .auth-back svg { transition: none; }
+  .auth-submit:hover:not(:disabled) svg,
+  .auth-submit:focus-visible svg,
+  .auth-back:hover svg,
+  .auth-back:focus-visible svg { transform: none; }
+}
 .auth-submit:disabled { opacity: 0.7; cursor: wait; }
 .auth-submit:disabled svg { display: none; }
 

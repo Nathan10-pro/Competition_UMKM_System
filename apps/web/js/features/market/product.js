@@ -122,7 +122,7 @@ function renderProduct(product) {
           <div class="card__title">${escapeHtml(merchant.businessName)}</div>
           <div class="card__meta">${escapeHtml(merchant.city || '')} · ${escapeHtml(merchant.category || 'Umum')}</div>
           ${merchant.description ? `<p class="card__meta mt-2">${escapeHtml(merchant.description)}</p>` : ''}
-          <a href="${storeUrl}" class="btn btn--outline btn--sm mt-4">Kunjungi Etalase Toko →</a>
+          <a href="${storeUrl}" class="btn btn--outline btn--sm mt-4">Kunjungi Etalase Toko <span class="btn__arrow" aria-hidden="true">→</span></a>
         </div>`
             : ''
         }
