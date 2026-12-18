@@ -5,7 +5,7 @@ import * as service from './admin.service.js';
 
 const router = Router();
 
-router.use(authenticate, requireRole('admin'));
+router.use(authenticate, requireRole('admin', 'curator'));
 
 router.get('/users', async (req, res, next) => {
   try {

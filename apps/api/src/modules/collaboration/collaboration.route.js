@@ -19,7 +19,7 @@ router.get('/', optionalAuth, async (req, res, next) => {
   }
 });
 
-router.get('/partners', authenticate, requireRole('merchant', 'admin'), async (req, res, next) => {
+router.get('/partners', authenticate, requireRole('merchant', 'admin', 'curator'), async (req, res, next) => {
   try {
     const data = await service.listPotentialPartners(req.user.id);
     res.json({ data });
@@ -47,7 +47,7 @@ router.post('/', authenticate, requireRole('merchant'), requireActive, async (re
   }
 });
 
-router.patch('/:id/status', authenticate, requireRole('merchant', 'admin'), requireActive, async (req, res, next) => {
+router.patch('/:id/status', authenticate, requireRole('merchant', 'admin', 'curator'), requireActive, async (req, res, next) => {
   try {
     const { status } = updateCollaborationStatusSchema.parse(req.body);
     const data = await service.updateCollaborationStatus(req.params.id, req.user, status);

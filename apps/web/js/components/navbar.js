@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { isLoggedIn, getUser, getRole, logout } from '../lib/auth.js';
+import { isLoggedIn, getUser, getRole, logout, resolveDisplayName } from '../lib/auth.js';
 import { cartCount } from '../features/market/cart.js';
 
 const WEB_BASE = new URL('../../', import.meta.url);
@@ -17,18 +17,32 @@ function pageUrl(file) {
 
 const LINKS = [
   { href: pageUrl('index.html'), label: 'Beranda', icon: 'home', page: 'index' },
-  { href: pageUrl('market.html'), label: 'Etalase', icon: 'store', page: 'market', roles: ['buyer', 'admin'] },
+  { href: pageUrl('market.html'), label: 'Etalase', icon: 'store', page: 'market', roles: ['buyer', 'admin', 'curator'] },
   { href: pageUrl('orders.html'), label: 'Pesanan Saya', icon: 'package', page: 'orders', roles: ['buyer'] },
-  { href: pageUrl('umkm.html'), label: 'Hub UMKM', icon: 'package', page: 'umkm', roles: ['merchant'] },
-  { href: pageUrl('reports.html'), label: 'Laporan', icon: 'chart', page: 'reports', roles: ['merchant'] },
-  { href: pageUrl('collab.html'), label: 'Kolaborasi', icon: 'users', page: 'collab', roles: ['merchant', 'admin'] },
-  { href: pageUrl('admin.html'), label: 'Admin', icon: 'shieldCheck', page: 'admin', roles: ['admin'] },
+  { href: pageUrl('dashboard.html'), label: 'Dashboard', icon: 'dashboard', page: 'dashboard', roles: ['merchant'] },
+  { href: pageUrl('umkm.html'), label: 'Katalog', icon: 'package', page: 'umkm', roles: ['merchant'] },
+  { href: pageUrl('collab.html'), label: 'Kolaborasi', icon: 'users', page: 'collab', roles: ['merchant', 'admin', 'curator'] },
+  { href: pageUrl('admin.html'), label: 'Kurasi & Admin', icon: 'shieldCheck', page: 'admin', roles: ['admin', 'curator'] },
+  { href: pageUrl('reports.html'), label: 'Laporan', icon: 'chart', page: 'reports', roles: ['admin', 'curator'] },
+];
+
+const MERCHANT_SIDEBAR_ITEMS = [
+  { href: pageUrl('dashboard.html'), label: 'Dashboard', icon: 'dashboard', page: 'dashboard' },
+  { href: pageUrl('umkm.html'), label: 'Katalog', icon: 'package', page: 'umkm' },
+  { href: pageUrl('collab.html'), label: 'Kolaborasi', icon: 'users', page: 'collab' },
+];
+
+const ADMIN_SIDEBAR_ITEMS = [
+  { href: pageUrl('admin.html'), label: 'Kurasi & Admin', icon: 'shieldCheck', page: 'admin' },
+  { href: pageUrl('reports.html'), label: 'Laporan Ekosistem', icon: 'chart', page: 'reports' },
+  { href: pageUrl('collab.html'), label: 'Kolaborasi', icon: 'users', page: 'collab' },
 ];
 
 const ROLE_LABELS = {
   buyer: 'Pembeli',
-  merchant: 'Penjual',
+  merchant: 'Pelaku UMKM',
   admin: 'Admin',
+  curator: 'Kurator',
 };
 
 function escapeHtml(text) {
@@ -40,27 +54,159 @@ function escapeHtml(text) {
     .replace(/'/g, '&#39;');
 }
 
+function formatTodayId() {
+  try {
+    return new Intl.DateTimeFormat('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date());
+  } catch {
+    return '';
+  }
+}
+
+function renderAppShell(el, activePage, user, role) {
+  const isAdminRole = role === 'admin' || role === 'curator';
+  const navItems = isAdminRole ? ADMIN_SIDEBAR_ITEMS : MERCHANT_SIDEBAR_ITEMS;
+  const currentItem = navItems.find((item) => item.page === activePage) || navItems[0];
+  const displayName = resolveDisplayName(user) || 'Pengguna';
+  const initial = displayName.charAt(0).toUpperCase() || 'K';
+  const businessName = user?.merchantName || user?.businessName || '';
+  const logoSrc = pageUrl('assets/logo-mark.webp');
+  const homeHref = isAdminRole ? pageUrl('admin.html') : pageUrl('dashboard.html');
+
+  el.innerHTML = `
+    <aside class="app-side" id="app-sidebar" aria-label="Menu Aplikasi KaryaLoka">
+      <a href="${homeHref}" class="app-side__brand">
+        <span class="app-side__mark" aria-hidden="true">
+          <img src="${logoSrc}" alt="" width="28" height="28" style="border-radius:8px;object-fit:contain" />
+        </span>
+        <div>
+          <b>KaryaLoka</b>
+          <small>${isAdminRole ? 'Panel Kurasi &amp; Admin' : 'Ruang Pelaku UMKM'}</small>
+        </div>
+      </a>
+
+      <nav class="app-side__nav" aria-label="Navigasi Utama">
+        <span class="app-side__group">${isAdminRole ? 'Administrasi' : 'Operasional'}</span>
+        ${navItems
+          .map(
+            (item) => `
+          <a href="${item.href}" class="app-nav__link ${activePage === item.page ? 'is-active' : ''}"${activePage === item.page ? ' aria-current="page"' : ''}>
+            ${icon(item.icon)}
+            <span>${escapeHtml(item.label)}</span>
+          </a>
+        `
+          )
+          .join('')}
+      </nav>
+
+      <div class="app-side__foot">
+        <div class="app-user">
+          <div class="app-user__av" aria-hidden="true">${escapeHtml(initial)}</div>
+          <div class="app-user__meta">
+            <div class="app-user__name">${escapeHtml(displayName)}</div>
+            <small>${escapeHtml(ROLE_LABELS[role] || role)}</small>
+          </div>
+        </div>
+        <button type="button" class="btn btn--outline btn--sm" id="btn-logout">
+          ${icon('logout')}
+          <span>Keluar</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="app-scrim" id="app-scrim" hidden></div>
+
+    <header class="app-top">
+      <div class="app-top__lead">
+        <button
+          type="button"
+          class="app-top__menu"
+          id="app-menu-btn"
+          aria-label="Buka menu navigasi"
+          aria-controls="app-sidebar"
+          aria-expanded="false"
+        >
+          ${icon('menu')}
+        </button>
+        <div class="app-top__crumb">
+          <span>KaryaLoka /</span> ${escapeHtml(currentItem?.label || 'Aplikasi')}
+        </div>
+      </div>
+      <div class="app-top__right">
+        ${businessName ? `<span class="app-top__biz">${escapeHtml(businessName)}</span>` : ''}
+        <span class="app-top__date">${escapeHtml(formatTodayId())}</span>
+      </div>
+    </header>
+  `;
+
+  document.getElementById('btn-logout')?.addEventListener('click', logout);
+
+  const sidebar = document.getElementById('app-sidebar');
+  const scrim = document.getElementById('app-scrim');
+  const menuBtn = document.getElementById('app-menu-btn');
+
+  const closeSidebar = () => {
+    sidebar?.classList.remove('is-open');
+    if (scrim) scrim.hidden = true;
+    menuBtn?.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('nav-open');
+  };
+
+  const openSidebar = () => {
+    sidebar?.classList.add('is-open');
+    if (scrim) scrim.hidden = false;
+    menuBtn?.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('nav-open');
+  };
+
+  menuBtn?.addEventListener('click', () => {
+    if (sidebar?.classList.contains('is-open')) closeSidebar();
+    else openSidebar();
+  });
+
+  scrim?.addEventListener('click', closeSidebar);
+  sidebar?.querySelectorAll('.app-nav__link').forEach((link) => {
+    link.addEventListener('click', closeSidebar);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && sidebar?.classList.contains('is-open')) {
+      closeSidebar();
+    }
+  });
+}
+
 const PUBLIC_PAGES = ['index', 'market', 'store', 'collab', 'about'];
 
-const PUBLIC_LINKS = [
-  { href: pageUrl('index.html'), label: 'Beranda', page: 'index' },
-  {
-    label: 'Jelajahi',
-    page: 'market',
-    children: [
-      { href: pageUrl('market.html'), label: 'Semua produk' },
-      { href: pageUrl('store.html'), label: 'Semua toko UMKM' },
-    ],
-  },
-  {
-    label: 'Kategori',
-    page: 'categories',
-    children: ['Kuliner', 'Kriya', 'Fesyen', 'Agro'].map((category) => ({
-      href: `${pageUrl('market.html')}?category=${encodeURIComponent(category)}`,
-      label: category,
-    })),
-  },
-];
+function getPublicLinks(role, loggedIn) {
+  const base = [
+    { href: pageUrl('index.html'), label: 'Beranda', page: 'index' },
+    {
+      label: 'Jelajahi',
+      page: 'market',
+      children: [
+        { href: pageUrl('market.html'), label: 'Semua produk' },
+        { href: pageUrl('store.html'), label: 'Semua toko UMKM' },
+      ],
+    },
+    {
+      label: 'Kategori',
+      page: 'categories',
+      children: ['Kuliner', 'Kriya', 'Fesyen', 'Agro'].map((category) => ({
+        href: `${pageUrl('market.html')}?category=${encodeURIComponent(category)}`,
+        label: category,
+      })),
+    },
+  ];
+  if (loggedIn && role === 'buyer') {
+    base.push({ href: pageUrl('orders.html'), label: 'Pesanan Saya', page: 'orders' });
+  }
+  return base;
+}
 
 export function renderNavbar(activePage = '') {
   const el = document.getElementById('navbar');
@@ -69,10 +215,23 @@ export function renderNavbar(activePage = '') {
   const user = getUser();
   const role = getRole();
   const loggedIn = isLoggedIn();
+  const wantsAppShell = document.body?.dataset?.shell === 'app';
+  const isInternalRole = role === 'merchant' || role === 'admin' || role === 'curator';
+
+  if (wantsAppShell && loggedIn && isInternalRole) {
+    renderAppShell(el, activePage, user, role);
+    return;
+  }
+
+  // Pastikan halaman bersama seperti Kolaborasi kembali ke layout topbar jika dibuka pembeli atau tamu
+  if (wantsAppShell && (!loggedIn || !isInternalRole)) {
+    delete document.body.dataset.shell;
+  }
+
   const isPublicPage = PUBLIC_PAGES.includes(activePage);
   const logoSrc = pageUrl('assets/logo-mark.webp');
   const visibleLinks = isPublicPage
-    ? PUBLIC_LINKS
+    ? getPublicLinks(role, loggedIn)
     : LINKS.filter((l) => {
         if (!l.roles) return true;
         if (!loggedIn) return l.page === 'market';
@@ -81,6 +240,7 @@ export function renderNavbar(activePage = '') {
   const searchQuery = isPublicPage
     ? escapeHtml(new URLSearchParams(window.location.search).get('q') || '')
     : '';
+  const displayName = resolveDisplayName(user) || user?.name || '';
 
   el.innerHTML = `
     <nav class="navbar ${isPublicPage ? 'navbar--public' : ''}" id="nav" aria-label="Navigasi Utama KaryaLoka">
@@ -137,7 +297,7 @@ export function renderNavbar(activePage = '') {
           </div>
           <div class="navbar__actions">
             ${
-              isPublicPage
+              isPublicPage || activePage === 'orders'
                 ? `
             <a class="navbar__cart" href="${pageUrl('market.html')}#cart" aria-label="Lihat keranjang" title="Lihat keranjang">
               ${icon('cart')}
@@ -150,15 +310,15 @@ export function renderNavbar(activePage = '') {
             ${
               loggedIn
                 ? `
-            <span class="navbar__user">${escapeHtml(user?.name || '')} &middot; ${escapeHtml(ROLE_LABELS[role] || role)}</span>
+            <span class="navbar__user">${escapeHtml(displayName)} &middot; ${escapeHtml(ROLE_LABELS[role] || role)}</span>
             <button type="button" class="btn btn--outline btn--sm" id="btn-logout">
               ${icon('logout')} <span>Keluar</span>
             </button>
           `
-              : `
+                : `
               <a href="${pageUrl('login.html')}" class="btn btn--primary btn--sm"><span>Masuk</span></a>
           `
-              }
+            }
           </div>
         </div>
       </div>
@@ -218,7 +378,7 @@ export function renderNavbar(activePage = '') {
     });
   }
 
-  if (isPublicPage) {
+  if (isPublicPage || activePage === 'orders') {
     const footer = document.getElementById('public-footer');
     if (footer) {
       footer.innerHTML = `

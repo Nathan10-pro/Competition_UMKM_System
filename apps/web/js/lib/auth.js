@@ -46,7 +46,7 @@ export function getRole() {
 
 export function getHomeForRole(role = getRole()) {
   if (role === 'merchant') return webPage('dashboard.html');
-  if (role === 'curator') return webPage('admin.html');
+  if (role === 'admin' || role === 'curator') return webPage('admin.html');
   if (role === 'buyer') return webPage('market.html');
   return webPage('index.html');
 }

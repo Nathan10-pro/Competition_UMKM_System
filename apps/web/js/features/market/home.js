@@ -18,8 +18,8 @@ let isLoadingMore = false;
 const role = getRole();
 const roleDashboard =
   role === 'merchant'
-    ? new URL('../../../umkm.html', import.meta.url).pathname
-    : role === 'admin'
+    ? new URL('../../../dashboard.html', import.meta.url).pathname
+    : role === 'admin' || role === 'curator'
       ? new URL('../../../admin.html', import.meta.url).pathname
       : null;
 
